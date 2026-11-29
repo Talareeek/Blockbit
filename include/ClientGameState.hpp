@@ -97,6 +97,10 @@ private:
 
     int fps = 0;
     float last_fps_update = 1.0f;
+    int fps_sum = 0;
+    int fps_registered = 0;
+
+
 
     float since_last_tick = 0.0f;
 

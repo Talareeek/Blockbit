@@ -1296,6 +1296,9 @@ void ClientGameState::update(float dt)
         last_fps_update -= 1.0f;
 
         fps = 1.0f / dt;
+
+        fps_sum += fps;
+        fps_registered++;
     }
 }
 
@@ -1492,7 +1495,7 @@ void ClientGameState::render(sf::RenderWindow& window)
 
 std::string ClientGameState::debugString()
 {
-    std::string debug_string = "FPS: " + std::to_string(fps) + '\n';
+    std::string debug_string = "FPS: " + std::to_string(fps) + " AVG: " + std::to_string(fps_sum / fps_registered) + '\n';
 
     if (player_ui_initialized)
     {

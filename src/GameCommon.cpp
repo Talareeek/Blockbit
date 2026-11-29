@@ -388,3 +388,17 @@ std::string dateAndHourString(Date date, Hour hour)
 
     return stream.str();
 }
+
+std::optional<std::string> getSystemUsername()
+{
+    #ifdef _WIN32
+        const char* name = std::getenv("USERNAME");
+    #else
+        const char* name = std::getenv("USER");
+    #endif
+
+    if (name)
+        return std::string(name);
+
+    return std::nullopt;
+}

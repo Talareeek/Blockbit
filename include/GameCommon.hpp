@@ -119,4 +119,6 @@ float computeDayFactor(float phase);
 
 bool isDaylight(float dayTime, uint64_t days);
 
+std::optional<std::string> getSystemUsername();
+
 #endif // GAME_COMMON_HPP

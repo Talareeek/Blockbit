@@ -287,11 +287,22 @@ void BuildChunkMesh(ClientWorld& world, int chunk_position)
             {
                 started = false;
 
-                Block& bottom_block = chunk.blocks[bottom - 1][x];
+                // A transparent run can begin at the bottom edge of the
+                // chunk. In that case there is no cell at bottom - 1; treat
+                // the outside of the world as air instead of indexing -1.
+                const Block bottom_block = bottom > 0
+                    ? chunk.blocks[bottom - 1][x]
+                    : Block{Blocks::Air, 0};
                 Block& top_block = block;
 
-                auto bottom_data = blockDatabase[bottom_block.id];
-                auto top_data = blockDatabase[top_block.id];
+                const auto bottom_it = blockDatabase.find(bottom_block.id);
+                const auto top_it = blockDatabase.find(top_block.id);
+                const BlockData& bottom_data = bottom_it != blockDatabase.end()
+                    ? bottom_it->second
+                    : blockDatabase.at(Blocks::Air);
+                const BlockData& top_data = top_it != blockDatabase.end()
+                    ? top_it->second
+                    : blockDatabase.at(Blocks::Air);
                 
                 for(int i = bottom; i < y; i++)
                 {
