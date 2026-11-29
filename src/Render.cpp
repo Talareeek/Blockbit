@@ -918,6 +918,33 @@ void RenderSkyOccluder(ClientWorld& world, const sf::Vector2<double> camera, sf:
     }
 }
 
+void RenderWorldBackground(ClientWorld& world, const sf::Vector2<double> camera, sf::RenderWindow& window)
+{
+    const float unit_size = window.getSize().y / static_cast<float>(WORLD_UNIT_SIZE_FACTOR);
+    const int center_chunk = static_cast<int>(std::floor(camera.x / static_cast<double>(CHUNK_WIDTH)));
+
+    for (int i = center_chunk - 2; i <= center_chunk + 2; ++i)
+    {
+        Chunk& chunk = world.getChunk(i);
+        if (!chunk.generated) continue;
+
+        ChunkMesh& mesh = world.getChunkMeshes()[i];
+        if (chunk.meshDirty || !mesh.built)
+            BuildChunkMesh(world, i);
+
+        if (mesh.background_vertices.getVertexCount() == 0) continue;
+
+        sf::RenderStates states;
+        states.texture = &BlockAtlas::getTexture();
+        states.transform.translate({
+            static_cast<float>((static_cast<double>(i * CHUNK_WIDTH) - camera.x) * unit_size),
+            static_cast<float>(-camera.y * unit_size)
+        });
+        states.transform.scale({unit_size, unit_size});
+        window.draw(mesh.background_vertices, states);
+    }
+}
+
 void RenderWorld(ClientWorld& world, const sf::Vector2<double> camera, sf::RenderWindow& window)
 {
     float unit_size = window.getSize().y / static_cast<float>(WORLD_UNIT_SIZE_FACTOR);
@@ -1001,13 +1028,6 @@ void RenderWorld(ClientWorld& world, const sf::Vector2<double> camera, sf::Rende
         states.transform.translate({translate_x, translate_y});
         states.transform.scale({unit_size, unit_size});
         if(Settings::graphics.block_animations) applyBlockAnimationShader(states);
-
-        sf::RenderStates background_states;
-        background_states.texture = &BlockAtlas::getTexture();
-        background_states.transform.translate({translate_x, translate_y});
-        background_states.transform.scale({unit_size, unit_size});
-
-        window.draw(mesh.background_vertices, background_states);
 
         window.draw(mesh.vertices, states);
 

@@ -1351,6 +1351,10 @@ void ClientGameState::render(sf::RenderWindow& window)
     // draw on top of the occluder.
     RenderSkyOccluder(local_world, camera, window, sky_bottom);
 
+    // Chunk background layer belongs behind entities; foreground blocks are
+    // drawn later by RenderWorld.
+    RenderWorldBackground(local_world, camera, window);
+
     // ENTITIES
     RenderEntities(local_world, camera, window);
 

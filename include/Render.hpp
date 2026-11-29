@@ -10,6 +10,9 @@ extern void BuildChunkMesh(ClientWorld& world, int chunk_position);
 
 extern void RenderWorld(ClientWorld& world, const sf::Vector2<double> camera, sf::RenderWindow& window);
 
+// Draws the chunk background layer behind entities and foreground blocks.
+extern void RenderWorldBackground(ClientWorld& world, const sf::Vector2<double> camera, sf::RenderWindow& window);
+
 // Draws a solid-color quad over every world cell that is NOT sky-exposed
 // (opaque blocks and roofed lets_light tiles), so the screen-space sky and
 // stars pass drawn before it is clipped to the "hole" above the terrain.
