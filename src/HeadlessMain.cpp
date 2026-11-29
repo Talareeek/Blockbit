@@ -1193,6 +1193,7 @@ int main(int argc, char* argv[])
 
             server->applyServerName(config.server_name);
             server->applyServerDescription(config.server_description);
+            server->applyServerTags(config.tags);
             server->applyMaxPlayers(config.max_players);
             server->applyTickRate(config.tick_rate);
             server->applyMaxTicksPerFrame(config.max_ticks_per_frame);

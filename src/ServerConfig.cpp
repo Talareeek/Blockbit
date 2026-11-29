@@ -52,6 +52,12 @@ std::optional<ServerConfig> loadServerConfig(const std::filesystem::path& server
 
         c.server_name        = data.value("server_name",        c.server_name);
         c.server_description = data.value("server_description", c.server_description);
+        if (data.contains("tags") && data["tags"].is_array())
+        {
+            c.tags.clear();
+            for (const auto& tag : data["tags"])
+                if (tag.is_string()) c.tags.push_back(tag.get<std::string>());
+        }
         c.max_players        = data.value("max_players",        c.max_players);
         c.port               = data.value("port",               c.port);
         c.tick_rate          = data.value("tick_rate",          c.tick_rate);
@@ -95,6 +101,7 @@ void saveServerConfig(const std::filesystem::path& server_dir, const ServerConfi
         nlohmann::json data;
         data["server_name"]        = config.server_name;
         data["server_description"] = config.server_description;
+        data["tags"] = config.tags;
         data["max_players"]        = config.max_players;
         data["port"]               = config.port;
         data["tick_rate"]          = config.tick_rate;

@@ -264,8 +264,73 @@ void BuildChunkMesh(ClientWorld& world, int chunk_position)
     ChunkMesh& mesh = world.getChunkMeshes()[chunk_position];
 
     mesh.vertices.clear();
+    mesh.background_vertices.clear();
     mesh.lightmap_vertices.clear();
     mesh.sky_occluder_vertices.clear();
+
+    for(int x = 0; x < CHUNK_WIDTH; x++)
+    {
+        int bottom = -1;
+        bool started = false;
+
+        for(int y = 0; y < CHUNK_HEIGHT; y++)
+        {
+            Block& block = chunk.blocks[y][x];
+
+            if(blockDatabase[block.id].transparent && !started)
+            {
+                bottom = y;
+                started = true;
+            }
+
+            if(started && !blockDatabase[block.id].transparent)
+            {
+                started = false;
+
+                Block& bottom_block = chunk.blocks[bottom - 1][x];
+                Block& top_block = block;
+
+                auto bottom_data = blockDatabase[bottom_block.id];
+                auto top_data = blockDatabase[top_block.id];
+                
+                for(int i = bottom; i < y; i++)
+                {
+                    const sf::Vector2f position(x, i);
+
+                    int mid = (bottom + y) / 2;
+                    
+                    auto block_data = (i <= mid) ? bottom_data : top_data;
+
+
+                    if (!block_data.render.has_value()) continue;
+
+                    auto texture_id = block_data.render->texture;
+
+                    const sf::IntRect& texture_uv = BlockAtlas::getUV(texture_id);
+
+                    const int world_x = chunk_position * CHUNK_WIDTH + x;
+                    const BlockNeighbors neighbors{
+                        world.getBlock(world_x,     y + 1).id,
+                        world.getBlock(world_x + 1, y    ).id,
+                        world.getBlock(world_x,     y - 1).id,
+                        world.getBlock(world_x - 1, y    ).id
+                    };
+
+                    const sf::IntRect block_rect = block_data.render->rect(block, neighbors);
+                    sf::IntRect final_uv = {texture_uv.position + block_rect.position, block_rect.size};
+
+                    auto bounds = block_data.render->render_bounds(block);
+
+                    sf::FloatRect final_rect = {position + bounds.position, bounds.size};
+
+                    // Vertex color modulates the atlas sample. Pure black
+                    // therefore erased the texture; use a dark gray tint so
+                    // the background remains visible beneath the shading.
+                    appendQuad(mesh.background_vertices, final_rect, final_uv, sf::Color(96, 96, 96));
+                } 
+            }
+        }
+    }
 
     // Per-column highest y that holds a sky-blocking cell. -1 if the column
     // has nothing but lets_light cells. Lets_light cells above this line are
@@ -936,6 +1001,13 @@ void RenderWorld(ClientWorld& world, const sf::Vector2<double> camera, sf::Rende
         states.transform.translate({translate_x, translate_y});
         states.transform.scale({unit_size, unit_size});
         if(Settings::graphics.block_animations) applyBlockAnimationShader(states);
+
+        sf::RenderStates background_states;
+        background_states.texture = &BlockAtlas::getTexture();
+        background_states.transform.translate({translate_x, translate_y});
+        background_states.transform.scale({unit_size, unit_size});
+
+        window.draw(mesh.background_vertices, background_states);
 
         window.draw(mesh.vertices, states);
 

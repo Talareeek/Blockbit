@@ -7,6 +7,7 @@
 #include <filesystem>
 #include <optional>
 #include <string>
+#include <vector>
 
 // Headless/dedicated server directory config. Loaded from <server_dir>/config.json
 // on startup; written by HeadlessMain --init. Listen-mode servers (singleplayer /
@@ -16,6 +17,7 @@ struct ServerConfig
 {
     std::string server_name        = "Blockbit Server";
     std::string server_description = "A server for Blockbit game";
+    std::vector<std::string> tags{"pvp", "smp", "blockbit", "official"};
     uint32_t    max_players        = 20;
     uint16_t    port               = 34500;
     uint16_t    tick_rate          = 120;

@@ -7,6 +7,8 @@ struct ChunkMesh
 {
     sf::VertexArray vertices{sf::PrimitiveType::Triangles};
 
+    sf::VertexArray background_vertices{sf::PrimitiveType::Triangles};
+
     // Overlay mesh for the lighting pass. Same per-block footprint as
     // `vertices` (one quad per non-air block, water quads trimmed to the
     // fluid surface) so the multiply pass darkens only the painted blocks,

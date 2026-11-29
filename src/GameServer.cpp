@@ -359,7 +359,7 @@ void GameServer::processIncoming()
 
                     response.name = server_name;
                     response.description = server_description;
-                    response.tags = {"pvp", "smp", "blockbit", "official"};
+                    response.tags = server_tags;
 
                     response.players_amount = static_cast<uint32_t>(clients.size());
                     response.max_players = max_players;

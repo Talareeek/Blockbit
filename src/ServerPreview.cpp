@@ -102,6 +102,16 @@ void ServerPreview::render(sf::RenderWindow& window)
     ImGui::BeginGroup();
     ImGui::Text("%s", packet->name.c_str());
     ImGui::TextColored(ImVec4(0.78f, 0.78f, 0.78f, 1.0f), "%s", packet->description.c_str());
+    if (!packet->tags.empty())
+    {
+        std::string tags;
+        for (const auto& tag : packet->tags)
+        {
+            if (!tags.empty()) tags += "  ";
+            tags += "#" + tag;
+        }
+        ImGui::TextColored(ImVec4(0.55f, 0.82f, 0.68f, 1.0f), "%s", tags.c_str());
+    }
     ImGui::EndGroup();
 
     std::string players = std::to_string(packet->players_amount) + " / " + std::to_string(packet->max_players);

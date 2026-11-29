@@ -115,7 +115,7 @@ A separate, graphics-free binary (`BlockbitServer`) is available for running a d
 ./build-headless/bin/BlockbitServer MyWorld   # Host MyWorld on the default port
 ```
 
-The headless server reads a `config.json` inside the server directory for port, world name, generation type and max players.
+The headless server reads a `config.json` inside the server directory for port, world name, generation type, max players and server status tags. Set `tags` to a JSON string array, for example `"tags": ["pvp", "smp"]`; those tags are sent in the status response and shown in the server preview. If omitted, the default tags are `pvp`, `smp`, `blockbit` and `official`.
 
 ---
 

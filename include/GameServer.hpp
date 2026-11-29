@@ -106,6 +106,7 @@ private:
     // config.json; Listen keeps the defaults.
     std::string server_name        = "Blockbit Server";
     std::string server_description = "A server for Blockbit game";
+    std::unordered_set<std::string> server_tags{"pvp", "smp", "blockbit", "official"};
     uint32_t    max_players        = 20;
 
     void spawnPlayerFor(const PlayerIdentity& identity);
@@ -201,6 +202,7 @@ public:
 
     void applyServerName(std::string name)        { server_name = std::move(name); }
     void applyServerDescription(std::string desc) { server_description = std::move(desc); }
+    void applyServerTags(const std::vector<std::string>& tags) { server_tags = {tags.begin(), tags.end()}; }
     void applyMaxPlayers(uint32_t n)              { max_players = n; }
     void applyTickRate(uint16_t rate)             { tick_rate = rate; }
     void applyMaxTicksPerFrame(uint32_t n)        { max_ticks_per_frame = n == 0 ? 1 : n; }
