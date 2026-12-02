@@ -249,6 +249,8 @@ void applyMoveIntent(World& world, UUID id, float /*dt*/)
     auto& animation = entity.getComponent<AnimationComponent>();
     auto& player = entity.getComponent<PlayerControlledComponent>();
 
+    if(entity.hasComponent<HealthComponent>() && !entity.getComponent<HealthComponent>().alive()) return;
+
     const float dir_x = player.move_intent.x;
     if(std::abs(dir_x) <= 0.01f) return;
 
@@ -295,6 +297,7 @@ void processWorldInputs(World& world, std::vector<Input> inputs, UUID id)
     auto& transform = entity.getComponent<TransformComponent>();
     auto& player = entity.getComponent<PlayerControlledComponent>();
     auto& inventory = entity.getComponent<InventoryComponent>();
+    auto& health = entity.getComponent<HealthComponent>();
 
     // Stateful MOVE: this batch's intent is the last MOVE it contains, or
     // "no movement" if it contains none. applyMoveIntent (called every tick

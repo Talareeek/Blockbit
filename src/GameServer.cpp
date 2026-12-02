@@ -175,8 +175,18 @@ void GameServer::streamChunksToClients()
 
             for (int chunk_position = player_chunk - ServerWorld::LAZY_DISTANCE; chunk_position <= player_chunk + ServerWorld::LAZY_DISTANCE; ++chunk_position)
             {
-                if (known_chunks.contains(chunk_position)) continue;
                 auto iterator = chunks.find(chunk_position);
+                // A chunk may have been sent to this client earlier and then
+                // evicted from server memory. The client still has its copy,
+                // but the server must reload it and stream it again when it
+                // comes back into range.
+                if (known_chunks.contains(chunk_position) && iterator != chunks.end()) continue;
+
+                if (iterator == chunks.end())
+                {
+                    world.loadOrCreateChunk(chunk_position);
+                    iterator = chunks.find(chunk_position);
+                }
                 if (iterator == chunks.end() || !iterator->second.generated) continue;
 
                 ChunkPacket initialization;

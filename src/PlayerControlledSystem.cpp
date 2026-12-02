@@ -15,6 +15,7 @@
 #include "../include/UpgradeView.hpp"
 #include "../include/Prefab.hpp"
 #include "../include/ItemUtils.hpp"
+#include "../include/HealthComponent.hpp"
 
 #include <queue>
 
@@ -150,6 +151,7 @@ void PlayerControlledSystem(World& world, float dt)
         auto& player = entity.getComponent<PlayerControlledComponent>();
         auto& transform = entity.getComponent<TransformComponent>();
         auto& inventory = entity.getComponent<InventoryComponent>();
+        auto& health = entity.getComponent<HealthComponent>();
 
         if (entity.hasComponent<EffectsComponent>())
         {

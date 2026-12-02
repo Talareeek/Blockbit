@@ -64,7 +64,14 @@ void RenderEntities(World& world, const sf::Vector2<double> camera, sf::RenderWi
         {
             auto& health = entity.getComponent<HealthComponent>();
 
-            if(health.since_last_damaged < HealthComponent::DAMAGE_FLASH_DURATION)
+            if(health.death_timeout > 0)
+            {
+                const float progress = health.death_timeout / HealthComponent::DEATH_TIMEOUT;
+                const uint8_t fade = static_cast<uint8_t>(std::round(255.0f * progress));
+
+                color = sf::Color(255, fade, fade, 255);
+            }
+            else if(health.since_last_damaged < HealthComponent::DAMAGE_FLASH_DURATION)
             {
                 const float progress = health.since_last_damaged / HealthComponent::DAMAGE_FLASH_DURATION;
                 const float intensity = 1.0f - std::clamp(progress, 0.0f, 1.0f);

@@ -19,6 +19,7 @@
 #include "../include/ItemDataComponents.hpp"
 #include "../include/Prefab.hpp"
 #include "../include/ContentProfiles.hpp"
+#include "../include/ServerWorld.hpp"
 
 #ifndef HEADLESS_BUILD
 #include "../include/Game.hpp"
@@ -27,6 +28,8 @@
 
 #include <algorithm>
 #include <iostream>
+#include <limits>
+#include <map>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -151,6 +154,113 @@ std::unordered_map<std::wstring, Command> commandDatabase =
         [](std::wstring command, CommandContext& context)
         {
             if (command.size() > 5) context.reply(command.substr(5));
+        }
+    }},
+
+    {L"chunk", {false, false, true,
+        [](std::wstring command, CommandContext& context)
+        {
+            const auto tokens = tokenize(command);
+            requireArgs(tokens, 2, "Usage: /chunk <chunk_position>");
+            int chunk_position;
+            try
+            {
+                size_t parsed = 0;
+                chunk_position = std::stoi(tokens[1], &parsed);
+                if (parsed != tokens[1].size()) throw std::invalid_argument("trailing characters");
+            }
+            catch (const std::exception&)
+            {
+                throw CommandException{"chunk_position must be an integer."};
+            }
+
+            World* world = context.world();
+            if (!world) throw CommandException{"This command requires a world."};
+            auto* server_world = dynamic_cast<ServerWorld*>(world);
+            if (!server_world) throw CommandException{"Chunk status is only available on the server."};
+
+            const auto chunk_it = world->getChunks().find(chunk_position);
+            if (chunk_it == world->getChunks().end())
+            {
+                const bool saved = server_world->hasChunkFile(chunk_position);
+                context.reply(L"Chunk " + std::to_wstring(chunk_position) + L": " +
+                    (saved ? L"unloaded (save file exists; detailed data unavailable until loaded)."
+                           : L"not loaded; no save file exists."), sf::Color::Yellow);
+                return;
+            }
+
+            const Chunk& chunk = chunk_it->second;
+            const auto stateName = [](ChunkState state) -> const wchar_t*
+            {
+                switch (state)
+                {
+                    case ChunkState::Loaded: return L"loaded";
+                    case ChunkState::Lazy: return L"lazy";
+                    default: return L"unloaded";
+                }
+            };
+            const auto biomeName = [](Biome biome) -> const wchar_t*
+            {
+                switch (biome)
+                {
+                    case Biome::Plains: return L"Plains"; case Biome::Forest: return L"Forest";
+                    case Biome::Ocean: return L"Ocean"; case Biome::Desert: return L"Desert";
+                    case Biome::Savanna: return L"Savanna"; case Biome::Mountains: return L"Mountains";
+                    case Biome::Snow: return L"Snow"; case Biome::Jungle: return L"Jungle";
+                    case Biome::Taiga: return L"Taiga"; case Biome::SnowyTaiga: return L"SnowyTaiga";
+                    case Biome::GiantTaiga: return L"GiantTaiga";
+                }
+                return L"Unknown";
+            };
+
+            context.reply(L"Chunk " + std::to_wstring(chunk_position) + L" status: " +
+                stateName(server_world->chunkState(chunk_position)));
+            context.reply(std::wstring(L"generated=") + (chunk.generated ? L"true" : L"false") +
+                L", dirty=" + (chunk.dirty ? L"true" : L"false") +
+                L", meshDirty=" + (chunk.meshDirty ? L"true" : L"false") +
+                L", entities=" + std::to_wstring(chunk.entity_ids.size()) +
+                L", blockEntities=" + std::to_wstring(chunk.block_entities.size()) +
+                L", pendingSpawns=" + std::to_wstring(chunk.pending_spawns.size()));
+
+            std::map<std::pair<BlockKey, uint16_t>, size_t> block_counts;
+            for (int y = 0; y < CHUNK_HEIGHT; ++y)
+                for (int x = 0; x < CHUNK_WIDTH; ++x)
+                    ++block_counts[{chunk.blocks[y][x].id, chunk.blocks[y][x].metadata}];
+            context.reply(L"Blocks (" + std::to_wstring(CHUNK_WIDTH * CHUNK_HEIGHT) + L" cells):");
+            for (const auto& [block, count] : block_counts)
+            {
+                const auto [key, metadata] = block;
+                const std::string& name = key;
+                context.reply(L"  " + utf8tow(name) + L" metadata=" + std::to_wstring(metadata) +
+                    L" x " + std::to_wstring(count));
+            }
+
+            for (const UUID& id : chunk.entity_ids)
+                context.reply(L"Entity: " + utf8tow(id.toString()));
+
+            context.reply(L"Columns (x, biome, temperature, humidity, continentalness, erosion, weirdness):");
+            for (int x = 0; x < CHUNK_WIDTH; ++x)
+            {
+                const Climate& c = chunk.climates[x];
+                std::wostringstream line;
+                line << L"  " << x << L": " << biomeName(chunk.biomes[x]) << L", "
+                     << c.temperature << L", " << c.humidity << L", " << c.continentalness
+                     << L", " << c.erosion << L", " << c.weirdness;
+                context.reply(line.str());
+            }
+
+            context.reply(std::wstring(L"Lighting: initialized=") + (chunk.light.initialized ? L"true" : L"false") +
+                L", textureDirty=" + (chunk.light.texture_dirty ? L"true" : L"false") +
+                L", blockLightCells=" + std::to_wstring(chunk.light.block_light.size()) +
+                L", skyLightCells=" + std::to_wstring(chunk.light.sky_light.size()));
+            for (const auto& [local, entity] : chunk.block_entities)
+                if (entity)
+                    context.reply(L"Block entity at local (" + std::to_wstring(local % CHUNK_WIDTH) + L", " +
+                        std::to_wstring(local / CHUNK_WIDTH) + L"), type=" +
+                        std::to_wstring(static_cast<uint32_t>(entity->typeId())));
+            for (const auto& spawn : chunk.pending_spawns)
+                context.reply(L"Pending spawn: " + utf8tow(spawn.prefab) + L" at (" +
+                    std::to_wstring(spawn.position.x) + L", " + std::to_wstring(spawn.position.y) + L")");
         }
     }},
 
@@ -713,6 +823,38 @@ std::unordered_map<std::wstring, Command> commandDatabase =
 
                 context.reply(L"   entity " + utf8tow(uuid_string) + L" (player " + utf8tow(nickname) + L")");
             }
+        }
+    }},
+
+    {L"force-generate", {false, true, true,
+        [](std::wstring command, CommandContext& context)
+        {
+            auto tokens = tokenize(command);
+            requireArgs(tokens, 2, "Usage: /force-generate <chunk_position>");
+
+            auto* world = dynamic_cast<ServerWorld*>(context.world());
+            if (!world)
+                throw CommandException{"This command can only be run on the server."};
+
+            int chunk_position;
+            try
+            {
+                size_t parsed = 0;
+                long long value = std::stoll(tokens[1], &parsed);
+                if (parsed != tokens[1].size()
+                    || value < std::numeric_limits<int>::min()
+                    || value > std::numeric_limits<int>::max())
+                    throw std::out_of_range("chunk position");
+                chunk_position = static_cast<int>(value);
+            }
+            catch (const std::exception&)
+            {
+                throw CommandException{"chunk_position must be a valid integer."};
+            }
+
+            world->loadOrCreateChunk(chunk_position);
+            world->saveChunk(chunk_position);
+            context.reply(L"Generated and saved chunk " + std::to_wstring(chunk_position), sf::Color::Green);
         }
     }},
 

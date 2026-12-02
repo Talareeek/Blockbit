@@ -21,7 +21,7 @@ static void healEntity(Entity& entity, uint32_t amount)
     if (!entity.hasComponent<HealthComponent>()) return;
 
     auto& health = entity.getComponent<HealthComponent>();
-    health.health = std::min(health.health + amount, health.maxHealth);
+    health.health = std::min(health.health + amount, health.max_health);
     health.dirty = true;
 }
 
@@ -78,10 +78,10 @@ void EffectRegistry::init()
 
             const uint32_t floor = 1;
             const uint32_t drop  = instance.magnitude;
-            health.maxHealth = (drop >= health.maxHealth || health.maxHealth - drop < floor)
+            health.max_health = (drop >= health.max_health || health.max_health - drop < floor)
                 ? floor
-                : health.maxHealth - drop;
-            if (health.health > health.maxHealth) health.health = health.maxHealth;
+                : health.max_health - drop;
+            if (health.health > health.max_health) health.health = health.max_health;
             health.dirty = true;
         }
     };

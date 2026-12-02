@@ -107,8 +107,8 @@ bool addHealth(Entity& e, const json& j)
     const uint32_t hmax = j.value("max", 100u);
     HealthComponent hc;
     hc.health        = hmax;
-    hc.maxHealth     = hmax;
-    hc.baseMaxHealth = hmax;
+    hc.max_health     = hmax;
+    hc.base_max_health = hmax;
     hc.damageable    = !j.value("invulnerable", false);
     e.addComponent(hc);
     return true;

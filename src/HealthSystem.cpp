@@ -40,13 +40,13 @@ void HealthSystem(ServerWorld& world, float dt)
             health.dirty = true;
         }
 
-        if(health.maxHealth > health.baseMaxHealth)
+        if(health.max_health > health.base_max_health)
         {
-            health.baseMaxHealth = health.maxHealth;
+            health.base_max_health = health.max_health;
             health.dirty = true;
         }
 
-        if(health.maxHealth < health.baseMaxHealth)
+        if(health.max_health < health.base_max_health)
         {
             bool distorting = false;
             if(entity.hasComponent<EffectsComponent>())
@@ -61,13 +61,13 @@ void HealthSystem(ServerWorld& world, float dt)
             {
                 constexpr float RESTORE_INTERVAL = 2.0f;
                 health.since_last_restore += dt;
-                while(health.since_last_restore >= RESTORE_INTERVAL && health.maxHealth < health.baseMaxHealth)
+                while(health.since_last_restore >= RESTORE_INTERVAL && health.max_health < health.base_max_health)
                 {
-                    health.maxHealth += 1;
+                    health.max_health += 1;
                     health.since_last_restore -= RESTORE_INTERVAL;
                     health.dirty = true;
                 }
-                if(health.maxHealth >= health.baseMaxHealth) health.since_last_restore = 0.0f;
+                if(health.max_health >= health.base_max_health) health.since_last_restore = 0.0f;
             }
             else
             {
@@ -79,9 +79,10 @@ void HealthSystem(ServerWorld& world, float dt)
             health.since_last_restore = 0.0f;
         }
 
-        if(health.health <= 0)
+        if(health.health <= 0 || health.dead)
         {
-            toDelete.push_back(entity.getID());
+            health.dead = true;
+            health.death_timeout += dt;
 
             if(!entity.hasComponent<InventoryComponent>() || !entity.hasComponent<TransformComponent>()) continue;
 
@@ -93,6 +94,17 @@ void HealthSystem(ServerWorld& world, float dt)
                 if(item.empty()) continue;
                 pending_drops.push_back({transform.center(), item});
             }
+
+            inventory.inventory.slots.clear();
+        }
+        else
+        {
+            health.death_timeout = 0;
+        }
+
+        if(health.health <= 0 && health.death_timeout >= HealthComponent::DEATH_TIMEOUT)
+        {
+            toDelete.push_back(entity.getID());            
         }
     }
 

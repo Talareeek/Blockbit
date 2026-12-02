@@ -3,6 +3,7 @@
 #include "../include/ItemComponent.hpp"
 #include "../include/InventoryComponent.hpp"
 #include "../include/TransformComponent.hpp"
+#include "../include/HealthComponent.hpp"
 
 #include <algorithm>
 #include <vector>
@@ -80,7 +81,8 @@ void InventorySystem(ServerWorld& world)
 
         for(auto& [id, other] : world.getEntities())
         {
-            if(!other.hasComponent<InventoryComponent>() || !other.hasComponent<TransformComponent>()) continue;
+            if(!other.hasComponent<InventoryComponent>() || !other.hasComponent<TransformComponent>() ||
+               !other.hasComponent<HealthComponent>() || !other.getComponent<HealthComponent>().alive()) continue;
 
             auto& inventory = other.getComponent<InventoryComponent>();
             auto& inventoryTransform = other.getComponent<TransformComponent>();

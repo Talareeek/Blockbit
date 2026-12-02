@@ -168,6 +168,14 @@ void ServerWorld::setBlock(int wx, int wy, Block block, BlockUpdateFlags flags)
 
 void ServerWorld::addEntity(Entity entity)
 {
+    // World::addEntity stores entities without a TransformComponent in chunk
+    // 0. If that chunk was evicted, materialize its terrain first so getChunk(0)
+    // cannot create a blank placeholder that later overwrites chunk_0's save.
+    if (!entity.hasComponent<TransformComponent>())
+    {
+        loadOrCreateChunk(0);
+    }
+
     UUID id = entity.getID();
     new_entities.insert(id);
     dead_entities.erase(id);
@@ -463,7 +471,7 @@ static constexpr uint32_t CHUNK_FILE_MAGIC_V2 = 0x32434242u;
 void ServerWorld::saveChunkEnvironment(int chunk_position)
 {
     auto iterator = chunks.find(chunk_position);
-    if(iterator == chunks.end()) return;
+    if(iterator == chunks.end() || !iterator->second.generated) return;
 
     constexpr int kCells = CHUNK_WIDTH * CHUNK_HEIGHT;
 
@@ -683,6 +691,7 @@ void ServerWorld::loadChunkBlockEntities(int chunk_position)
 void ServerWorld::loadChunk(int chunk_position)
 {
     loadChunkEnvironment(chunk_position);
+    if (!chunks.contains(chunk_position) || !chunks.at(chunk_position).generated) return;
     loadChunkEntities(chunk_position);
     loadChunkBlockEntities(chunk_position);
     loadChunkScheduledTicks(chunk_position);
@@ -755,8 +764,6 @@ void ServerWorld::loadChunkEnvironment(int chunk_position)
 
     Chunk& chunk = chunks[chunk_position];
     chunk.chunk_position = chunk_position;
-    chunk.generated = true;
-    chunk.dirty = false;
     chunk.meshDirty = true;
 
     const char* ptr = raw.data();
@@ -853,15 +860,24 @@ void ServerWorld::loadChunkEnvironment(int chunk_position)
         ptr += sizeof(Biome);
 
     }
+
+    // Earlier returns indicate a corrupt file; only a completely parsed
+    // payload is a valid generated chunk.
+    chunk.generated = true;
+    chunk.dirty = false;
 }
 
 void ServerWorld::loadChunkEntities(int chunk_position)
 {
     std::ifstream stream(path / ("chunk_" + std::to_string(chunk_position)) / "entities", std::ios::ate | std::ios::binary);
 
-    if(!stream) throw std::runtime_error("Failed to open entities file");
+    // Entity storage is an optional sidecar: older worlds and chunks that
+    // have never contained entities may only have an environment file. The
+    // chunk itself is still valid and must load as terrain in that case.
+    if(!stream) return;
 
     std::streamsize size = stream.tellg();
+    if (size <= 0) return;
     stream.seekg(0, std::ios::beg);
 
     std::vector<uint8_t> buffer(static_cast<size_t>(size));
@@ -1019,6 +1035,18 @@ void ServerWorld::loadOrCreateChunk(int chunk_position)
     if (hasChunkFile(chunk_position))
     {
         loadChunk(chunk_position);
+        // A chunk directory can exist even when its environment sidecar is
+        // missing or corrupt. Recreate terrain instead of keeping a blank
+        // placeholder just because another sidecar created the directory.
+        auto loaded_it = chunks.find(chunk_position);
+        if (loaded_it == chunks.end() || !loaded_it->second.generated)
+        {
+            if (!world_generator)
+                throw std::runtime_error("world_generator is NULL");
+
+            chunks[chunk_position] = world_generator->generateChunk(chunk_position);
+            freshly_generated = true;
+        }
     }
     else
     {
@@ -1096,7 +1124,7 @@ void ServerWorld::loadOrCreateChunk(int chunk_position)
 
 sf::Vector2<double> ServerWorld::getSpawnPoint()
 {
-    static thread_local std::mt19937 rng(std::random_device{}());
+    static std::mt19937 rng(std::random_device{}());
     std::uniform_int_distribution<int> dist_x(-16, 16);
 
     // Player AABB from Prefab::Player: position is bottom-left, size {0.75, 1.0}.

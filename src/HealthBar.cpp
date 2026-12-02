@@ -30,7 +30,7 @@ void HealthBar::render(sf::RenderWindow& window)
     };
 
     float hp = static_cast<float>(health->health);
-    float maxHp = static_cast<float>(health->maxHealth);
+    float maxHp = static_cast<float>(health->max_health);
 
     if (maxHp <= 0.f) maxHp = 1.f;
 

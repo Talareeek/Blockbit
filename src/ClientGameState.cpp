@@ -902,6 +902,15 @@ void ClientGameState::handleEvent(const sf::Event& event)
         {
             pending_screenshot = true;
         }
+        else if (key->code == sf::Keyboard::Key::F9)
+        {
+            local_world.getChunkMeshes().clear();
+            for (auto& [chunk_position, chunk] : local_world.getChunks())
+            {
+                chunk.meshDirty = true;
+            }
+            std::cout << "[Client] Cleared chunk meshes; they will be regenerated.\n";
+        }
     }
 
     if(event.is<sf::Event::Resized>())
@@ -1410,7 +1419,7 @@ void ClientGameState::render(sf::RenderWindow& window)
                 {static_cast<float>(window.getSize().x) * 0.1f, static_cast<float>(window.getSize().x) * 0.025f}
             };
 
-            renderBar(static_cast<int>(health.maxHealth), static_cast<int>(health.health), sf::Color::Red, sf::Color(166, 28, 46), bounds, window);
+            renderBar(static_cast<int>(health.max_health), static_cast<int>(health.health), sf::Color::Red, sf::Color(166, 28, 46), bounds, window);
 
             if (player_entity.hasComponent<StaminaComponent>())
             {
