@@ -150,6 +150,8 @@ void ServerFurnaceView::handleLeftClick(World& world, uint16_t slot)
     }
 
     if (auto* inv = getInventoryComponent(world, inventory_owner)) inv->dirty = true;
+    if (slot < FURNACE_VIEW_PLAYER_OFFSET)
+        if (auto* furnace = getFurnace(world, furnace_position)) furnace->dirty = true;
 }
 
 void ServerFurnaceView::handleRightClick(World& world, uint16_t slot)
@@ -206,6 +208,8 @@ void ServerFurnaceView::handleRightClick(World& world, uint16_t slot)
     }
 
     if (auto* inv = getInventoryComponent(world, inventory_owner)) inv->dirty = true;
+    if (slot < FURNACE_VIEW_PLAYER_OFFSET)
+        if (auto* furnace = getFurnace(world, furnace_position)) furnace->dirty = true;
 }
 
 void ServerFurnaceView::handleViewEvent(World& world, const ViewEventData& event_data)

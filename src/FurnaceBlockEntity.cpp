@@ -28,6 +28,7 @@ FurnaceBlockEntity::FurnaceBlockEntity(sf::Vector2i position) : BlockEntity(posi
 
 void FurnaceBlockEntity::tick(World& world, float dt)
 {
+    if (lit) dirty = true; // Burn and cook timers are persisted state.
     const bool was_lit = lit;
 
     if (!lit)

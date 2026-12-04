@@ -22,10 +22,26 @@ void TransformSystem(ServerWorld& world)
                 int previous_chunk = transform.previousChunkPosition();
                 int current_chunk = transform.chunkPosition();
 
-                world.getChunk(previous_chunk).entity_ids.erase(id);
-                world.getChunk(previous_chunk).dirty = true;
-                world.getChunk(current_chunk).entity_ids.insert(id);
-                world.getChunk(current_chunk).dirty = true;
+                // ChunkUnloadSystem runs before TransformSystem. When a
+                // teleport moves the player outside the old chunk's lazy
+                // range, that chunk may already have been saved and erased.
+                // getChunk() would recreate it as an empty, ungenerated
+                // placeholder; the next unload pass could then save that
+                // placeholder over the real chunk sidecars (including chest
+                // contents).
+                auto& chunks = world.getChunks();
+                if (auto previous_it = chunks.find(previous_chunk); previous_it != chunks.end())
+                {
+                    previous_it->second.entity_ids.erase(id);
+                    previous_it->second.dirty = true;
+                }
+
+                auto current_it = chunks.find(current_chunk);
+                if (current_it != chunks.end())
+                {
+                    current_it->second.entity_ids.insert(id);
+                    current_it->second.dirty = true;
+                }
             }
 
             transform.previous_position = transform.position;

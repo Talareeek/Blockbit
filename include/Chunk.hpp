@@ -83,11 +83,13 @@ struct Chunk
     void setBlockEntity(int local_x, int local_y, std::unique_ptr<BlockEntity> entity)
     {
         block_entities[packLocal(local_x, local_y)] = std::move(entity);
+        dirty = true;
     }
 
     void removeBlockEntity(int local_x, int local_y)
     {
         block_entities.erase(packLocal(local_x, local_y));
+        dirty = true;
     }
 
 private:
@@ -111,7 +113,12 @@ private:
         block_entities.clear();
         for (const auto& [key, entity] : other.block_entities)
         {
-            if (entity) block_entities.emplace(key, entity->clone());
+            if (entity)
+            {
+                auto copy = entity->clone();
+                copy->dirty = entity->dirty;
+                block_entities.emplace(key, std::move(copy));
+            }
         }
     }
 };

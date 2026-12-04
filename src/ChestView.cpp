@@ -47,6 +47,7 @@ namespace
         return dynamic_cast<ChestBlockEntity*>(world.getBlockEntity(position.x, position.y));
     }
 
+
     InventoryComponent* getInventoryComponent(World& world, UUID owner)
     {
         if (!world.doesEntityExist(owner)) return nullptr;
@@ -114,6 +115,10 @@ void ServerChestView::handleLeftClick(World& world, uint16_t slot)
     }
 
     inventory->dirty = true;
+    if (slot < CHEST_VIEW_PLAYER_OFFSET)
+    {
+        chest->dirty = true;
+    }
 }
 
 void ServerChestView::handleRightClick(World& world, uint16_t slot)
@@ -181,6 +186,10 @@ void ServerChestView::handleRightClick(World& world, uint16_t slot)
     }
 
     inventory->dirty = true;
+    if (slot < CHEST_VIEW_PLAYER_OFFSET)
+    {
+        chest->dirty = true;
+    }
 }
 
 void ServerChestView::handleViewEvent(World& world, const ViewEventData& event_data)
@@ -206,6 +215,9 @@ void ServerChestView::update(World& world)
         {
             if (!(last_chest[i] == stacks[i]))
             {
+                // Catch changes made by any inventory path, including future
+                // automation, so they cannot bypass chest persistence.
+                chest->dirty = true;
                 last_chest[i] = stacks[i];
                 chest_stacks[i] = stacks[i];
                 pushSlotUpdate(CHEST_VIEW_CHEST_OFFSET + i, stacks[i]);

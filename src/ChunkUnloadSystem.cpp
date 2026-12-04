@@ -1,6 +1,7 @@
 #include "../include/ChunkUnloadSystem.hpp"
 #include "../include/PlayerControlledComponent.hpp"
 
+#include <algorithm>
 #include <vector>
 
 void ChunkUnloadSystem(ServerWorld& world)
@@ -19,6 +20,14 @@ void ChunkUnloadSystem(ServerWorld& world)
     for (int chunk_position : to_evict)
     {
         world.saveChunk(chunk_position);
+
+        // Keep the chunk resident if its block entity sidecar could not be
+        // written. Evicting it would discard the only copy of chest contents.
+        const Chunk& saved_chunk = world.getChunks().at(chunk_position);
+        const bool block_entities_saved = std::none_of(
+            saved_chunk.block_entities.begin(), saved_chunk.block_entities.end(),
+            [](const auto& entry) { return entry.second && entry.second->dirty; });
+        if (!block_entities_saved) continue;
 
         // Collect entities to remove from ECS before erasing the chunk — they'll
         // come back next time the chunk is loaded (loadChunkEntities re-adds).

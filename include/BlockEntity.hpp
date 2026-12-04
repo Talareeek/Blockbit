@@ -23,6 +23,8 @@ public:
 
     sf::Vector2i position;
 
+    bool dirty = true;
+
     BlockEntity(sf::Vector2i position);
     virtual ~BlockEntity() = default;
 

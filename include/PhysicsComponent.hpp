@@ -106,7 +106,7 @@ struct PhysicsComponent : public Component
     constexpr static sf::Vector2<double> damping{6.0, 0.2};
 
     constexpr static double SAFE_FALL_VELOCITY{18.0};
-    constexpr static double FALL_DAMAGE_MULTIPLIER{1.75};
+    constexpr static double FALL_DAMAGE_MULTIPLIER{5.25};
     constexpr static double TERMINAL_VELOCITY{60.0};
 
     std::unique_ptr<Component> clone() const override

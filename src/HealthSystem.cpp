@@ -110,7 +110,7 @@ void HealthSystem(ServerWorld& world, float dt)
 
     for(const auto& drop : pending_drops)
     {
-        spawnDroppedItem(world, drop.position, drop.stack, randomDropSpread(60.0f));
+        spawnDroppedItem(world, drop.position, drop.stack, randomDropSpread(600.0f));
     }
 
     for(auto& id : toDelete)

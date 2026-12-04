@@ -211,6 +211,14 @@ void ServerWorld::save()
 
     for(auto& [chunk_position, chunk] : chunks)
     {
+        for (const auto& [key, block_entity] : chunk.block_entities)
+        {
+            if (block_entity && block_entity->dirty)
+            {
+                chunk.dirty = true;
+                break;
+            }
+        }
         if(chunk.dirty)
         {
             saveChunk(chunk_position);
@@ -420,10 +428,14 @@ void ServerWorld::loadItemInstances()
 
 void ServerWorld::saveChunk(int chunk_position)
 {
+    std::cout << "[Server] Saving chunk: " << chunk_position << '\n';
+
     saveChunkEnvironment(chunk_position);
     saveChunkEntities(chunk_position);
     saveChunkBlockEntities(chunk_position);
     saveChunkScheduledTicks(chunk_position);
+    auto it = chunks.find(chunk_position);
+    if (it != chunks.end()) it->second.dirty = false;
 }
 
 void ServerWorld::saveChunkScheduledTicks(int chunk_position)
@@ -626,6 +638,16 @@ void ServerWorld::saveChunkBlockEntities(int chunk_position)
     auto it = chunks.find(chunk_position);
     if (it == chunks.end()) return;
 
+    const std::filesystem::path chunk_dir = path / ("chunk_" + std::to_string(chunk_position));
+    std::error_code directory_error;
+    std::filesystem::create_directories(chunk_dir, directory_error);
+    if (directory_error)
+    {
+        std::cerr << "Failed to create chunk directory " << chunk_dir
+                  << " for block entities: " << directory_error.message() << '\n';
+        return;
+    }
+
     BBT root("block_entities_" + std::to_string(chunk_position));
 
     for (const auto& [key, entity] : it->second.block_entities)
@@ -641,11 +663,29 @@ void ServerWorld::saveChunkBlockEntities(int chunk_position)
         root[std::to_string(key)] = Tag(entry);
     }
 
-    std::ofstream stream(path / ("chunk_" + std::to_string(chunk_position)) / "block_entities", std::ios::binary);
-    if (!stream) return;
+    std::ofstream stream(chunk_dir / "block_entities", std::ios::binary | std::ios::trunc);
+    if (!stream)
+    {
+        std::cerr << "Failed to open block entity save for chunk " << chunk_position << '\n';
+        return;
+    }
 
     std::vector<uint8_t> buffer = root.save();
     stream.write(reinterpret_cast<const char*>(buffer.data()), buffer.size());
+    stream.flush();
+    if (!stream)
+    {
+        std::cerr << "Failed to write block entities for chunk " << chunk_position << '\n';
+        return;
+    }
+    stream.close();
+    if (stream.fail())
+    {
+        std::cerr << "Failed to finalize block entities for chunk " << chunk_position << '\n';
+        return;
+    }
+    for (auto& [key, entity] : it->second.block_entities)
+        if (entity) entity->dirty = false;
 }
 
 void ServerWorld::loadChunkBlockEntities(int chunk_position)
@@ -682,6 +722,7 @@ void ServerWorld::loadChunkBlockEntities(int chunk_position)
         if (!entity) continue;
 
         entity->deserialize(data_it->second);
+        entity->dirty = false;
 
         int local_x = wpos.x - chunk_position * CHUNK_WIDTH;
         chunk.setBlockEntity(local_x, wpos.y, std::move(entity));
