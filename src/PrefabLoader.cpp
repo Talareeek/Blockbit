@@ -18,6 +18,7 @@
 #include "../include/RenderComponent.hpp"
 #include "../include/StaminaComponent.hpp"
 #include "../include/TransformComponent.hpp"
+#include "../include/OxygenComponent.hpp"
 
 namespace PrefabLoader
 {
@@ -135,6 +136,13 @@ bool addStamina(Entity& e, const json& j)
     return true;
 }
 
+bool addOxygen(Entity& e, const json& j)
+{
+    const float max = j.value("max", OxygenComponent::DEFAULT_MAX);
+    e.addComponent(OxygenComponent{max, max});
+    return true;
+}
+
 bool addInventory(Entity& e, const json& j)
 {
     const size_t slots = j.value("slots", static_cast<size_t>(36));
@@ -234,6 +242,7 @@ bool addComponentByName(Entity& e,
     if (name == "health")        return addHealth(e, j);
     if (name == "ai")            return addAI(e, j);
     if (name == "stamina")       return addStamina(e, j);
+    if (name == "oxygen")        return addOxygen(e, j);
     if (name == "inventory")     return addInventory(e, j);
     if (name == "explosive")     return addExplosive(e, j);
     if (name == "effects")       return addEffects(e, j);

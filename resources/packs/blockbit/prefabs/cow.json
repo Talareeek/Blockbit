@@ -13,6 +13,7 @@
                 "walking": {"start": 2, "count": 2, "time": 0.5, "loop": true}
             }
         },
-        "effects":   {}
+        "effects":   {},
+        "oxygen": {}
     }
 }

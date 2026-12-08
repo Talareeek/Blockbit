@@ -7,6 +7,7 @@
 #include "../include/RenderComponent.hpp"
 #include "../include/HealthComponent.hpp"
 #include "../include/StaminaComponent.hpp"
+#include "../include/OxygenComponent.hpp"
 #include "../include/InventoryComponent.hpp"
 #include "../include/AssetManager.hpp"
 #include "../include/Chunk.hpp"
@@ -1452,21 +1453,28 @@ void ClientGameState::render(sf::RenderWindow& window)
 
             renderBar(static_cast<int>(health.max_health), static_cast<int>(health.health), sf::Color::Red, sf::Color(166, 28, 46), bounds, window);
 
+            sf::FloatRect next_bar_bounds = bounds;
+            next_bar_bounds.position.y -= bounds.size.y + bounds.size.y * 0.25f;
+
             if (player_entity.hasComponent<StaminaComponent>())
             {
                 auto& stamina = player_entity.getComponent<StaminaComponent>();
-
-                sf::FloatRect stamina_bounds
-                {
-                    {bounds.position.x + bounds.size.x + bounds.size.y * 0.5f, bounds.position.y},
-                    bounds.size
-                };
-
                 renderBar(static_cast<int>(stamina.maxStamina),
                           static_cast<int>(stamina.stamina),
-                          sf::Color(96, 220, 96),
-                          sf::Color(32, 128, 48),
-                          stamina_bounds, window);
+                          sf::Color(255, 220, 60),
+                          sf::Color(230, 120, 30),
+                          next_bar_bounds, window);
+                next_bar_bounds.position.y -= bounds.size.y + bounds.size.y * 0.25f;
+            }
+
+            if (player_entity.hasComponent<OxygenComponent>())
+            {
+                auto& oxygen = player_entity.getComponent<OxygenComponent>();
+                renderBar(static_cast<int>(oxygen.max_oxygen),
+                          static_cast<int>(oxygen.oxygen),
+                          sf::Color(70, 180, 255),
+                          sf::Color(30, 90, 180),
+                          next_bar_bounds, window);
             }
             std::array<ItemStack, 9> array;
             std::copy_n(inventory.inventory.slots.begin(), array.size(), array.begin());

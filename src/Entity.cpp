@@ -9,6 +9,7 @@
 #include "../include/InventoryComponent.hpp"
 #include "../include/PhysicsComponent.hpp"
 #include "../include/RenderComponent.hpp"
+#include "../include/OxygenComponent.hpp"
 #include "../include/HealthComponent.hpp"
 #include "../include/StaminaComponent.hpp"
 #include "../include/TransformComponent.hpp"
@@ -136,6 +137,12 @@ void Entity::deserializeFromStorage(Tag& tag)
             c.deserializeFromStorage(payload);
             addComponent<StaminaComponent>(c);
         }
+        else if (name == "OxygenComponent")
+        {
+            OxygenComponent c;
+            c.deserializeFromStorage(payload);
+            addComponent<OxygenComponent>(c);
+        }
         else if (name == "ItemComponent")
         {
             ItemComponent c;
@@ -226,6 +233,12 @@ void Entity::deserializeFromClientInit(Tag& tag)
             StaminaComponent c;
             c.deserializeFromTransport(payload);
             addComponent<StaminaComponent>(c);
+        }
+        else if (name == "OxygenComponent")
+        {
+            OxygenComponent c;
+            c.deserializeFromTransport(payload);
+            addComponent<OxygenComponent>(c);
         }
         else if (name == "ItemComponent")
         {
