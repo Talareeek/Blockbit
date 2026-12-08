@@ -3,6 +3,7 @@
 
 #include <filesystem>
 
+#include "Settings.hpp"
 #include "ServerWorld.hpp"
 #include "ServerTransport.hpp"
 #include "Input.hpp"
@@ -77,7 +78,7 @@ private:
     };
     std::unordered_map<uint32_t, std::deque<QueuedInputBatch>> remote_input_queues;
 
-    uint16_t tick_rate = 120;
+    uint16_t tick_rate = Settings::debug.default_server_tick_rate;
     uint32_t max_ticks_per_frame = 10;
     uint64_t tick = 0;
     uint32_t sprint_ticks_remaining = 0;

@@ -57,6 +57,7 @@ void Settings::load()
             debug.render_hitboxes      = d.value("render_hitboxes",      debug.render_hitboxes);
             debug.render_chunk_borders = d.value("render_chunk_borders", debug.render_chunk_borders);
             debug.render_vectors       = d.value("render_vectors",       debug.render_vectors);
+            debug.default_server_tick_rate = d.value("default_server_tick_rate", debug.default_server_tick_rate);
         }
 
         if(data.contains("render"))
@@ -191,7 +192,8 @@ void Settings::save()
         data["debug"] = {
             {"render_hitboxes",      debug.render_hitboxes},
             {"render_chunk_borders", debug.render_chunk_borders},
-            {"render_vectors",       debug.render_vectors}
+            {"render_vectors",       debug.render_vectors},
+            {"default_server_tick_rate", debug.default_server_tick_rate}
         };
         data["render"] = {
             {"reach_zoom_enabled", render.reach_zoom_enabled},

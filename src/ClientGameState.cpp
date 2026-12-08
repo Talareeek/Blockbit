@@ -46,6 +46,7 @@
 #include <iomanip>
 #include <sstream>
 #include <cstdlib>
+#include <thread>
 
 ClientGameState::ClientGameState(Game* game, std::filesystem::path world_path, uint16_t network_port, std::string nickname) : GameState(game)
 {
@@ -70,6 +71,8 @@ ClientGameState::ClientGameState(Game* game, std::filesystem::path world_path, u
         remote_address = "0.0.0.0:" + std::to_string(network_port);
         std::cerr << "[Server] Listening on port " << network_port << '\n';
     }
+
+    startLocalServerThread();
 
     admin_panel = std::make_unique<ServerAdminPanel>(std::make_unique<LocalAdminSession>(&local_server.value()));
 
@@ -121,6 +124,8 @@ ClientGameState::ClientGameState(Game* game, std::string name, unsigned int seed
         remote_address = "0.0.0.0:" + std::to_string(network_port);
         std::cerr << "[Server] Listening on port " << network_port << '\n';
     }
+
+    startLocalServerThread();
 
     admin_panel = std::make_unique<ServerAdminPanel>(std::make_unique<LocalAdminSession>(&local_server.value()));
 
@@ -174,11 +179,43 @@ ClientGameState::ClientGameState(Game* game, const std::string& host, uint16_t p
 
 ClientGameState::~ClientGameState()
 {
+    stopLocalServerThread();
     if (transport) transport->disconnect();
 
     game->getWindow().setTitle("Blockbit");
     game->getConsole().assignWorld(nullptr);
     game->getConsole().assignCommandRelay({});
+}
+
+void ClientGameState::startLocalServerThread()
+{
+    if (!local_server) return;
+    stop_local_server_thread.store(false);
+    local_server_unrecoverable.store(false);
+    local_server_thread = std::thread([this]
+    {
+        const auto step = std::chrono::duration<float>(local_server->getTickStep());
+        auto next_tick = std::chrono::steady_clock::now();
+        while (!stop_local_server_thread.load())
+        {
+            next_tick += std::chrono::duration_cast<std::chrono::steady_clock::duration>(step);
+            local_server->update(step.count());
+            while (local_server->consumeTickSprint() && !local_server->isUnrecoverable())
+                local_server->update(step.count());
+            if (local_server->isUnrecoverable())
+            {
+                local_server_unrecoverable.store(true);
+                break;
+            }
+            std::this_thread::sleep_until(next_tick);
+        }
+    });
+}
+
+void ClientGameState::stopLocalServerThread()
+{
+    stop_local_server_thread.store(true);
+    if (local_server_thread.joinable()) local_server_thread.join();
 }
 
 bool ClientGameState::hasPlayerEntity() const
@@ -824,17 +861,10 @@ void ClientGameState::onTick(float tick_step)
 
     drainViewEventsAndSend(content_view.get(), transport.get());
 
-    if (local_server)
+    if (local_server_unrecoverable.load())
     {
-        local_server->update(tick_step);
-        while (local_server->consumeTickSprint() && !local_server->isUnrecoverable())
-            local_server->update(tick_step);
-
-        if (local_server->isUnrecoverable())
-        {
-            server_unrecoverable = true;
-            return;
-        }
+        server_unrecoverable = true;
+        return;
     }
 
     if (transport)
@@ -952,6 +982,7 @@ void ClientGameState::update(float dt)
         std::string hint = "Press ESC to go back";
 
         Game* temp_game = game;
+        stopLocalServerThread();
         local_server.reset();
         game->popState(this);
 

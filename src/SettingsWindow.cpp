@@ -353,6 +353,7 @@ void SettingsWindow::render()
         ImGui::Checkbox("Render hitboxes",      &Settings::debug.render_hitboxes);
         ImGui::Checkbox("Render chunk borders", &Settings::debug.render_chunk_borders);
         ImGui::Checkbox("Render vectors",       &Settings::debug.render_vectors);
+        ImGui::InputScalar("Default server tick-rate", ImGuiDataType_U32, &Settings::debug.default_server_tick_rate);
         if(ImGui::Button("Console"))
         {
             game->getConsole().setOpen(true);

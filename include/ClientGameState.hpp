@@ -26,6 +26,8 @@
 #include <vector>
 #include <deque>
 #include <cstdint>
+#include <atomic>
+#include <thread>
 
 class ClientGameState : public GameState
 {
@@ -36,6 +38,11 @@ private:
     std::unique_ptr<ClientTransport> transport;
 
     std::optional<GameServer> local_server;
+    std::thread local_server_thread;
+    std::atomic<bool> stop_local_server_thread{false};
+    std::atomic<bool> local_server_unrecoverable{false};
+    void startLocalServerThread();
+    void stopLocalServerThread();
 
     RCon rcon;
 

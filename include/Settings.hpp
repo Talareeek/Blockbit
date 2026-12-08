@@ -39,6 +39,7 @@ public:
         bool render_hitboxes = false;
         bool render_chunk_borders = false;
         bool render_vectors = false;
+        uint32_t default_server_tick_rate = 120;
     };
 
     struct Render
