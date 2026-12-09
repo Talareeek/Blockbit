@@ -17,6 +17,7 @@
 #include "../include/ExplosiveSystem.hpp"
 #include "../include/HealthSystem.hpp"
 #include "../include/StaminaSystem.hpp"
+#include "../include/OxygenSystem.hpp"
 #include "../include/EffectsSystem.hpp"
 #include "../include/PhysicsSystem.hpp"
 #include "../include/InventorySystem.hpp"
@@ -758,6 +759,7 @@ void GameServer::update(float dt)
         AISystem(world, dt);
         ExplosiveSystem(world, dt);
         EffectsSystem(world, dt);
+        OxygenSystem(world, dt);
         HealthSystem(world, dt);
         StaminaSystem(world, dt);
         PhysicsSystem(world, dt);

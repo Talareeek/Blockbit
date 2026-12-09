@@ -77,7 +77,7 @@ struct HealthComponent : public Component
     {
         return health > 0 && !dead;
     }
-
+    
 };
 
 #endif // HEALTH_COMPONENT_HPP
