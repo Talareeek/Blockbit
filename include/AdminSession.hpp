@@ -41,9 +41,8 @@ public:
 
     virtual ~AdminSession() = default;
 
-    // Known-authorized hint for the UI. Local sessions always return true;
-    // network sessions start true-optimistic and flip to false on the first
-    // Forbidden response so the panel can show a clear message.
+    // Known-authorized hint for the UI. Local sessions represent the host;
+    // network sessions remain unavailable until the server confirms access.
     virtual bool isAuthorized() const = 0;
 
     virtual void listEntities(ListCallback cb) = 0;

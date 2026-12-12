@@ -36,6 +36,9 @@ struct AIComponent : public Component
     // movement force magnitude (in line with PlayerInputSystem values)
     float moveSpeed = 35.0f;
 
+    // Per-mob movement variation. Zero means it has not been initialized yet.
+    float moveSpeedFactor = 0.0f;
+
     // idle <-> wandering cycle
     float stateTimer    = 0.0f;
     float stateDuration = 2.0f;
@@ -66,6 +69,7 @@ struct AIComponent : public Component
         output += std::to_string(stateDuration) + ' ';
         output += std::to_string(wanderDir) + '\n';
         output += std::to_string(attackCooldown) + '\n';
+        output += std::to_string(moveSpeedFactor) + '\n';
 
         return output;
     }
@@ -81,6 +85,7 @@ struct AIComponent : public Component
         iss >> detectionRange >> attackRange >> fleeRange >> moveSpeed;
         iss >> stateTimer >> stateDuration >> wanderDir;
         iss >> attackCooldown;
+        iss >> moveSpeedFactor;
 
         state       = static_cast<State>(stateInt);
         personality = static_cast<Personality>(personalityInt);
@@ -107,6 +112,7 @@ struct AIComponent : public Component
         compound["attack_range"] = Tag(attackRange);
         compound["flee_range"] = Tag(fleeRange);
         compound["move_speed"] = Tag(moveSpeed);
+        compound["move_speed_factor"] = Tag(moveSpeedFactor);
         compound["state_timer"] = Tag(stateTimer);
         compound["state_duration"] = Tag(stateDuration);
         compound["wander_dir"] = Tag(wanderDir);
@@ -130,6 +136,8 @@ struct AIComponent : public Component
         attackCooldown = tag["attack_cooldown"].get<float>();
 
         const auto& compound = tag.get<TagCompound>();
+        if (compound.count("move_speed_factor"))
+            moveSpeedFactor = tag["move_speed_factor"].get<float>();
         if (compound.count("since_target_seen"))
             sinceTargetSeen = tag["since_target_seen"].get<float>();
     }

@@ -18,6 +18,7 @@
 #include "../include/HealthSystem.hpp"
 #include "../include/StaminaSystem.hpp"
 #include "../include/OxygenSystem.hpp"
+#include "../include/HungerSystem.hpp"
 #include "../include/EffectsSystem.hpp"
 #include "../include/PhysicsSystem.hpp"
 #include "../include/InventorySystem.hpp"
@@ -45,9 +46,43 @@
 #include <iomanip>
 #include <iostream>
 #include <sstream>
+#include <png.h>
 
 namespace
 {
+    bool loadStatusIcon(const std::filesystem::path& path, uint8_t (&out)[8192])
+    {
+        png_image image{};
+        image.version = PNG_IMAGE_VERSION;
+        const std::string filename = path.string();
+        if (!png_image_begin_read_from_file(&image, filename.c_str())) return false;
+        image.format = PNG_FORMAT_RGBA;
+        std::vector<png_byte> rgba(PNG_IMAGE_SIZE(image));
+        if (!png_image_finish_read(&image, nullptr, rgba.data(), 0, nullptr))
+        {
+            png_image_free(&image);
+            return false;
+        }
+        if (image.width == 0 || image.height == 0)
+        {
+            png_image_free(&image);
+            return false;
+        }
+        for (unsigned y = 0; y < 64; ++y)
+            for (unsigned x = 0; x < 64; ++x)
+            {
+                const unsigned sx = x * image.width / 64;
+                const unsigned sy = y * image.height / 64;
+                const size_t i = (static_cast<size_t>(sy) * image.width + sx) * 4;
+                const uint16_t pixel = static_cast<uint16_t>(((rgba[i] >> 3) << 11) |
+                    ((rgba[i + 1] >> 2) << 5) | (rgba[i + 2] >> 3));
+                out[(y * 64 + x) * 2] = static_cast<uint8_t>(pixel & 0xff);
+                out[(y * 64 + x) * 2 + 1] = static_cast<uint8_t>(pixel >> 8);
+            }
+        png_image_free(&image);
+        return true;
+    }
+
     // CommandContext that collects reply lines on the server and flushes them
     // back to the issuing client as ChatMessagePackets. Headless stdin uses a
     // different sink (see HeadlessMain.cpp).
@@ -372,6 +407,15 @@ void GameServer::processIncoming()
                     response.description = server_description;
                     response.tags = server_tags;
 
+                    // The status packet stores a 64x64 RGB565 image. Dedicated
+                    // servers may override the default with <server_dir>/icon.png.
+                    const std::filesystem::path grass_icon =
+                        std::filesystem::path(BLOCKBIT_RESOURCE_DIR) / "packs/blockbit/textures/grass_block.png";
+                    if (!loadStatusIcon(grass_icon, response.icon))
+                        std::fill(std::begin(response.icon), std::end(response.icon), 0);
+                    if (mode == ServerMode::Dedicated)
+                        loadStatusIcon(server_path / "icon.png", response.icon);
+
                     response.players_amount = static_cast<uint32_t>(clients.size());
                     response.max_players = max_players;
                     
@@ -433,9 +477,12 @@ void GameServer::processIncoming()
                         break;
                     }
 
-                    if (command_data.requires_operator && !isOperator(nickname))
+                    // Every command received from a network client is a
+                    // server command. Only operators may execute it; the
+                    // per-command flag is for trusted local consoles/UI.
+                    if (!isOperator(nickname))
                     {
-                        std::cerr << "[Server] " << nickname << " attempted operator command: "
+                        std::cerr << "[Server] " << nickname << " attempted server command: "
                                   << std::string(command_message.command.begin(), command_message.command.end()) << '\n';
                         sendSystemMessageTo(packet.clientId, L"You are not an operator.");
                         break;
@@ -760,6 +807,7 @@ void GameServer::update(float dt)
         ExplosiveSystem(world, dt);
         EffectsSystem(world, dt);
         OxygenSystem(world, dt);
+        HungerSystem(world, dt);
         HealthSystem(world, dt);
         StaminaSystem(world, dt);
         PhysicsSystem(world, dt);

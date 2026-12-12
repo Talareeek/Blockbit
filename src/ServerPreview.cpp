@@ -1,9 +1,104 @@
 #include "../include/ServerPreview.hpp"
 #include "../include/AssetManager.hpp"
+#include "../include/ChatUI.hpp"
 
 #include <algorithm>
 #include <cstring>
+#include <cstdint>
 #include <string>
+
+namespace
+{
+    std::size_t utf8CharLen(unsigned char lead)
+    {
+        if ((lead & 0x80) == 0) return 1;
+        if ((lead & 0xE0) == 0xC0) return 2;
+        if ((lead & 0xF0) == 0xE0) return 3;
+        if ((lead & 0xF8) == 0xF0) return 4;
+        return 1;
+    }
+
+    char secretGlyph(std::size_t index, int bucket)
+    {
+        static constexpr char charset[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*?";
+        constexpr std::size_t charsetSize = sizeof(charset) - 1;
+        std::uint32_t hash = static_cast<std::uint32_t>(index) * 2654435761u;
+        hash ^= static_cast<std::uint32_t>(bucket) * 0x9E3779B1u;
+        hash = (hash ^ (hash >> 16)) * 0x85EBCA6Bu;
+        hash = (hash ^ (hash >> 13)) * 0xC2B2AE35u;
+        hash ^= hash >> 16;
+        return charset[hash % charsetSize];
+    }
+
+    void drawServerText(const std::string& text, const ImVec4& defaultColor, bool wrap)
+    {
+        const auto segments = ChatUI::parseBBCode(text, defaultColor);
+        bool first = true;
+        const int secretBucket = static_cast<int>(ImGui::GetTime() * 15.0);
+        std::size_t secretIndex = 0;
+        for (const auto& segment : segments)
+        {
+            if (segment.text.empty()) continue;
+            if (!first) ImGui::SameLine(0.0f, 0.0f);
+            ImGui::PushStyleColor(ImGuiCol_Text, segment.color);
+            if (wrap) ImGui::PushTextWrapPos(0.0f);
+
+            if (segment.secret)
+            {
+                std::string masked;
+                masked.reserve(segment.text.size());
+                for (std::size_t pos = 0; pos < segment.text.size();)
+                {
+                    if (segment.text[pos] == '\n')
+                    {
+                        masked.push_back('\n');
+                        ++pos;
+                        continue;
+                    }
+                    const std::size_t len = std::min(utf8CharLen(static_cast<unsigned char>(segment.text[pos])), segment.text.size() - pos);
+                    masked.push_back(secretGlyph(secretIndex++, secretBucket));
+                    pos += len;
+                }
+                ImGui::TextUnformatted(masked.c_str());
+            }
+            else if (segment.rainbow)
+            {
+                std::size_t pos = 0;
+                while (pos < segment.text.size())
+                {
+                    const unsigned char lead = static_cast<unsigned char>(segment.text[pos]);
+                    std::size_t len = utf8CharLen(lead);
+                    len = std::min(len, segment.text.size() - pos);
+                    float r = segment.color.x, g = segment.color.y, b = segment.color.z;
+                    if (segment.rainbow)
+                    {
+                        const float hue = static_cast<float>((secretIndex * 25) % 360) / 360.0f;
+                        ImGui::ColorConvertHSVtoRGB(hue, 1.0f, 1.0f, r, g, b);
+                    }
+                    ImGui::PushStyleColor(ImGuiCol_Text, ImVec4(r, g, b, segment.color.w));
+                    if (pos > 0) ImGui::SameLine(0.0f, 0.0f);
+                    ImGui::TextUnformatted(segment.text.data() + pos, segment.text.data() + pos + len);
+                    ImGui::PopStyleColor();
+                    ++secretIndex;
+                    pos += len;
+                }
+            }
+            else
+            {
+                ImGui::TextUnformatted(segment.text.c_str());
+                if (segment.bold)
+                {
+                    const ImVec2 min = ImGui::GetItemRectMin();
+                    ImGui::GetWindowDrawList()->AddText(ImVec2(min.x + 1.0f, min.y), ImGui::GetColorU32(segment.color), segment.text.c_str());
+                }
+            }
+
+            if (wrap) ImGui::PopTextWrapPos();
+            ImGui::PopStyleColor();
+            first = false;
+        }
+    }
+}
 
 #include <imgui-SFML.h>
 
@@ -100,8 +195,8 @@ void ServerPreview::render(sf::RenderWindow& window)
 
     ImGui::SameLine();
     ImGui::BeginGroup();
-    ImGui::Text("%s", packet->name.c_str());
-    ImGui::TextColored(ImVec4(0.78f, 0.78f, 0.78f, 1.0f), "%s", packet->description.c_str());
+    drawServerText(packet->name, ImGui::GetStyleColorVec4(ImGuiCol_Text), false);
+    drawServerText(packet->description, ImVec4(0.78f, 0.78f, 0.78f, 1.0f), true);
     if (!packet->tags.empty())
     {
         std::string tags;

@@ -170,6 +170,14 @@ void AISystem(ServerWorld& world, float dt)
 
         if (!world.isChunkLoaded(transform.chunkPosition())) continue;
 
+        // Give each mob a stable personality in its movement speed so a pack
+        // does not move in lockstep. Persisted with the component once saved.
+        if (ai.moveSpeedFactor <= 0.0f)
+        {
+            ai.moveSpeedFactor = 0.82f + frand01() * 0.36f;
+            ai.dirty = true;
+        }
+
         ai.stateTimer    += dt;
         ai.attackCooldown = std::max(0.0f, ai.attackCooldown - dt);
 
@@ -260,7 +268,7 @@ void AISystem(ServerWorld& world, float dt)
                     dir = -dir;
                     ai.wanderDir = dir;
                 }
-                physics.force.x += ai.moveSpeed * static_cast<float>(dir);
+                physics.force.x += ai.moveSpeed * ai.moveSpeedFactor * static_cast<float>(dir);
                 if (physics.onGround && obstacleClimbable(world, transform, dir))
                     physics.velocity.y = std::max(physics.velocity.y, AI_JUMP_VELOCITY);
                 animDir = dir;
@@ -273,7 +281,7 @@ void AISystem(ServerWorld& world, float dt)
                 if (target == nullptr) break;
 
                 const int dir = (toPlayer.x >= 0.0) ? 1 : -1;
-                physics.force.x += static_cast<float>(dir) * ai.moveSpeed;
+                physics.force.x += static_cast<float>(dir) * ai.moveSpeed * ai.moveSpeedFactor;
 
                 if (physics.onGround && obstacleClimbable(world, transform, dir))
                     physics.velocity.y = std::max(physics.velocity.y, AI_JUMP_VELOCITY);
@@ -328,7 +336,7 @@ void AISystem(ServerWorld& world, float dt)
                     if (!pitAhead(world, transform, alt)) dir = alt;
                     else                                  dir = 0;
                 }
-                physics.force.x += static_cast<float>(dir) * ai.moveSpeed;
+                physics.force.x += static_cast<float>(dir) * ai.moveSpeed * ai.moveSpeedFactor;
                 if (dir != 0 && physics.onGround && obstacleClimbable(world, transform, dir))
                     physics.velocity.y = std::max(physics.velocity.y, AI_JUMP_VELOCITY);
                 animDir = dir;

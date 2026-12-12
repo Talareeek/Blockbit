@@ -8,6 +8,7 @@
 #include "../include/HealthComponent.hpp"
 #include "../include/StaminaComponent.hpp"
 #include "../include/OxygenComponent.hpp"
+#include "../include/HungerComponent.hpp"
 #include "../include/InventoryComponent.hpp"
 #include "../include/AssetManager.hpp"
 #include "../include/Chunk.hpp"
@@ -1474,6 +1475,17 @@ void ClientGameState::render(sf::RenderWindow& window)
                           static_cast<int>(oxygen.oxygen),
                           sf::Color(70, 180, 255),
                           sf::Color(30, 90, 180),
+                          next_bar_bounds, window);
+                next_bar_bounds.position.y -= bounds.size.y + bounds.size.y * 0.25f;
+            }
+
+            if (player_entity.hasComponent<HungerComponent>())
+            {
+                auto& hunger = player_entity.getComponent<HungerComponent>();
+                renderBar(static_cast<int>(hunger.max_hunger),
+                          static_cast<int>(hunger.hunger),
+                          sf::Color(181, 101, 29),
+                          sf::Color(92, 48, 18),
                           next_bar_bounds, window);
             }
             std::array<ItemStack, 9> array;

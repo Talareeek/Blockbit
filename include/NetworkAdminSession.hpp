@@ -25,9 +25,8 @@ private:
     uint32_t next_request_id = 1;
 
     // Track authorization through responses rather than guessing up front.
-    // Starts true so the UI doesn't flash a "forbidden" state before the
-    // first response has had a chance to come back.
-    bool authorized = true;
+    // Unknown until the server confirms the session is an operator.
+    bool authorized = false;
 
     struct Pending
     {

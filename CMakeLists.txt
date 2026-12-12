@@ -216,6 +216,7 @@ if(WIN32)
 endif()
 FetchContent_MakeAvailable(SFML)
 find_package(Threads REQUIRED)
+find_package(PNG REQUIRED)
 
 if(NOT ANDROID)
     # Standalone GameNetworkingSockets — same ISteamNetworkingSockets API that
@@ -431,7 +432,11 @@ target_include_directories(bb_core_deps INTERFACE
     ${imgui_SOURCE_DIR}
 )
 target_compile_definitions(bb_core_deps INTERFACE ASIO_STANDALONE)
+target_compile_definitions(bb_core_deps INTERFACE
+    BLOCKBIT_RESOURCE_DIR="${CMAKE_SOURCE_DIR}/resources"
+)
 target_link_libraries(bb_core_deps INTERFACE
+    PNG::PNG
     SFML::Graphics
     SFML::Window
     SFML::System

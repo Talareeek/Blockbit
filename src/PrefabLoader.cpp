@@ -17,6 +17,7 @@
 #include "../include/PhysicsComponent.hpp"
 #include "../include/RenderComponent.hpp"
 #include "../include/StaminaComponent.hpp"
+#include "../include/HungerComponent.hpp"
 #include "../include/TransformComponent.hpp"
 #include "../include/OxygenComponent.hpp"
 
@@ -136,6 +137,13 @@ bool addStamina(Entity& e, const json& j)
     return true;
 }
 
+bool addHunger(Entity& e, const json& j)
+{
+    const float max = j.value("max", HungerComponent::DEFAULT_MAX);
+    e.addComponent(HungerComponent{max, max});
+    return true;
+}
+
 bool addOxygen(Entity& e, const json& j)
 {
     const float max = j.value("max", OxygenComponent::DEFAULT_MAX);
@@ -242,6 +250,7 @@ bool addComponentByName(Entity& e,
     if (name == "health")        return addHealth(e, j);
     if (name == "ai")            return addAI(e, j);
     if (name == "stamina")       return addStamina(e, j);
+    if (name == "hunger")        return addHunger(e, j);
     if (name == "oxygen")        return addOxygen(e, j);
     if (name == "inventory")     return addInventory(e, j);
     if (name == "explosive")     return addExplosive(e, j);

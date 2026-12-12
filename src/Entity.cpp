@@ -12,6 +12,7 @@
 #include "../include/OxygenComponent.hpp"
 #include "../include/HealthComponent.hpp"
 #include "../include/StaminaComponent.hpp"
+#include "../include/HungerComponent.hpp"
 #include "../include/TransformComponent.hpp"
 #include "../include/FallingBlockComponent.hpp"
 #include "../include/LightningBoltComponent.hpp"
@@ -137,6 +138,12 @@ void Entity::deserializeFromStorage(Tag& tag)
             c.deserializeFromStorage(payload);
             addComponent<StaminaComponent>(c);
         }
+        else if (name == "HungerComponent")
+        {
+            HungerComponent c;
+            c.deserializeFromStorage(payload);
+            addComponent<HungerComponent>(c);
+        }
         else if (name == "OxygenComponent")
         {
             OxygenComponent c;
@@ -233,6 +240,12 @@ void Entity::deserializeFromClientInit(Tag& tag)
             StaminaComponent c;
             c.deserializeFromTransport(payload);
             addComponent<StaminaComponent>(c);
+        }
+        else if (name == "HungerComponent")
+        {
+            HungerComponent c;
+            c.deserializeFromTransport(payload);
+            addComponent<HungerComponent>(c);
         }
         else if (name == "OxygenComponent")
         {
