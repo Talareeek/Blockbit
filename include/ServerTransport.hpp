@@ -2,10 +2,12 @@
 #define SERVER_TRANSPORT_HPP
 
 #include "Server.hpp" // for IncomingPacket
+#include "TransportLane.hpp"
 
 #include <vector>
 #include <string>
 #include <cstdint>
+#include <utility>
 
 class ServerTransport
 {
@@ -19,7 +21,15 @@ public:
     virtual std::vector<IncomingPacket> poll() = 0;
 
     virtual void send(uint32_t clientId, std::vector<char> buf) = 0;
+    virtual void send(uint32_t clientId, std::vector<char> buf, TransportLane /*lane*/)
+    {
+        send(clientId, std::move(buf));
+    }
     virtual void broadcast(const std::vector<char>& buf) = 0;
+    virtual void broadcast(const std::vector<char>& buf, TransportLane /*lane*/)
+    {
+        broadcast(buf);
+    }
     virtual void broadcastExcept(uint32_t clientId, const std::vector<char>& buf) = 0;
 
     virtual void disconnect(uint32_t clientId) = 0;

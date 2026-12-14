@@ -39,9 +39,25 @@ void CompositeServerTransport::send(uint32_t client_id, std::vector<char> buffer
     }
 }
 
+void CompositeServerTransport::send(
+    uint32_t client_id, std::vector<char> buffer, TransportLane lane)
+{
+    for (auto& transport : transports)
+    {
+        std::vector<char> copy = buffer;
+        transport->send(client_id, std::move(copy), lane);
+    }
+}
+
 void CompositeServerTransport::broadcast(const std::vector<char>& buffer)
 {
     for (auto& transport : transports) transport->broadcast(buffer);
+}
+
+void CompositeServerTransport::broadcast(
+    const std::vector<char>& buffer, TransportLane lane)
+{
+    for (auto& transport : transports) transport->broadcast(buffer, lane);
 }
 
 void CompositeServerTransport::broadcastExcept(uint32_t client_id, const std::vector<char>& buffer)

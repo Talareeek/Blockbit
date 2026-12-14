@@ -1,4 +1,5 @@
 #include "../include/GnsClientTransport.hpp"
+#include "../include/GnsTransportUtils.hpp"
 
 #include <steam/isteamnetworkingsockets.h>
 
@@ -72,9 +73,20 @@ void GnsClientTransport::onConnectionStatusChanged(SteamNetConnectionStatusChang
             break;
 
         case k_ESteamNetworkingConnectionState_Connected:
+        {
+            if (!configureGnsConnection(info->m_hConn))
+            {
+                last_error = "Failed to configure GNS connection";
+                SteamNetworkingSockets()->CloseConnection(connection, 0, nullptr, false);
+                connection = k_HSteamNetConnection_Invalid;
+                connected = false;
+                connecting = false;
+                break;
+            }
             connected  = true;
             connecting = false;
             break;
+        }
 
         default:
             break;
@@ -141,10 +153,13 @@ void GnsClientTransport::disconnect()
 
 void GnsClientTransport::send(std::vector<char> buf)
 {
+    send(std::move(buf), TransportLane::Realtime);
+}
+
+void GnsClientTransport::send(std::vector<char> buf, TransportLane lane)
+{
     if (!connected || connection == k_HSteamNetConnection_Invalid) return;
-    SteamNetworkingSockets()->SendMessageToConnection(connection, buf.data(),
-                                                      static_cast<uint32_t>(buf.size()),
-                                                      k_nSteamNetworkingSend_Reliable | k_nSteamNetworkingSend_NoNagle, nullptr);
+    sendGnsMessage(connection, buf, lane);
 }
 
 std::vector<ReceivedPacket> GnsClientTransport::poll()

@@ -2,10 +2,12 @@
 #define CLIENT_TRANSPORT_HPP
 
 #include "Client.hpp" // for ReceivedPacket
+#include "TransportLane.hpp"
 
 #include <vector>
 #include <string>
 #include <cstdint>
+#include <utility>
 
 class ClientTransport
 {
@@ -17,6 +19,10 @@ public:
     virtual void disconnect() = 0;
 
     virtual void send(std::vector<char> buf) = 0;
+    virtual void send(std::vector<char> buf, TransportLane /*lane*/)
+    {
+        send(std::move(buf));
+    }
     virtual std::vector<ReceivedPacket> poll() = 0;
 
     virtual bool isConnected() const = 0;

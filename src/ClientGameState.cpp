@@ -57,7 +57,6 @@ ClientGameState::ClientGameState(Game* game, std::filesystem::path world_path, u
     this->identity = makeIdentityFromNickname(std::move(nickname));
 
     auto loopback_pair = makeLoopbackPair();
-
     
     if(network_port == 0)
     {
@@ -205,21 +204,27 @@ void ClientGameState::startLocalServerThread()
             if (now < next_tick)
                 std::this_thread::sleep_until(next_tick);
 
-            // Match the dedicated server's backlog policy. Without this, a
-            // slow tick leaves next_tick in the past and the thread spins
-            // through every missed tick, starving both the client and other
-            // server processes on the machine.
+            uint32_t max_ticks_per_frame = 0;
+            {
+                std::lock_guard<std::mutex> lock(local_server_mutex);
+                max_ticks_per_frame = local_server->getMaxTicksPerFrame();
+            }
             const auto max_backlog = std::chrono::duration_cast<std::chrono::steady_clock::duration>(
-                step * static_cast<float>(local_server->getMaxTicksPerFrame()));
+                step * static_cast<float>(max_ticks_per_frame));
             const auto after_wait = std::chrono::steady_clock::now();
             if (after_wait - next_tick > max_backlog)
                 next_tick = after_wait;
 
             next_tick += std::chrono::duration_cast<std::chrono::steady_clock::duration>(step);
-            local_server->update(tick_step);
-            while (local_server->consumeTickSprint() && !local_server->isUnrecoverable())
+            bool unrecoverable = false;
+            {
+                std::lock_guard<std::mutex> lock(local_server_mutex);
                 local_server->update(tick_step);
-            if (local_server->isUnrecoverable())
+                while (local_server->consumeTickSprint() && !local_server->isUnrecoverable())
+                    local_server->update(tick_step);
+                unrecoverable = local_server->isUnrecoverable();
+            }
+            if (unrecoverable)
             {
                 local_server_unrecoverable.store(true);
                 break;
@@ -550,6 +555,8 @@ void ClientGameState::processIncoming()
                 case PacketType::Snapshot:
                 {
                     auto snapshot = deserializeSnapshot(reader);
+                    last_snapshot_received_at = std::chrono::steady_clock::now();
+                    has_received_snapshot = true;
                     applySnapshot(snapshot);
 
                     break;
@@ -884,10 +891,6 @@ void ClientGameState::onTick(float tick_step)
         return;
     }
 
-    if (transport)
-    {
-        processIncoming();
-    }
 }
 
 void ClientGameState::handleEvent(const sf::Event& event)
@@ -987,7 +990,11 @@ void ClientGameState::handleEvent(const sf::Event& event)
     touch_overlay.handleEvent(event, game->getWindow());
 
     if(local_server.has_value()) rcon.handleEvent(event);
-    if(admin_panel) admin_panel->handleEvent(event);
+    if (admin_panel)
+    {
+        std::lock_guard<std::mutex> lock(local_server_mutex);
+        admin_panel->handleEvent(event);
+    }
 }
 
 void ClientGameState::update(float dt)
@@ -1086,6 +1093,24 @@ void ClientGameState::update(float dt)
         }
     }
 
+    // Drain transport packets once per rendered frame, independently of the
+    // fixed simulation tick. Snapshot arrival must not wait for the next
+    // client tick (or stop while a local-session overlay is on top).
+    if (transport)
+    {
+        try
+        {
+            processIncoming();
+        }
+        catch (const std::exception& exception)
+        {
+            std::cerr << "[Client] exception while receiving packets: " << exception.what() << '\n';
+            connection_failed = true;
+            error_message = exception.what();
+            return;
+        }
+    }
+
     tryInitializePlayerUI();
 
     // Poll the gamepad every real frame (not every tick) so the right-stick
@@ -1116,7 +1141,12 @@ void ClientGameState::update(float dt)
     const float clamped_dt = std::min(dt, MAX_FRAME_DT);
     since_last_tick += clamped_dt;
 
-    uint32_t max_ticks_this_frame = local_server ? local_server->getMaxTicksPerFrame() : 10u;
+    uint32_t max_ticks_this_frame = 10u;
+    if (local_server)
+    {
+        std::lock_guard<std::mutex> lock(local_server_mutex);
+        max_ticks_this_frame = local_server->getMaxTicksPerFrame();
+    }
     uint32_t ticks_executed = 0;
 
     while(since_last_tick >= tick_step)
@@ -1564,13 +1594,43 @@ void ClientGameState::render(sf::RenderWindow& window)
         saveScreenshot(window);
     }
 
-    if(local_server.has_value()) rcon.performImGui(local_server.value());
-    if(admin_panel) admin_panel->performImGui();
+    if (local_server)
+    {
+        std::lock_guard<std::mutex> lock(local_server_mutex);
+        rcon.performImGui(*local_server);
+        if (admin_panel) admin_panel->performImGui();
+    }
+    else if (admin_panel)
+    {
+        admin_panel->performImGui();
+    }
 }
 
 std::string ClientGameState::debugString()
 {
     std::string debug_string = "FPS: " + std::to_string(fps) + " AVG: " + std::to_string(fps_sum / fps_registered) + '\n';
+
+    if (has_received_snapshot)
+    {
+        const auto elapsed = std::chrono::steady_clock::now() - last_snapshot_received_at;
+        const auto milliseconds = std::chrono::duration_cast<std::chrono::milliseconds>(elapsed).count();
+        debug_string += "SLS: " + std::to_string(milliseconds) + " ms\n";
+    }
+    else
+    {
+        debug_string += "SLS: --\n";
+    }
+
+    if (render_tick_anchored)
+    {
+        const double render_delay_ticks = static_cast<double>(latest_tick) - render_tick_clock;
+        const double render_delay_ms = render_delay_ticks * 1000.0 / std::max<uint16_t>(tick_rate, 1);
+        std::ostringstream delay_stream;
+        delay_stream << std::fixed << std::setprecision(1)
+                     << "RENDER LAG: " << render_delay_ticks << " ticks / "
+                     << render_delay_ms << " ms\n";
+        debug_string += delay_stream.str();
+    }
 
     if (player_ui_initialized)
     {

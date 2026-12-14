@@ -42,6 +42,7 @@ public:
     void disconnect() override;
 
     void send(std::vector<char> buf) override;
+    void send(std::vector<char> buf, TransportLane lane) override;
     std::vector<ReceivedPacket> poll() override;
 
     bool isConnected() const override;

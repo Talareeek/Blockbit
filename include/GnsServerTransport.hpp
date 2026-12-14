@@ -50,7 +50,9 @@ public:
     std::vector<IncomingPacket> poll() override;
 
     void send(uint32_t clientId, std::vector<char> buf) override;
+    void send(uint32_t clientId, std::vector<char> buf, TransportLane lane) override;
     void broadcast(const std::vector<char>& buf) override;
+    void broadcast(const std::vector<char>& buf, TransportLane lane) override;
     void broadcastExcept(uint32_t clientId, const std::vector<char>& buf) override;
 
     void disconnect(uint32_t clientId) override;

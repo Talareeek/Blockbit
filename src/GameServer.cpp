@@ -189,7 +189,7 @@ void GameServer::sendChunkTo(uint32_t client_id, int around_chunk_position)
 
         ChunkPacket initialization;
         initialization.chunk = world.getChunk(chunk_position);
-        transport->send(client_id, serializePacket(initialization));
+        transport->send(client_id, serializePacket(initialization), TransportLane::Bulk);
         known_chunks.insert(chunk_position);
     }
 }
@@ -227,7 +227,7 @@ void GameServer::streamChunksToClients()
 
                 ChunkPacket initialization;
                 initialization.chunk = iterator->second;
-                transport->send(client_id, serializePacket(initialization));
+                transport->send(client_id, serializePacket(initialization), TransportLane::Bulk);
                 known_chunks.insert(chunk_position);
             }
         }
@@ -589,7 +589,7 @@ void GameServer::broadcastBlockUpdates()
     for (const sf::Vector2i& position : world.pending_block_updates)
     {
         BlockUpdatePacket block_update{position, world.getBlock(position.x, position.y)};
-        transport->broadcast(serializePacket(block_update));
+        transport->broadcast(serializePacket(block_update), TransportLane::Bulk);
     }
     world.pending_block_updates.clear();
 }

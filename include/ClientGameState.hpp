@@ -26,7 +26,9 @@
 #include <vector>
 #include <deque>
 #include <cstdint>
+#include <chrono>
 #include <atomic>
+#include <mutex>
 #include <thread>
 
 class ClientGameState : public GameState
@@ -41,6 +43,7 @@ private:
     std::thread local_server_thread;
     std::atomic<bool> stop_local_server_thread{false};
     std::atomic<bool> local_server_unrecoverable{false};
+    std::mutex local_server_mutex;
     void startLocalServerThread();
     void stopLocalServerThread();
 
@@ -54,6 +57,8 @@ private:
     uint16_t tick_rate = 60;
 
     uint64_t latest_tick = 0;
+    std::chrono::steady_clock::time_point last_snapshot_received_at{};
+    bool has_received_snapshot = false;
     // Monotonic wall-clock render clock, in server-tick units. Advances by
     // dt/tick_step each frame so interpolation reads fractional sample
     // positions (alpha != 0) instead of snapping to integer ticks every

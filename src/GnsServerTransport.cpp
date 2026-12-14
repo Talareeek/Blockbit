@@ -1,4 +1,5 @@
 #include "../include/GnsServerTransport.hpp"
+#include "../include/GnsTransportUtils.hpp"
 
 #include <steam/isteamnetworkingsockets.h>
 
@@ -96,6 +97,12 @@ void GnsServerTransport::onConnectionStatusChanged(SteamNetConnectionStatusChang
             {
                 SteamNetworkingSockets()->CloseConnection(info->m_hConn, 0, nullptr, false);
                 std::cerr << "[GNS] SetConnectionPollGroup failed\n";
+                break;
+            }
+
+            if (!configureGnsConnection(info->m_hConn))
+            {
+                SteamNetworkingSockets()->CloseConnection(info->m_hConn, 0, nullptr, false);
                 break;
             }
 
@@ -232,6 +239,12 @@ std::vector<IncomingPacket> GnsServerTransport::poll()
 
 void GnsServerTransport::send(uint32_t clientId, std::vector<char> buf)
 {
+    send(clientId, std::move(buf), TransportLane::Realtime);
+}
+
+void GnsServerTransport::send(
+    uint32_t clientId, std::vector<char> buf, TransportLane lane)
+{
     HSteamNetConnection conn;
     {
         std::lock_guard<std::mutex> lock(state_mutex);
@@ -239,11 +252,15 @@ void GnsServerTransport::send(uint32_t clientId, std::vector<char> buf)
         if (it == id_to_conn.end()) return;
         conn = it->second;
     }
-    SteamNetworkingSockets()->SendMessageToConnection(conn, buf.data(), static_cast<uint32_t>(buf.size()),
-                                                      k_nSteamNetworkingSend_Reliable | k_nSteamNetworkingSend_NoNagle, nullptr);
+    sendGnsMessage(conn, buf, lane);
 }
 
 void GnsServerTransport::broadcast(const std::vector<char>& buf)
+{
+    broadcast(buf, TransportLane::Realtime);
+}
+
+void GnsServerTransport::broadcast(const std::vector<char>& buf, TransportLane lane)
 {
     std::vector<HSteamNetConnection> conns;
     {
@@ -252,8 +269,7 @@ void GnsServerTransport::broadcast(const std::vector<char>& buf)
         for (auto& [c, _] : conn_to_id) conns.push_back(c);
     }
     for (auto c : conns)
-        SteamNetworkingSockets()->SendMessageToConnection(c, buf.data(), static_cast<uint32_t>(buf.size()),
-                                                          k_nSteamNetworkingSend_Reliable | k_nSteamNetworkingSend_NoNagle, nullptr);
+        sendGnsMessage(c, buf, lane);
 }
 
 void GnsServerTransport::broadcastExcept(uint32_t clientId, const std::vector<char>& buf)
@@ -266,8 +282,7 @@ void GnsServerTransport::broadcastExcept(uint32_t clientId, const std::vector<ch
             if (id != clientId) conns.push_back(c);
     }
     for (auto c : conns)
-        SteamNetworkingSockets()->SendMessageToConnection(c, buf.data(), static_cast<uint32_t>(buf.size()),
-                                                          k_nSteamNetworkingSend_Reliable | k_nSteamNetworkingSend_NoNagle, nullptr);
+        sendGnsMessage(c, buf, TransportLane::Realtime);
 }
 
 void GnsServerTransport::disconnect(uint32_t clientId)
