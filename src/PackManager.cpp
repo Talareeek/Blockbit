@@ -1607,12 +1607,81 @@ WorldPackCheck validateWorldPacks(const std::filesystem::path& worldDir)
         }
         if (match->hash != hash)
         {
-            r.ok = false;
-            r.reason = "pack '" + id + "' hash mismatch (world expects one build, current pack is different)";
-            return r;
+            if (!r.reason.empty()) r.reason += "; ";
+            r.reason += "pack '" + id + "' changed; world will use the installed version";
         }
     }
     return r;
+}
+
+bool updateWorldPacks(const std::filesystem::path& worldDir, std::string& error)
+{
+    const auto file = worldDir / "packs.json";
+    if (!std::filesystem::exists(file)) return true; // legacy world
+
+    nlohmann::json j;
+    {
+        std::ifstream in(file);
+        if (!in) { error = "cannot open packs.json"; return false; }
+        try { in >> j; }
+        catch (const std::exception& e) { error = std::string("packs.json parse: ") + e.what(); return false; }
+    }
+    if (!j.is_array()) { error = "packs.json: expected array"; return false; }
+
+    bool changed = false;
+    const auto& loaded = gameRegistries().loaded_packs;
+    for (auto& entry : j)
+    {
+        const auto id = entry.value("id", std::string{});
+        if (id.empty()) continue;
+        const auto match = std::find_if(loaded.begin(), loaded.end(), [&](const auto& p) { return p.id == id; });
+        if (match == loaded.end()) { error = "world needs pack '" + id + "' which isn't loaded"; return false; }
+        if (entry.value("hash", static_cast<uint64_t>(0)) != match->hash ||
+            entry.value("version", std::string{}) != match->version)
+        {
+            entry["hash"] = match->hash;
+            entry["version"] = match->version;
+            changed = true;
+        }
+    }
+    if (!changed) return true;
+
+    const auto backup = worldDir / "packs.json.bak";
+    std::error_code ec;
+    std::filesystem::copy_file(file, backup, std::filesystem::copy_options::overwrite_existing, ec);
+    if (ec) { error = "cannot back up packs.json: " + ec.message(); return false; }
+
+    const auto temporary = worldDir / "packs.json.tmp";
+    {
+        std::ofstream out(temporary, std::ios::trunc);
+        if (!out) { error = "cannot write temporary packs.json"; return false; }
+        out << j.dump(4) << '\n';
+        if (!out) { out.close(); std::filesystem::remove(temporary, ec); error = "failed writing temporary packs.json"; return false; }
+    }
+    // Rename over an existing destination is not supported on every platform.
+    // Move the original aside briefly, then restore it if installing the new
+    // manifest fails. The durable .bak remains untouched.
+    const auto displaced = worldDir / "packs.json.oldtmp";
+    std::filesystem::rename(file, displaced, ec);
+    if (ec)
+    {
+        const auto stage_error = ec.message();
+        std::filesystem::remove(temporary, ec);
+        error = "cannot stage packs.json for replacement: " + stage_error;
+        return false;
+    }
+    std::filesystem::rename(temporary, file, ec);
+    if (ec)
+    {
+        const auto install_error = ec.message();
+        std::error_code restore_error;
+        std::filesystem::rename(displaced, file, restore_error);
+        std::filesystem::remove(temporary, restore_error);
+        error = "cannot replace packs.json: " + install_error;
+        return false;
+    }
+    std::filesystem::remove(displaced, ec);
+    return true;
 }
 
 } // namespace PackLoader

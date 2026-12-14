@@ -279,6 +279,13 @@ void WorldList::update(float dt)
                           << "': " << check.reason << '\n';
                 return;
             }
+            if (!check.reason.empty()) std::cerr << "[WorldList] " << check.reason << '\n';
+            std::string pack_update_error;
+            if (!PackLoader::updateWorldPacks(world_path, pack_update_error))
+            {
+                std::cerr << "[WorldList] could not update pack snapshot: " << pack_update_error << '\n';
+                return;
+            }
             game->pushState(&game->currentState(), std::make_unique<ClientGameState>(game, world_path, 0, Account::username));
             return;
         }
@@ -291,6 +298,13 @@ void WorldList::update(float dt)
             {
                 std::cerr << "[WorldList] refusing to host '" << world_path.filename().string()
                           << "': " << check.reason << '\n';
+                return;
+            }
+            if (!check.reason.empty()) std::cerr << "[WorldList] " << check.reason << '\n';
+            std::string pack_update_error;
+            if (!PackLoader::updateWorldPacks(world_path, pack_update_error))
+            {
+                std::cerr << "[WorldList] could not update pack snapshot: " << pack_update_error << '\n';
                 return;
             }
             game->pushState(&game->currentState(), std::make_unique<ClientGameState>(game, world_path, ClientGameState::DEFAULT_PORT, Account::username));

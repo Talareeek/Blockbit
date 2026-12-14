@@ -82,11 +82,14 @@ struct WorldPackCheck
     std::string reason;   // human-readable on failure, empty on success
 };
 
-// Reads <worldDir>/packs.json and validates that every listed pack is
-// currently loaded with a matching id/hash. If packs.json is missing, the
-// world predates Phase C+D and is accepted as-is. A failure returns ok=false
-// with a reason describing the first mismatch found.
+// Reads <worldDir>/packs.json and checks that every listed pack is installed.
+// Hash differences are reported as warnings: they do not prevent loading a
+// world after a local pack update. Network handshakes still require exact hashes.
 WorldPackCheck validateWorldPacks(const std::filesystem::path& worldDir);
+
+// Updates a world's pack snapshot to the currently loaded packs. Keeps the
+// previous manifest in packs.json.bak before replacing it.
+bool updateWorldPacks(const std::filesystem::path& worldDir, std::string& error);
 
 // Reads one pack's <packDir>/structures/*.json files and registers each
 // described structure template (loaded from a sibling .bbt file) with

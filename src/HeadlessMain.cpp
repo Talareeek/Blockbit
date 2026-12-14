@@ -1157,6 +1157,15 @@ int main(int argc, char* argv[])
                               << c::reset() << '\n';
                     continue;
                 }
+                if (!pack_check.reason.empty())
+                    std::cerr << c::yellow() << "[Server] " << pack_check.reason << c::reset() << '\n';
+                std::string pack_update_error;
+                if (!PackLoader::updateWorldPacks(world_path, pack_update_error))
+                {
+                    std::cerr << c::red() << "[Server] cannot update world pack snapshot: "
+                              << pack_update_error << c::reset() << '\n';
+                    continue;
+                }
             }
 
             auto transport = makeServerTransport(config.port);

@@ -196,14 +196,29 @@ void ClientGameState::startLocalServerThread()
     local_server_unrecoverable.store(false);
     local_server_thread = std::thread([this]
     {
-        const auto step = std::chrono::duration<float>(local_server->getTickStep());
+        const float tick_step = local_server->getTickStep();
+        const auto step = std::chrono::duration<float>(tick_step);
         auto next_tick = std::chrono::steady_clock::now();
         while (!stop_local_server_thread.load())
         {
+            const auto now = std::chrono::steady_clock::now();
+            if (now < next_tick)
+                std::this_thread::sleep_until(next_tick);
+
+            // Match the dedicated server's backlog policy. Without this, a
+            // slow tick leaves next_tick in the past and the thread spins
+            // through every missed tick, starving both the client and other
+            // server processes on the machine.
+            const auto max_backlog = std::chrono::duration_cast<std::chrono::steady_clock::duration>(
+                step * static_cast<float>(local_server->getMaxTicksPerFrame()));
+            const auto after_wait = std::chrono::steady_clock::now();
+            if (after_wait - next_tick > max_backlog)
+                next_tick = after_wait;
+
             next_tick += std::chrono::duration_cast<std::chrono::steady_clock::duration>(step);
-            local_server->update(step.count());
+            local_server->update(tick_step);
             while (local_server->consumeTickSprint() && !local_server->isUnrecoverable())
-                local_server->update(step.count());
+                local_server->update(tick_step);
             if (local_server->isUnrecoverable())
             {
                 local_server_unrecoverable.store(true);
