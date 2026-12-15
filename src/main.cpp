@@ -29,8 +29,6 @@
 
 #include "../include/ItemDataComponent.hpp"
 
-#include "../include/TransportFactory.hpp"
-
 #include <thread>
 
 #include <string>
@@ -86,11 +84,6 @@ int main(int argc, char* argv[])
             hostWorld = argv[++i];
             if (i + 1 < argc && argv[i + 1][0] != '-')
                 nickname = argv[++i];
-        }
-        else if (arg == "--legacy")
-        {
-            // Opt into the original asio TCP transport. GNS is the default.
-            setDefaultTransportKind(TransportKind::Tcp);
         }
     }
 

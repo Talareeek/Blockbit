@@ -1,7 +1,7 @@
 #ifndef SERVER_TRANSPORT_HPP
 #define SERVER_TRANSPORT_HPP
 
-#include "Server.hpp" // for IncomingPacket
+#include "TransportPacket.hpp"
 #include "TransportLane.hpp"
 
 #include <vector>

@@ -11,8 +11,7 @@
 namespace
 {
     // One-time GameNetworkingSockets_Init, process-wide. Shared by server
-    // and client transports. Kept lazy so --legacy runs (asio TCP) don't
-    // pay the init cost.
+    // and client transports.
     std::once_flag g_init_flag;
     std::atomic<bool> g_init_ok{false};
 

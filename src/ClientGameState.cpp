@@ -18,8 +18,6 @@
 #include "../include/AnimationSystem.hpp"
 #include "../include/Render.hpp"
 #include "../include/RenderSystem.hpp"
-#include "../include/NetworkClientTransport.hpp"
-#include "../include/NetworkServerTransport.hpp"
 #include "../include/LoopbackServerTransport.hpp"
 #include "../include/CompositeServerTransport.hpp"
 #include "../include/TransportFactory.hpp"
@@ -1062,7 +1060,7 @@ void ClientGameState::update(float dt)
             }
 
             // isConnecting() carves out the async-handshake window for GNS;
-            // the sync transports (TCP, loopback) keep returning false here
+            // the sync loopback transport keeps returning false here
             // so their failure behaviour is unchanged.
             if (!connection_failed && was_connected
                 && !transport->isConnected() && !transport->isConnecting())

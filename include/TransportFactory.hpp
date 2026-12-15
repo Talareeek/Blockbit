@@ -7,18 +7,6 @@
 #include <cstdint>
 #include <memory>
 
-enum class TransportKind
-{
-    Gns,  // GameNetworkingSockets — primary, requires BLOCKBIT_WITH_GNS=ON (default)
-    Tcp,  // asio TCP — legacy, opt-in with --legacy
-};
-
-// Process-wide transport selection. Defaults to Gns; main.cpp / HeadlessMain.cpp
-// flip it to Tcp when --legacy is passed. Factories below consult this value,
-// so call sites in ClientGameState / HeadlessMain stay transport-agnostic.
-void          setDefaultTransportKind(TransportKind kind);
-TransportKind getDefaultTransportKind();
-
 std::unique_ptr<ServerTransport> makeServerTransport(uint16_t port);
 
 #ifndef HEADLESS_BUILD

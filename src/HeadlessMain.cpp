@@ -16,7 +16,6 @@
 // the server only starts when the operator types `start`.
 
 #include "../include/GameServer.hpp"
-#include "../include/NetworkServerTransport.hpp"
 #include "../include/TransportFactory.hpp"
 #include "../include/Command.hpp"
 #include "../include/World.hpp"
@@ -273,10 +272,7 @@ namespace
             "  --max-players <n>\n"
             "  --server-name <s>\n"
             "  --server-description <s>\n"
-            "\n"
-            "Transport:\n"
-            "  --legacy               Use the legacy asio TCP transport.\n"
-            "                         Default is GameNetworkingSockets.\n";
+            "\n";
     }
 
     bool parseArgs(int argc, char* argv[], CliArgs& out)
@@ -340,11 +336,6 @@ namespace
             else if (arg == "--server-description")
             {
                 auto v = require("--server-description"); if (!v) return false; out.server_description = *v;
-            }
-            else if (arg == "--legacy")
-            {
-                // Opt into the original asio TCP transport. GNS is the default.
-                setDefaultTransportKind(TransportKind::Tcp);
             }
             else if (!got_server_dir && !arg.empty() && arg[0] != '-')
             {

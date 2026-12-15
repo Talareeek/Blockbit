@@ -31,7 +31,7 @@ ninja -C build CMakeFiles/Blockbit.dir/src/<File>.cpp.o
 
 There is no test suite. Verification is manual via `./run.sh`. A separate chunk-dump utility lives at `tools/inspector/` (built with its own `build.sh`).
 
-Dependencies: SFML (Graphics/Window/System/Audio), zstd, tinyxml2 come from the system. Dear ImGui + imgui-sfml and nlohmann/json are fetched by CMake. `asio` is used standalone (`ASIO_STANDALONE` compile def) — do not add Boost.
+Dependencies: SFML (Graphics/Window/System/Audio), OpenSSL, and Protobuf come from the system. Dear ImGui, imgui-sfml, nlohmann/json, zstd, tinyxml2, and Valve GameNetworkingSockets are fetched by CMake.
 
 ## Architecture
 
@@ -41,7 +41,7 @@ Even `--load` runs a `GameServer` in-process. The client talks to it through a `
 
 - `GameServer::update` in `src/GameServer.cpp` is the server tick: `syncConnections → processIncoming → processWorldInputs → systems (AI, Explosive, Health, Physics, PlayerControlled, Inventory, ChunkLoad, ChunkUnload, Daycycle, Animation, Transform) → world.tick → dispatchPendingViewOpens → updateContentViews → streamChunksToClients → broadcastBlockUpdates → broadcastSnapshot`.
 - `ClientGameState` holds the local `ClientWorld`, a `ClientTransport`, and (for host/singleplayer) an in-process `GameServer`. It drains inputs each frame and ships them as `InputPacket`s.
-- Transports are abstract (`ServerTransport`, `ClientTransport`). Concrete: `NetworkServerTransport`/`NetworkClientTransport` (asio-based), `LoopbackServerTransport`/`LoopbackClientTransport`, and `CompositeServerTransport` for listen-server (loopback + network simultaneously).
+- Transports are abstract (`ServerTransport`, `ClientTransport`). Concrete: `GnsServerTransport`/`GnsClientTransport` for multiplayer, `LoopbackServerTransport`/`LoopbackClientTransport` for single-player, and `CompositeServerTransport` for listen-server (loopback + GNS simultaneously).
 
 ### ECS + delta-sync snapshots
 

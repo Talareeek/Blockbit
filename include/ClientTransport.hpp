@@ -1,7 +1,7 @@
 #ifndef CLIENT_TRANSPORT_HPP
 #define CLIENT_TRANSPORT_HPP
 
-#include "Client.hpp" // for ReceivedPacket
+#include "TransportPacket.hpp"
 #include "TransportLane.hpp"
 
 #include <vector>
@@ -27,7 +27,7 @@ public:
 
     virtual bool isConnected() const = 0;
 
-    // Default impl matches the synchronous transports (TCP, loopback): once
+    // Default impl matches the synchronous loopback transport: once
     // connect() returns, we are either connected or failed, never "in progress".
     // Async transports (GNS) override this to return true while the handshake
     // is mid-flight so callers don't trip a false negative on isConnected().

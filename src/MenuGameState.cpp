@@ -130,9 +130,7 @@ void MenuGameState::beginProbe(const std::string& text)
     {
         try
         {
-            // Routes through the global transport selection so probes use
-            // the same transport as the real join; the asio Client was
-            // pinning to TCP and timing out against a GNS listen server.
+            // Route through the same transport factory as a real join.
             auto client = makeClientTransport();
 
             auto connect_deadline = std::chrono::steady_clock::now() + PROBE_CONNECT_TIMEOUT;

@@ -28,12 +28,11 @@ endif()
 # no debug info. Driven by build-headless.sh (sets BLOCKBIT_HEADLESS_STRIP=ON).
 option(BLOCKBIT_HEADLESS_STRIP "Build BlockbitServer with release flags stripped of debug info" OFF)
 
-# Desktop builds always include ValveSoftware/GameNetworkingSockets. Android
-# returns from its dedicated build branch below before desktop dependencies.
+# Desktop builds always include ValveSoftware/GameNetworkingSockets.
 
 # Third-party CMake dependencies are fetched from their upstream repositories.
 # Threads is provided by CMake; OpenSSL and Protobuf are system dependencies
-# required by GameNetworkingSockets when BLOCKBIT_WITH_GNS is enabled.
+# required by GameNetworkingSockets.
 include(FetchContent)
 
 # SFML — windowing/graphics/audio. Same source on desktop and Android.
@@ -69,14 +68,6 @@ FetchContent_Declare(tinyxml2
     EXCLUDE_FROM_ALL
 )
 
-# asio — standalone, header-only. Blockbit links against this + ASIO_STANDALONE.
-FetchContent_Declare(asio
-    GIT_REPOSITORY https://github.com/chriskohlhoff/asio.git
-    GIT_TAG asio-1-30-2
-    GIT_SHALLOW ON
-    EXCLUDE_FROM_ALL
-)
-
 # imgui
 FetchContent_Declare(imgui
     GIT_REPOSITORY https://github.com/ocornut/imgui
@@ -95,9 +86,12 @@ FetchContent_Declare(nlohmann_json
 # Android: minimal scaffold. Phase 3 ships a green-window stub (src/android_main.cpp)
 # packaged as libBlockbit.so for a NativeActivity. Later phases will progressively
 # enable real Blockbit sources behind __ANDROID__ guards and swap system deps
-# (asio/zstd/tinyxml2) for FetchContent variants.
+# (zstd/tinyxml2) for FetchContent variants.
 # -----------------------------------------------------------------------------
 if(ANDROID)
+    message(FATAL_ERROR
+        "Blockbit requires Valve GameNetworkingSockets for network transport. "
+        "The Android scaffold does not currently configure GNS.")
     # Note: when the Android gradle wrapper does `add_subdirectory(<repo root>)`,
     # CMAKE_SOURCE_DIR points at the wrapper's dir (android/app/src/main/cpp),
     # not here. CMAKE_CURRENT_SOURCE_DIR is the repo root while this file runs.
@@ -105,10 +99,6 @@ if(ANDROID)
     FetchContent_MakeAvailable(SFML)
     FetchContent_MakeAvailable(zstd)
     FetchContent_MakeAvailable(tinyxml2)
-
-    FetchContent_MakeAvailable(asio)
-    add_library(asio_header_only INTERFACE)
-    target_include_directories(asio_header_only INTERFACE ${asio_SOURCE_DIR}/asio/include)
 
     # imgui / imgui-sfml / nlohmann_json match the desktop configuration below.
     FetchContent_MakeAvailable(imgui)
@@ -181,7 +171,6 @@ set(OPENGL_FOUND TRUE)
         ${CMAKE_CURRENT_SOURCE_DIR}/include
         ${imgui_SOURCE_DIR}
     )
-    target_compile_definitions(Blockbit PRIVATE ASIO_STANDALONE)
     target_link_libraries(Blockbit PRIVATE
         SFML::Graphics
         SFML::Audio
@@ -189,7 +178,6 @@ set(OPENGL_FOUND TRUE)
         libzstd_static
         tinyxml2::tinyxml2
         nlohmann_json::nlohmann_json
-        asio_header_only
         android
         log
     )
@@ -225,7 +213,8 @@ if(NOT ANDROID)
     find_package(OpenSSL)
     if(NOT OpenSSL_FOUND)
         message(FATAL_ERROR
-            "BLOCKBIT_WITH_GNS=ON requires OpenSSL on the system (it cannot be\n"
+            "Blockbit requires OpenSSL on the system to build GameNetworkingSockets "
+            "(it cannot be\n"
             "fetched from source the way the other dependencies here are — see\n"
             "the comment near the top of this file).\n"
             "  Arch:   sudo pacman -S openssl\n"
@@ -307,10 +296,6 @@ FetchContent_Declare(imgui-sfml
 )
 FetchContent_MakeAvailable(imgui-sfml)
 
-FetchContent_MakeAvailable(asio)
-add_library(asio_header_only INTERFACE)
-target_include_directories(asio_header_only INTERFACE ${asio_SOURCE_DIR}/asio/include)
-
 FetchContent_MakeAvailable(nlohmann_json)
 
 
@@ -356,7 +341,6 @@ set(_CLIENT_ONLY_BASENAMES
     Button.cpp
     ChatUI.cpp
     Checkbox.cpp
-    Client.cpp
     ClientGameState.cpp
     Console.cpp
     CreateWorldState.cpp
@@ -373,7 +357,6 @@ set(_CLIENT_ONLY_BASENAMES
     LobbyPlayerElement.cpp
     MenuGameState.cpp
     NetworkAdminSession.cpp
-    NetworkClientTransport.cpp
     GnsClientTransport.cpp
     PauseScreenState.cpp
     RCon.cpp
@@ -431,7 +414,6 @@ target_include_directories(bb_core_deps INTERFACE
     ${CMAKE_SOURCE_DIR}/include
     ${imgui_SOURCE_DIR}
 )
-target_compile_definitions(bb_core_deps INTERFACE ASIO_STANDALONE)
 target_compile_definitions(bb_core_deps INTERFACE
     BLOCKBIT_RESOURCE_DIR="${CMAKE_SOURCE_DIR}/resources"
 )
@@ -444,18 +426,15 @@ target_link_libraries(bb_core_deps INTERFACE
     Threads::Threads
     tinyxml2::tinyxml2
     nlohmann_json::nlohmann_json
-    asio_header_only
     ${ZSTD_TARGET}
 )
 
 if(WIN32)
     target_link_libraries(bb_core_deps INTERFACE
-        ws2_32 mswsock
         "$<LINK_GROUP:RESCAN,freetype,harfbuzz>"
     )
 endif()
 
-target_compile_definitions(bb_core_deps INTERFACE BLOCKBIT_WITH_GNS=1)
 target_link_libraries(bb_core_deps INTERFACE ${GNS_TARGET})
 
 # -----------------------------------------------------------------------------

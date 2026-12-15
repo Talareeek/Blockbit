@@ -94,7 +94,7 @@ Worlds are saved to `~/Blockbit/saves/<name>/` on Linux and `%APPDATA%/Blockbit/
 
 ### Build
 
-Requirements: C++20 compiler, CMake ≥ 3.16, Ninja, SFML 3.1.x. Dear ImGui, imgui-sfml, nlohmann/json and asio are fetched by CMake; zstd and tinyxml2 come from the system.
+Requirements: C++20 compiler, CMake ≥ 3.24, Ninja, SFML 3.1.x, OpenSSL and Protobuf development packages. Dear ImGui, imgui-sfml, nlohmann/json, zstd, tinyxml2, and Valve GameNetworkingSockets are fetched by CMake. Multiplayer uses GameNetworkingSockets; single-player uses the in-process loopback transport.
 
 ```bash
 ./build.sh                    # Debug build (clang/clang++ by default)

@@ -27,7 +27,7 @@ private:
 
     // Self-timeout for the async handshake. isConnecting() flips to false after
     // this elapses without Connected; caller then sees !isConnected() and goes
-    // to the failed path, matching the old blocking-connect UX.
+    // to the failed path.
     std::chrono::steady_clock::time_point connect_deadline{};
 
     void onConnectionStatusChanged(SteamNetConnectionStatusChangedCallback_t* info);
