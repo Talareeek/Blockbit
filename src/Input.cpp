@@ -14,6 +14,7 @@
 #include "../include/PlayerControlledComponent.hpp"
 #include "../include/HealthComponent.hpp"
 #include "../include/StaminaComponent.hpp"
+#include "../include/HungerComponent.hpp"
 #include "../include/AnimationComponent.hpp"
 #include "../include/InventoryView.hpp"
 #include "../include/EffectsComponent.hpp"
@@ -356,10 +357,12 @@ void processWorldInputs(World& world, std::vector<Input> inputs, UUID id)
                 {
                     physics.velocity.y += 10.0f * jump_mul;
                     physics.onGround = false;
+                    player.pending_exhaustion += HungerComponent::JUMP_EXHAUSTION;
                 }
                 else if(isSubmerged(world, transform))
                 {
                     physics.force.y += 60.0f * jump_mul;
+                    player.pending_exhaustion += HungerComponent::JUMP_EXHAUSTION;
                 }
                 physics.dirty = true;
 
@@ -374,6 +377,7 @@ void processWorldInputs(World& world, std::vector<Input> inputs, UUID id)
                 const ItemData& held_data = itemDatabase[held.itemID];
 
                 if(player.since_last_attack < held_data.attack_delay) break;
+                player.pending_exhaustion += HungerComponent::ATTACK_EXHAUSTION;
 
                 const sf::Vector2<double> cursor = player.cursor_position;
 

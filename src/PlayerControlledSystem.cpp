@@ -16,6 +16,7 @@
 #include "../include/Prefab.hpp"
 #include "../include/ItemUtils.hpp"
 #include "../include/HealthComponent.hpp"
+#include "../include/HungerComponent.hpp"
 
 #include <queue>
 
@@ -290,6 +291,7 @@ void PlayerControlledSystem(World& world, float dt)
                     player.dirty = true;
 
                     world.setBlock(block_position.x, block_position.y, {Blocks::Air, 0});
+                    player.pending_exhaustion += HungerComponent::MINING_EXHAUSTION;
 
                     if(block_data.drop.has_value() && (proper_tool || block_data.drop->always_drop))
                     {
@@ -406,7 +408,24 @@ void PlayerControlledSystem(World& world, float dt)
 
             if(selected.empty()) break;
 
-            if(block_position.y >= 0 && block_position.y < CHUNK_HEIGHT && (world.getBlock(block_position.x, block_position.y).id == Blocks::Air || world.getBlock(block_position.x, block_position.y).id == Blocks::Water || world.getBlock(block_position.x, block_position.y).id == Blocks::Lava) && isBlockInRange(transform, block_position, 4.0f) && itemDatabase[selected.itemID].category == ItemCategory::Block)
+            const auto& data = itemDatabase[selected.itemID];
+            if(data.food.has_value() && entity.hasComponent<HungerComponent>())
+            {
+                auto& hunger = entity.getComponent<HungerComponent>();
+                const float old_hunger = hunger.hunger;
+                const float old_saturation = hunger.saturation;
+                hunger.hunger = std::min({100.0f, hunger.max_hunger,
+                                          hunger.hunger + std::max(0.0f, data.food->hunger)});
+                hunger.saturation = std::min(100.0f,
+                                             hunger.saturation + std::max(0.0f, data.food->saturation));
+                if(hunger.hunger != old_hunger || hunger.saturation != old_saturation)
+                {
+                    hunger.dirty = true;
+                    --selected.quantity;
+                    inventory.dirty = true;
+                }
+            }
+            else if(block_position.y >= 0 && block_position.y < CHUNK_HEIGHT && (world.getBlock(block_position.x, block_position.y).id == Blocks::Air || world.getBlock(block_position.x, block_position.y).id == Blocks::Water || world.getBlock(block_position.x, block_position.y).id == Blocks::Lava) && isBlockInRange(transform, block_position, 4.0f) && data.category == ItemCategory::Block)
             {
                 bool collides = false;
 
@@ -445,14 +464,13 @@ void PlayerControlledSystem(World& world, float dt)
                     world.setBlock(block_position.x, block_position.y, {placing, placed_metadata});
                 }
             }
-            else if(itemDatabase[selected.itemID].category != ItemCategory::Block)
+            else if(data.category != ItemCategory::Block)
             {
-                const auto& data = itemDatabase[selected.itemID];
                 bool consumed = false;
 
                 // Declarative behavior takes precedence; `None` means the
                 // item hasn't been ported yet so the legacy onUse lambda
-                // still runs. This fallback goes away at the end of Phase 1b.
+                // still runs.
                 if (data.behavior.type != ItemBehaviorType::None)
                     consumed = dispatchItemUse(data.behavior, world, player.cursor_position, id, selected);
                 else

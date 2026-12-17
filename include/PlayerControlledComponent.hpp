@@ -24,6 +24,7 @@ struct PlayerControlledComponent : public Component
 
     float since_last_use = 0.0f;
     float since_last_attack = 0.0f;
+    float pending_exhaustion = 0.0f;
 
     bool drops = false;
     bool drops_full_stack = false;
@@ -128,6 +129,7 @@ struct PlayerControlledComponent : public Component
         out->mid_usage         = mid_usage;
         out->since_last_use    = since_last_use;
         out->since_last_attack = since_last_attack;
+        out->pending_exhaustion = pending_exhaustion;
         out->drops             = drops;
         out->drops_full_stack  = drops_full_stack;
         out->mining_block      = mining_block;

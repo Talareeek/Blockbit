@@ -75,6 +75,12 @@ struct ToolProperties
     int level;
 };
 
+struct FoodProperties
+{
+    float hunger = 0.0f;
+    float saturation = 0.0f;
+};
+
 struct ItemData
 {
     std::string name;
@@ -88,6 +94,7 @@ struct ItemData
     std::optional<ToolProperties> tool;
 
     std::optional<uint32_t> maxDurability;
+    std::optional<FoodProperties> food;
 
     // Per-item attack behaviour. If `damage` is unset, hits roll a random
     // 4..5. `attack_delay` is the minimum seconds between consecutive hits by

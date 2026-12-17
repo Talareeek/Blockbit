@@ -823,6 +823,21 @@ bool parseItem(const std::filesystem::path& file, LoadedItem& out, std::string& 
     if (j.contains("max_durability") && j["max_durability"].is_number_integer())
         it.maxDurability = j["max_durability"].get<uint32_t>();
 
+    if (j.contains("food") && j["food"].is_object())
+    {
+        const auto& food = j["food"];
+        FoodProperties properties{
+            food.value("hunger", 0.0f),
+            food.value("saturation", 0.0f)
+        };
+        if (properties.hunger < 0.0f || properties.saturation < 0.0f)
+        {
+            err = file.string() + ": food values must not be negative";
+            return false;
+        }
+        it.food = properties;
+    }
+
     if (j.contains("damage") && j["damage"].is_number_integer())
         it.damage = j["damage"].get<uint32_t>();
 
