@@ -5,6 +5,7 @@
 #include "ClientWorld.hpp"
 
 #include <SFML/Graphics.hpp>
+#include <vector>
 
 extern void BuildChunkMesh(ClientWorld& world, int chunk_position);
 
@@ -97,7 +98,17 @@ extern void renderItemInfo(sf::Vector2f position, const ItemStack& item, sf::Ren
 
 extern sf::Color getRarityColor(ItemRarity rarity);
 
+struct BarData
+{
+    int max;
+    int value;
+    sf::Color primary_color;
+    sf::Color secondary_color;
+};
+
 extern void renderBar(int max, int value, sf::Color primary_color, sf::Color secondary_color, sf::FloatRect bounds, sf::RenderTarget& target);
+
+extern void renderBars(const std::vector<BarData>& bars, sf::Vector2f position, sf::RenderTarget& target);
 
 extern void renderHotbar(std::array<ItemStack, 9> items, uint8_t selected_slot, sf::RenderTarget& target);
 

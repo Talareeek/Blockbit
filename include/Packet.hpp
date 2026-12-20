@@ -63,7 +63,9 @@ enum class PacketType : uint8_t
     // Server → client, sent before RegistrySync. Lists every pack the
     // server loaded with its hash so the client can refuse to join when
     // local packs don't match (missing, wrong version, or modified files).
-    PackList
+    PackList,
+
+    NotificationOverride
 };
 
 // Admin RPC opcodes. Shared between request and response so the response

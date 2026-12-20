@@ -20,6 +20,7 @@
 #include "../include/Prefab.hpp"
 #include "../include/ContentProfiles.hpp"
 #include "../include/ServerWorld.hpp"
+#include "../include/Notification.hpp"
 
 #ifndef HEADLESS_BUILD
 #include "../include/Game.hpp"
@@ -27,6 +28,7 @@
 #endif
 
 #include <algorithm>
+#include <cmath>
 #include <iostream>
 #include <limits>
 #include <map>
@@ -154,6 +156,63 @@ std::unordered_map<std::wstring, Command> commandDatabase =
         [](std::wstring command, CommandContext& context)
         {
             if (command.size() > 5) context.reply(command.substr(5));
+        }
+    }},
+
+    {L"notify", {false, false, true,
+        [](std::wstring command, CommandContext& context)
+        {
+            const auto tokens = tokenize(command);
+            constexpr const char* usage =
+                "Usage: /notify [--time <seconds>] [--priority <true|false>] <message>";
+
+            float duration = 5.0f;
+            bool important = false;
+            size_t message_start = 1;
+            while (message_start < tokens.size())
+            {
+                const std::wstring& option = tokens[message_start];
+                if (option != L"--time" && option != L"--priority") break;
+                if (message_start + 1 >= tokens.size())
+                    throw CommandException{usage};
+
+                const std::wstring& value = tokens[message_start + 1];
+                if (option == L"--time")
+                {
+                    duration = parseFloat(value, "time");
+                    if (!std::isfinite(duration) || duration <= 0.0f)
+                        throw CommandException{"Notification time must be a finite number greater than zero."};
+                }
+                else if (value == L"true" || value == L"1")
+                {
+                    important = true;
+                }
+                else if (value == L"false" || value == L"0")
+                {
+                    important = false;
+                }
+                else
+                {
+                    throw CommandException{"Priority must be true or false."};
+                }
+
+                message_start += 2;
+            }
+
+            if (message_start >= tokens.size())
+                throw CommandException{usage};
+
+            std::wstring wide_message;
+            for (size_t i = message_start; i < tokens.size(); ++i)
+            {
+                if (i > message_start) wide_message += L' ';
+                wide_message += tokens[i];
+            }
+
+            GameServer& server = requireServer(context);
+            const std::string message = wstringToString(wide_message);
+            server.sendNotificationToAll(Notification{message, duration, important});
+            context.reply(L"Notification sent to all players.");
         }
     }},
 
@@ -1065,3 +1124,34 @@ std::unordered_map<std::wstring, Command> commandDatabase =
         }
     }}
 };
+
+const Command& findCommand(const std::wstring& command_line)
+{
+    std::wistringstream stream(command_line);
+    std::wstring command_name;
+    stream >> command_name;
+
+    const auto it = commandDatabase.find(command_name);
+    if (it == commandDatabase.end())
+        throw CommandException{"No command found: " + std::string(command_name.begin(), command_name.end())};
+    return it->second;
+}
+
+void invokeCommand(const Command& command,
+                   const std::wstring& command_line,
+                   CommandContext& context)
+{
+    if (command.requires_game && context.game() == nullptr)
+        throw CommandException{"That command is client-only."};
+    if (command.requires_world && context.world() == nullptr)
+        throw CommandException{"This command requires a loaded world."};
+    if (command.requires_operator && !context.senderIsOperator())
+        throw CommandException{"You are not an operator."};
+
+    command.on_call(command_line, context);
+}
+
+void executeCommandLine(const std::wstring& command_line, CommandContext& context)
+{
+    invokeCommand(findCommand(command_line), command_line, context);
+}

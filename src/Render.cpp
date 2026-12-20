@@ -2395,7 +2395,9 @@ void renderBar(int max, int value, sf::Color primary_color, sf::Color secondary_
 
     target.draw(background);
 
-    const float factor = std::clamp(static_cast<float>(value) / static_cast<float>(max), 0.0f, 1.0f);
+    const float factor = max > 0
+        ? std::clamp(static_cast<float>(value) / static_cast<float>(max), 0.0f, 1.0f)
+        : 0.0f;
 
     static const PerlinNoise3D bar_perlin(1337u);
     static sf::Clock bar_clock;
@@ -2493,6 +2495,41 @@ void renderBar(int max, int value, sf::Color primary_color, sf::Color secondary_
                           text_bounds.position.y + text_bounds.size.y * 0.5f});
     value_text.setPosition(bounds.position + bounds.size * 0.5f);
     target.draw(value_text);
+}
+
+void renderBars(const std::vector<BarData>& bars, sf::Vector2f position, sf::RenderTarget& target)
+{
+    if (bars.empty()) return;
+
+    const sf::Vector2u target_size = target.getSize();
+    const float bar_width = static_cast<float>(target_size.x) * 0.1f;
+    const float bar_height = static_cast<float>(target_size.x) * 0.025f;
+    const float spacing = bar_height * 0.35f;
+    const float padding = bar_height * 0.7f;
+    const float panel_width = bar_width + padding * 2.0f;
+    const float panel_height = padding * 2.0f
+        + bar_height * static_cast<float>(bars.size())
+        + spacing * static_cast<float>(bars.size() - 1);
+    const sf::Vector2f panel_position{
+        position.x - padding,
+        position.y - static_cast<float>(bars.size() - 1) * (bar_height + spacing) - padding
+    };
+
+    sf::RectangleShape background({panel_width, panel_height});
+    background.setPosition(panel_position);
+    background.setFillColor(sf::Color(0, 0, 0, 160));
+    target.draw(background);
+
+    for (std::size_t i = 0; i < bars.size(); ++i)
+    {
+        const sf::FloatRect bounds{
+            {position.x,
+             position.y - static_cast<float>(i) * (bar_height + spacing)},
+            {bar_width, bar_height}
+        };
+        const BarData& bar = bars[i];
+        renderBar(bar.max, bar.value, bar.primary_color, bar.secondary_color, bounds, target);
+    }
 }
 
 void renderHotbar(std::array<ItemStack, 9> items, uint8_t selected_slot, sf::RenderTarget& target)

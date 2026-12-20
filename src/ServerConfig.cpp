@@ -21,6 +21,7 @@ namespace
             case GenerationType::Skygrid:        return "skygrid";
             case GenerationType::Randomizer:     return "randomizer";
             case GenerationType::Noodle:         return "noodle";
+            case GenerationType::Legacy:         return "legacy";
             case GenerationType::Normal:
             default:                             return "normal";
         }
@@ -33,6 +34,7 @@ namespace
         if (s == "skygrid")         return GenerationType::Skygrid;
         if (s == "randomizer")      return GenerationType::Randomizer;
         if (s == "noodle")          return GenerationType::Noodle;
+        if (s == "legacy")         return GenerationType::Legacy;
         return GenerationType::Normal;
     }
 }
@@ -62,6 +64,7 @@ std::optional<ServerConfig> loadServerConfig(const std::filesystem::path& server
         c.port               = data.value("port",               c.port);
         c.tick_rate          = data.value("tick_rate",          c.tick_rate);
         c.max_ticks_per_frame = data.value("max_ticks_per_frame", c.max_ticks_per_frame);
+        c.notify_player_join = data.value("notify_player_join", c.notify_player_join);
         if (c.max_ticks_per_frame == 0) c.max_ticks_per_frame = 1;
         c.world_name         = data.value("world_name",         c.world_name);
 
@@ -80,6 +83,23 @@ std::optional<ServerConfig> loadServerConfig(const std::filesystem::path& server
             props.frequency    = g.value("frequency",    0.035f);
             props.amplitude    = g.value("amplitude",    1.0f);
             props.persistence  = g.value("persistence",  0.55f);
+            props.spawn_item_chest_column = g.value("spawn_item_chest_column", false);
+            props.noodle_threshold = g.value("noodle_threshold", 0.55f);
+            if (g.contains("flat_layers") && g["flat_layers"].is_array())
+            {
+                props.flat_layers.clear();
+                for (const auto& layer : g["flat_layers"])
+                {
+                    if (!layer.is_object()
+                        || !layer.contains("block") || !layer["block"].is_string()
+                        || !layer.contains("count") || !layer["count"].is_number_integer())
+                        continue;
+                    props.flat_layers.push_back({
+                        layer["block"].get<BlockKey>(),
+                        layer["count"].get<int>()
+                    });
+                }
+            }
             c.generation = props;
         }
 
@@ -106,6 +126,7 @@ void saveServerConfig(const std::filesystem::path& server_dir, const ServerConfi
         data["port"]               = config.port;
         data["tick_rate"]          = config.tick_rate;
         data["max_ticks_per_frame"] = config.max_ticks_per_frame;
+        data["notify_player_join"] = config.notify_player_join;
         data["world_name"]         = config.world_name;
 
         if (config.seed.has_value()) data["seed"] = *config.seed;
@@ -120,8 +141,19 @@ void saveServerConfig(const std::filesystem::path& server_dir, const ServerConfi
                 {"height_scale", g.height_scale},
                 {"frequency",    g.frequency},
                 {"amplitude",    g.amplitude},
-                {"persistence",  g.persistence}
+                {"persistence",  g.persistence},
+                {"spawn_item_chest_column", g.spawn_item_chest_column},
+                {"noodle_threshold", g.noodle_threshold}
             };
+
+            data["generation"]["flat_layers"] = nlohmann::json::array();
+            for (const auto& layer : g.flat_layers)
+            {
+                data["generation"]["flat_layers"].push_back({
+                    {"block", layer.block},
+                    {"count", layer.count}
+                });
+            }
         }
 
         std::ofstream file(configPath(server_dir));

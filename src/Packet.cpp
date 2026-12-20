@@ -1,4 +1,5 @@
 #include "../include/Packet.hpp"
+#include "../include/Notification.hpp"
 
 PacketWriter::PacketWriter(PacketType type)
 {

@@ -159,30 +159,10 @@ void Console::update(float dt)
             return;
         }
 
-        std::wstringstream stream(raw);
-
-        std::wstring command_name;
-
-        stream >> command_name;
-
-        if(!commandDatabase.contains(command_name))
-        {
-            std::cerr << "No command found: " << std::string(command_name.begin(), command_name.end()) << '\n';
-            return;
-        }
-
-        auto& command_data = commandDatabase[command_name];
-
-        if((command_data.requires_game && game == nullptr) || (command_data.requires_world && world == nullptr))
-        {
-            std::cerr << "Can't call this command now" << '\n';
-            return;
-        }
-
         try
         {
             ConsoleSinkContext ctx(*this, game, world);
-            command_data.on_call(raw, ctx);
+            executeCommandLine(raw, ctx);
         }
         catch (const CommandException& exception)
         {

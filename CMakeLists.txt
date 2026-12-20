@@ -222,13 +222,41 @@ if(NOT ANDROID)
             "Install OpenSSL development files and re-run cmake.")
     endif()
 
-    # GNS expects Protobuf's installed CMake package (including protoc). Its
-    # bundled compatibility FindProtobuf module conflicts with targets created
-    # by add_subdirectory(), so use the system package here.
-    find_package(Protobuf CONFIG QUIET)
-    if(NOT Protobuf_FOUND)
-        find_package(Protobuf REQUIRED)
-    endif()
+    # Build Protobuf and its Abseil dependency statically. Using the system
+    # package here would make the dedicated server depend on distro-specific
+    # protobuf/Abseil shared-library versions at startup.
+    set(BUILD_SHARED_LIBS OFF)
+    set(protobuf_BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
+    set(protobuf_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+    set(protobuf_BUILD_CONFORMANCE OFF CACHE BOOL "" FORCE)
+    set(protobuf_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+    set(protobuf_BUILD_LIBUPB OFF CACHE BOOL "" FORCE)
+    set(protobuf_BUILD_PROTOC_BINARIES ON CACHE BOOL "" FORCE)
+    set(protobuf_FORCE_FETCH_DEPENDENCIES ON CACHE BOOL "" FORCE)
+    set(protobuf_INSTALL ON CACHE BOOL "" FORCE)
+    set(utf8_range_ENABLE_INSTALL ON CACHE BOOL "" FORCE)
+    set(protobuf_WITH_ZLIB OFF CACHE BOOL "" FORCE)
+    FetchContent_Declare(protobuf
+        GIT_REPOSITORY https://github.com/protocolbuffers/protobuf.git
+        GIT_TAG        v30.2
+        GIT_SHALLOW    ON
+        EXCLUDE_FROM_ALL
+    )
+    FetchContent_MakeAvailable(protobuf)
+
+    # GNS looks up Protobuf with find_package(CONFIG), which normally selects
+    # a system package. Point it at this small bridge so it uses the static
+    # targets already created by FetchContent instead.
+    set(BLOCKBIT_PROTOBUF_SOURCE_DIR "${protobuf_SOURCE_DIR}")
+    set(BLOCKBIT_PROTOBUF_VERSION "${protobuf_VERSION}")
+    set(BLOCKBIT_PROTOBUF_PROTOC_EXECUTABLE "${protobuf_BINARY_DIR}/protoc")
+    file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/protobuf-static-config")
+    configure_file(
+        "${CMAKE_CURRENT_SOURCE_DIR}/cmake/ProtobufStaticConfig.cmake.in"
+        "${CMAKE_BINARY_DIR}/protobuf-static-config/ProtobufConfig.cmake"
+        @ONLY
+    )
+    set(Protobuf_DIR "${CMAKE_BINARY_DIR}/protobuf-static-config")
 
     # GNS's own CMake honours these via option() — set them before
     # MakeAvailable so they take effect for the sub-build.
@@ -297,6 +325,20 @@ FetchContent_Declare(imgui-sfml
 FetchContent_MakeAvailable(imgui-sfml)
 
 FetchContent_MakeAvailable(nlohmann_json)
+
+# FTXUI — terminal UI for the dedicated server. BUILD_SHARED_LIBS is OFF for
+# desktop builds, so these targets are static and also work in MinGW cross builds.
+set(FTXUI_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(FTXUI_BUILD_DOCS OFF CACHE BOOL "" FORCE)
+set(FTXUI_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(ftxui
+    GIT_REPOSITORY https://github.com/ArthurSonzogni/FTXUI.git
+    GIT_TAG v5.0.0
+    GIT_SHALLOW ON
+    EXCLUDE_FROM_ALL
+    SYSTEM
+)
+FetchContent_MakeAvailable(ftxui)
 
 
 # -----------------------------------------------------------------------------
@@ -377,6 +419,8 @@ set(_CLIENT_ONLY_BASENAMES
 
 set(_HEADLESS_ONLY_BASENAMES
     HeadlessMain.cpp
+    ServerConsoleUI.cpp
+    ServerConsoleModel.cpp
 )
 
 set(_CLIENT_ENTRY_BASENAMES
@@ -482,7 +526,12 @@ add_executable(BlockbitServer
     $<TARGET_OBJECTS:bb_core_server>
 )
 
-target_link_libraries(BlockbitServer PRIVATE bb_core_deps)
+target_link_libraries(BlockbitServer PRIVATE
+    bb_core_deps
+    ftxui::component
+    ftxui::dom
+    ftxui::screen
+)
 target_compile_definitions(BlockbitServer PRIVATE HEADLESS_BUILD)
 target_compile_options(BlockbitServer PRIVATE ${BLOCKBIT_WARNING_FLAGS})
 

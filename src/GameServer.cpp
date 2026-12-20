@@ -36,6 +36,7 @@
 #include "../include/FurnaceBlockEntity.hpp"
 #include "../include/Command.hpp"
 #include "../include/Input.hpp"
+#include "../include/Notification.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -375,8 +376,12 @@ void GameServer::processIncoming()
 
                         std::cout << "[Server] Logged " << packet.clientId << " as " << login.identity.display_name << '\n';
 
-                        std::wstring wide_nickname(login.identity.display_name.begin(), login.identity.display_name.end());
-                        sendSystemMessageToAll(L"[color=#FFFF00]" + wide_nickname + L" joined the game[/color]");
+                        if (notify_player_join)
+                        {
+                            sendNotificationToAll(Notification{
+                                "[color=#FFFF00]" + login.identity.display_name + " joined the game[/color]"
+                            });
+                        }
                     }
                     else
                     {
@@ -456,22 +461,21 @@ void GameServer::processIncoming()
 
                     const std::string& nickname = it->second.identity.display_name;
 
-                    std::wistringstream stream(command_message.command);
-                    std::wstring command_name;
-                    stream >> command_name;
-
-                    auto cmd_it = commandDatabase.find(command_name);
-                    if (cmd_it == commandDatabase.end())
+                    const Command* command_data = nullptr;
+                    try
                     {
-                        sendSystemMessageTo(packet.clientId, L"No command found: " + command_name);
+                        command_data = &findCommand(command_message.command);
+                    }
+                    catch (const CommandException& exception)
+                    {
+                        const std::wstring message(exception.message.begin(), exception.message.end());
+                        sendSystemMessageTo(packet.clientId, message);
                         break;
                     }
 
-                    const Command& command_data = cmd_it->second;
-
                     // Server has no Game*: commands marked requires_game can only
                     // run on the client that owns the window.
-                    if (command_data.requires_game)
+                    if (command_data->requires_game)
                     {
                         sendSystemMessageTo(packet.clientId, L"That command is client-only.");
                         break;
@@ -492,7 +496,7 @@ void GameServer::processIncoming()
 
                     try
                     {
-                        command_data.on_call(command_message.command, sink);
+                        invokeCommand(*command_data, command_message.command, sink);
                         std::cout << "[Server] " << nickname << " ran command: "
                                   << std::string(command_message.command.begin(), command_message.command.end()) << '\n';
                     }
@@ -746,6 +750,7 @@ void GameServer::update(float dt)
 
     try
     {
+        notifications.update(dt);
         update_clock.restart();
 
         syncConnections();
@@ -1370,6 +1375,19 @@ std::optional<uint32_t> GameServer::findClientIdByNickname(const std::string& ni
     return std::nullopt;
 }
 
+std::vector<std::string> GameServer::connectedPlayerNicknames() const
+{
+    std::vector<std::string> names;
+    names.reserve(clients.size());
+    for (const auto& [client_id, data] : clients)
+    {
+        (void)client_id;
+        names.push_back(data.identity.display_name);
+    }
+    std::sort(names.begin(), names.end());
+    return names;
+}
+
 std::optional<UUID> GameServer::findEntityByNickname(const std::string& nickname) const
 {
     auto it = identity_to_entity.find(hashDisplayName(nickname));
@@ -1410,6 +1428,27 @@ void GameServer::sendSystemMessageToAll(const std::wstring& message)
     }
 
     if (onChatBroadcast) onChatBroadcast(packet.message);
+}
+
+uint8_t GameServer::sendNotificationToAll(Notification notification)
+{
+    const uint8_t index = notifications.push(notification);
+    NotificationOverridePacket packet{
+        NotificationOverride{
+            index,
+            std::move(notification.content),
+            notification.duration,
+            notification.important
+        }
+    };
+    transport->broadcast(serializePacket(packet));
+    return index;
+}
+
+void GameServer::overrideNotification(const NotificationOverride& notification)
+{
+    notifications.override(notification);
+    transport->broadcast(serializePacket(NotificationOverridePacket{notification}));
 }
 
 

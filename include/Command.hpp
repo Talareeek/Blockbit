@@ -58,4 +58,10 @@ struct CommandException
     std::string message;
 };
 
+const Command& findCommand(const std::wstring& command_line);
+void invokeCommand(const Command& command,
+                   const std::wstring& command_line,
+                   CommandContext& context);
+void executeCommandLine(const std::wstring& command_line, CommandContext& context);
+
 #endif // COMMAND_HPP

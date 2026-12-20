@@ -18,6 +18,7 @@
 #include "GamepadInput.hpp"
 #include "View.hpp"
 #include "ParticleManager.hpp"
+#include "Notification.hpp"
 
 #include <memory>
 #include "ClientWorld.hpp"
@@ -25,6 +26,7 @@
 #include <string>
 #include <vector>
 #include <deque>
+#include <array>
 #include <cstdint>
 #include <chrono>
 #include <atomic>
@@ -111,6 +113,13 @@ private:
     float last_fps_update = 1.0f;
     int fps_sum = 0;
     int fps_registered = 0;
+    static constexpr std::size_t PERFORMANCE_HISTORY_SIZE = 120;
+    std::array<float, PERFORMANCE_HISTORY_SIZE> fps_history{};
+    std::array<float, PERFORMANCE_HISTORY_SIZE> slt_history{};
+    std::size_t performance_history_count = 0;
+    std::size_t performance_history_next = 0;
+    float performance_sample_elapsed = 0.0f;
+    std::size_t performance_sample_frames = 0;
 
 
 
@@ -149,6 +158,7 @@ private:
 
     Chat chat;
     ChatUI chat_ui;
+    ClientNotificationsService notifications;
 
     float chat_close_cooldown = 0.0f;
     float view_close_cooldown = 0.0f;
@@ -218,6 +228,7 @@ private:
     void updateAmbientParticles(float dt);
     void updateFootstepParticles(float dt);
     void observeDamageParticles();
+    void renderNotifications(sf::RenderWindow& window) const;
 
     void onTick(float tick_step);
 

@@ -47,6 +47,179 @@
 #include <sstream>
 #include <cstdlib>
 #include <thread>
+#include <cfloat>
+
+namespace
+{
+    struct NotificationGlyph
+    {
+        std::string text;
+        ImU32 color;
+        float width;
+        bool bold;
+        bool whitespace;
+        bool newline;
+    };
+
+    struct NotificationLine
+    {
+        std::vector<NotificationGlyph> glyphs;
+        float width = 0.0f;
+    };
+
+    struct NotificationCard
+    {
+        uint8_t index;
+        const Notification* notification;
+        float alpha;
+        std::vector<NotificationLine> lines;
+
+        float height(float line_height, float padding) const
+        {
+            return std::max(line_height + padding * 2.0f,
+                            static_cast<float>(lines.size()) * line_height + padding * 2.0f);
+        }
+    };
+
+    std::size_t notificationUtf8Length(unsigned char lead)
+    {
+        if ((lead & 0x80) == 0x00) return 1;
+        if ((lead & 0xE0) == 0xC0) return 2;
+        if ((lead & 0xF0) == 0xE0) return 3;
+        if ((lead & 0xF8) == 0xF0) return 4;
+        return 1;
+    }
+
+    char notificationSecretGlyph(std::size_t index, int bucket)
+    {
+        static constexpr char charset[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*?";
+        uint32_t hash = static_cast<uint32_t>(index) * 2654435761u;
+        hash ^= static_cast<uint32_t>(bucket) * 0x9E3779B1u;
+        hash = (hash ^ (hash >> 16)) * 0x85EBCA6Bu;
+        hash = (hash ^ (hash >> 13)) * 0xC2B2AE35u;
+        hash ^= hash >> 16;
+        return charset[hash % (sizeof(charset) - 1)];
+    }
+
+    std::vector<NotificationGlyph> makeNotificationGlyphs(
+        const Notification& notification, ImFont* font, float font_size, float alpha)
+    {
+        std::vector<NotificationGlyph> glyphs;
+        const auto segments = ChatUI::parseBBCode(notification.content, ImVec4(1.0f, 1.0f, 1.0f, 1.0f));
+        const int secret_bucket = static_cast<int>(ImGui::GetTime() * 15.0);
+        std::size_t rainbow_index = 0;
+        std::size_t secret_index = 0;
+
+        for (const auto& segment : segments)
+        {
+            for (std::size_t pos = 0; pos < segment.text.size();)
+            {
+                const std::size_t length = std::min(
+                    notificationUtf8Length(static_cast<unsigned char>(segment.text[pos])),
+                    segment.text.size() - pos);
+                std::string text;
+                if (segment.secret)
+                    text.push_back(notificationSecretGlyph(secret_index, secret_bucket));
+                else
+                    text.assign(segment.text, pos, length);
+
+                ImVec4 color = segment.color;
+                if (segment.rainbow)
+                {
+                    const float hue = static_cast<float>((rainbow_index * 25) % 360) / 360.0f;
+                    ImGui::ColorConvertHSVtoRGB(hue, 1.0f, 1.0f, color.x, color.y, color.z);
+                }
+                color.w *= alpha;
+
+                const bool newline = text == "\n";
+                const bool whitespace = !newline && (text == " " || text == "\t");
+                const ImVec2 measured = font->CalcTextSizeA(
+                    font_size, FLT_MAX, 0.0f, text.data(), text.data() + text.size());
+                glyphs.push_back({
+                    std::move(text),
+                    ImGui::ColorConvertFloat4ToU32(color),
+                    newline ? 0.0f : measured.x,
+                    segment.bold,
+                    whitespace,
+                    newline
+                });
+
+                if (segment.rainbow) ++rainbow_index;
+                if (segment.secret) ++secret_index;
+                pos += length;
+            }
+        }
+        return glyphs;
+    }
+
+    std::vector<NotificationLine> wrapNotification(
+        const std::vector<NotificationGlyph>& glyphs, float max_width)
+    {
+        std::vector<NotificationLine> lines(1);
+        auto new_line = [&] { lines.emplace_back(); };
+        auto add_glyph = [&](const NotificationGlyph& glyph)
+        {
+            lines.back().glyphs.push_back(glyph);
+            lines.back().width += glyph.width;
+        };
+
+        for (std::size_t pos = 0; pos < glyphs.size();)
+        {
+            if (glyphs[pos].newline)
+            {
+                new_line();
+                ++pos;
+                continue;
+            }
+            if (glyphs[pos].whitespace)
+            {
+                if (lines.back().glyphs.empty())
+                {
+                    ++pos;
+                    continue;
+                }
+
+                std::size_t whitespace_end = pos;
+                while (whitespace_end < glyphs.size() && glyphs[whitespace_end].whitespace)
+                    ++whitespace_end;
+                float whitespace_width = 0.0f;
+                for (std::size_t i = pos; i < whitespace_end; ++i)
+                    whitespace_width += glyphs[i].width;
+
+                std::size_t word_end = whitespace_end;
+                float word_width = 0.0f;
+                while (word_end < glyphs.size() && !glyphs[word_end].whitespace && !glyphs[word_end].newline)
+                    word_width += glyphs[word_end++].width;
+
+                if (lines.back().width + whitespace_width + word_width > max_width)
+                {
+                    new_line();
+                }
+                else
+                {
+                    for (; pos < whitespace_end; ++pos) add_glyph(glyphs[pos]);
+                }
+                continue;
+            }
+
+            std::size_t word_end = pos;
+            float word_width = 0.0f;
+            while (word_end < glyphs.size() && !glyphs[word_end].whitespace && !glyphs[word_end].newline)
+                word_width += glyphs[word_end++].width;
+            if (!lines.back().glyphs.empty() && lines.back().width + word_width > max_width)
+                new_line();
+
+            for (; pos < word_end; ++pos)
+            {
+                if (!lines.back().glyphs.empty() && lines.back().width + glyphs[pos].width > max_width)
+                    new_line();
+                add_glyph(glyphs[pos]);
+            }
+        }
+
+        return lines;
+    }
+}
 
 ClientGameState::ClientGameState(Game* game, std::filesystem::path world_path, uint16_t network_port, std::string nickname) : GameState(game)
 {
@@ -625,6 +798,13 @@ void ClientGameState::processIncoming()
                     game->getConsole().writeLine(message.message);
                     break;
                 }
+                case PacketType::NotificationOverride:
+                {
+                    const auto notification = deserializeNotificationOverride(reader);
+                    if (auto content = notifications.receive(notification.notification))
+                        game->getConsole().writeLine(stringToWstring(*content));
+                    break;
+                }
                 case PacketType::OpenView:
                 {
                     auto open = deserializeOpenView(reader);
@@ -997,6 +1177,8 @@ void ClientGameState::handleEvent(const sf::Event& event)
 
 void ClientGameState::update(float dt)
 {
+    notifications.update(dt);
+
     if (server_unrecoverable)
     {
         std::string title = "Server crashed";
@@ -1385,6 +1567,164 @@ void ClientGameState::update(float dt)
         fps_sum += fps;
         fps_registered++;
     }
+
+    if (dt > 0.0f)
+    {
+        performance_sample_elapsed += dt;
+        performance_sample_frames++;
+    }
+
+    if (performance_sample_elapsed >= 0.1f)
+    {
+        fps_history[performance_history_next] =
+            static_cast<float>(performance_sample_frames) / performance_sample_elapsed;
+        slt_history[performance_history_next] = has_received_snapshot
+            ? std::chrono::duration<float, std::milli>(
+                  std::chrono::steady_clock::now() - last_snapshot_received_at).count()
+            : 0.0f;
+
+        performance_history_next = (performance_history_next + 1) % PERFORMANCE_HISTORY_SIZE;
+        performance_history_count = std::min(performance_history_count + 1, PERFORMANCE_HISTORY_SIZE);
+        performance_sample_elapsed = 0.0f;
+        performance_sample_frames = 0;
+    }
+}
+
+void ClientGameState::renderNotifications(sf::RenderWindow& window) const
+{
+    const auto& active = notifications.active();
+    if (active.empty()) return;
+
+    const sf::Vector2u window_size = window.getSize();
+    const ImVec2 display_size{static_cast<float>(window_size.x), static_cast<float>(window_size.y)};
+    const float card_width = std::min(560.0f, display_size.x * 0.55f);
+    const float font_size = std::clamp(display_size.x * 0.016f, 14.0f, 22.0f);
+    const float line_height = font_size + 4.0f;
+    const float padding = 12.0f;
+    const float gap = 6.0f;
+    const float text_width = card_width - padding * 2.0f;
+    ImFont* font = ImGui::GetFont();
+    if (!font || card_width <= padding * 2.0f) return;
+
+    const float bottom = display_size.y * 0.8f - 10.0f;
+    const float max_stack_height = std::max(0.0f, bottom - 10.0f);
+    if (max_stack_height < line_height + padding * 2.0f) return;
+    const std::size_t max_card_lines = std::min<std::size_t>(
+        5, static_cast<std::size_t>((max_stack_height - padding * 2.0f) / line_height));
+
+    std::vector<NotificationCard> cards;
+    cards.reserve(active.size());
+    for (const auto& [index, notification] : active)
+    {
+        if (notification.content.empty() || notification.duration <= 0.0f) continue;
+
+        const float alpha = notification.duration < 1.0f
+            ? std::clamp(notification.duration, 0.0f, 1.0f)
+            : 1.0f;
+        const auto glyphs = makeNotificationGlyphs(notification, font, font_size, alpha);
+        auto lines = wrapNotification(glyphs, text_width);
+        if (lines.size() > max_card_lines)
+        {
+            lines.resize(max_card_lines);
+            NotificationLine& last_line = lines.back();
+            const ImU32 ellipsis_color = last_line.glyphs.empty()
+                ? ImGui::ColorConvertFloat4ToU32(ImVec4(1.0f, 1.0f, 1.0f, alpha))
+                : last_line.glyphs.back().color;
+            const char ellipsis[] = "...";
+            const float ellipsis_width = font->CalcTextSizeA(
+                font_size, FLT_MAX, 0.0f, ellipsis, ellipsis + 3).x;
+            while (!last_line.glyphs.empty() &&
+                   last_line.width + ellipsis_width > text_width)
+            {
+                last_line.width -= last_line.glyphs.back().width;
+                last_line.glyphs.pop_back();
+            }
+            last_line.glyphs.push_back({
+                ellipsis,
+                ellipsis_color,
+                ellipsis_width,
+                false,
+                false,
+                false
+            });
+        }
+        cards.push_back({
+            index,
+            &notification,
+            alpha,
+            std::move(lines)
+        });
+    }
+
+    std::sort(cards.begin(), cards.end(), [](const NotificationCard& left, const NotificationCard& right)
+    {
+        if (left.notification->important != right.notification->important)
+            return left.notification->important;
+        if (left.notification->duration != right.notification->duration)
+            return left.notification->duration > right.notification->duration;
+        return left.index < right.index;
+    });
+
+    if (cards.empty()) return;
+
+    float stack_height = 0.0f;
+    std::size_t visible_count = 0;
+    for (const auto& card : cards)
+    {
+        const float card_height = card.height(line_height, padding);
+        const float next_height = stack_height + (visible_count == 0 ? 0.0f : gap) + card_height;
+        if (next_height > max_stack_height) break;
+        stack_height = next_height;
+        ++visible_count;
+    }
+    if (visible_count == 0) return;
+
+    float y = bottom - stack_height;
+    const float x = (display_size.x - card_width) * 0.5f;
+    ImDrawList* draw_list = ImGui::GetForegroundDrawList();
+
+    for (std::size_t card_index = 0; card_index < visible_count; ++card_index)
+    {
+        const auto& card = cards[card_index];
+        const float card_height = card.height(line_height, padding);
+        const ImVec2 min{x, y};
+        const ImVec2 max{x + card_width, y + card_height};
+
+        const ImU32 background = IM_COL32(12, 14, 20, static_cast<int>(190.0f * card.alpha));
+        const ImU32 border = card.notification->important
+            ? IM_COL32(255, 190, 65, static_cast<int>(230.0f * card.alpha))
+            : IM_COL32(210, 220, 235, static_cast<int>(115.0f * card.alpha));
+        draw_list->AddRectFilled(min, max, background);
+        draw_list->AddRect(min, max, border, 0.0f, 0, card.notification->important ? 3.0f : 2.0f);
+        if (card.notification->important)
+            draw_list->AddRectFilled(ImVec2(min.x, min.y + 5.0f), ImVec2(min.x + 3.0f, max.y - 5.0f), border);
+
+        const ImVec2 clip_min{min.x + padding, min.y + padding};
+        const ImVec2 clip_max{max.x - padding, max.y - padding};
+        draw_list->PushClipRect(clip_min, clip_max, true);
+        for (std::size_t line_index = 0; line_index < card.lines.size(); ++line_index)
+        {
+            float text_x = clip_min.x;
+            const float text_y = clip_min.y + static_cast<float>(line_index) * line_height;
+            for (const auto& glyph : card.lines[line_index].glyphs)
+            {
+                if (!glyph.text.empty())
+                {
+                    draw_list->AddText(font, font_size, ImVec2(text_x, text_y), glyph.color,
+                                       glyph.text.data(), glyph.text.data() + glyph.text.size());
+                    if (glyph.bold)
+                    {
+                        draw_list->AddText(font, font_size, ImVec2(text_x + 1.0f, text_y), glyph.color,
+                                           glyph.text.data(), glyph.text.data() + glyph.text.size());
+                    }
+                }
+                text_x += glyph.width;
+            }
+        }
+        draw_list->PopClipRect();
+
+        y += card_height + gap;
+    }
 }
 
 void ClientGameState::render(sf::RenderWindow& window)
@@ -1489,51 +1829,47 @@ void ClientGameState::render(sf::RenderWindow& window)
             auto& health = player_entity.getComponent<HealthComponent>();
             auto& inventory = player_entity.getComponent<InventoryComponent>();
 
-            sf::FloatRect bounds
-            {
-                {50.0f, static_cast<float>(window.getSize().y) - static_cast<float>(window.getSize().x) * 0.025f - 50.0f},
-                {static_cast<float>(window.getSize().x) * 0.1f, static_cast<float>(window.getSize().x) * 0.025f}
+            std::vector<BarData> bars{
+                {static_cast<int>(health.max_health), static_cast<int>(health.health), sf::Color::Red, sf::Color(166, 28, 46)}
             };
-
-            renderBar(static_cast<int>(health.max_health), static_cast<int>(health.health), sf::Color::Red, sf::Color(166, 28, 46), bounds, window);
-
-            sf::FloatRect next_bar_bounds = bounds;
-            next_bar_bounds.position.y -= bounds.size.y + bounds.size.y * 0.25f;
 
             if (player_entity.hasComponent<StaminaComponent>())
             {
                 auto& stamina = player_entity.getComponent<StaminaComponent>();
-                renderBar(static_cast<int>(stamina.maxStamina),
-                          static_cast<int>(stamina.stamina),
-                          sf::Color(255, 220, 60),
-                          sf::Color(230, 120, 30),
-                          next_bar_bounds, window);
-                next_bar_bounds.position.y -= bounds.size.y + bounds.size.y * 0.25f;
+                bars.push_back({static_cast<int>(stamina.maxStamina),
+                                static_cast<int>(stamina.stamina),
+                                sf::Color(255, 220, 60),
+                                sf::Color(230, 120, 30)});
             }
 
             if (player_entity.hasComponent<OxygenComponent>())
             {
                 auto& oxygen = player_entity.getComponent<OxygenComponent>();
-                renderBar(static_cast<int>(oxygen.max_oxygen),
-                          static_cast<int>(oxygen.oxygen),
-                          sf::Color(70, 180, 255),
-                          sf::Color(30, 90, 180),
-                          next_bar_bounds, window);
-                next_bar_bounds.position.y -= bounds.size.y + bounds.size.y * 0.25f;
+                bars.push_back({static_cast<int>(oxygen.max_oxygen),
+                                static_cast<int>(oxygen.oxygen),
+                                sf::Color(70, 180, 255),
+                                sf::Color(30, 90, 180)});
             }
 
             if (player_entity.hasComponent<HungerComponent>())
             {
                 auto& hunger = player_entity.getComponent<HungerComponent>();
-                renderBar(static_cast<int>(hunger.max_hunger),
-                          static_cast<int>(hunger.hunger),
-                          sf::Color(181, 101, 29),
-                          sf::Color(92, 48, 18),
-                          next_bar_bounds, window);
+                bars.push_back({static_cast<int>(hunger.max_hunger),
+                                static_cast<int>(hunger.hunger),
+                                sf::Color(181, 101, 29),
+                                sf::Color(92, 48, 18)});
             }
+
+            const sf::Vector2f bars_position{
+                50.0f,
+                static_cast<float>(window.getSize().y) - static_cast<float>(window.getSize().x) * 0.025f - 50.0f
+            };
+            renderBars(bars, bars_position, window);
+
             std::array<ItemStack, 9> array;
             std::copy_n(inventory.inventory.slots.begin(), array.size(), array.begin());
             renderHotbar(array, inventory.selectedSlot, window);
+            renderNotifications(window);
 
             if (content_view) content_view->render(window);
 
@@ -1572,6 +1908,30 @@ void ClientGameState::render(sf::RenderWindow& window)
             debug_text.setOutlineThickness(2.0f);
             debug_text.setOutlineColor(sf::Color::Black);
             window.draw(debug_text);
+
+            const int history_size = static_cast<int>(performance_history_count);
+            const int history_offset = performance_history_count == PERFORMANCE_HISTORY_SIZE
+                ? static_cast<int>(performance_history_next)
+                : 0;
+            const float graph_width = 340.0f;
+            const float graph_height = 210.0f;
+            const float graph_x = std::max(10.0f, static_cast<float>(window.getSize().x) - graph_width - 20.0f);
+            ImGui::SetNextWindowPos(ImVec2(graph_x, 50.0f), ImGuiCond_Always);
+            ImGui::SetNextWindowSize(ImVec2(graph_width, graph_height), ImGuiCond_Always);
+            ImGui::SetNextWindowBgAlpha(0.75f);
+            if (ImGui::Begin("##debug_performance_graphs", nullptr,
+                             ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoMove |
+                             ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoFocusOnAppearing |
+                             ImGuiWindowFlags_NoNav | ImGuiWindowFlags_NoInputs))
+            {
+                ImGui::TextUnformatted("FPS");
+                ImGui::PlotLines("##fps_graph", fps_history.data(), history_size, history_offset,
+                                 nullptr, 0.0f, FLT_MAX, ImVec2(-1.0f, 65.0f));
+                ImGui::TextUnformatted("SLT (ms)");
+                ImGui::PlotLines("##slt_graph", slt_history.data(), history_size, history_offset,
+                                 nullptr, 0.0f, FLT_MAX, ImVec2(-1.0f, 65.0f));
+            }
+            ImGui::End();
         }
     }
 
@@ -1606,17 +1966,18 @@ void ClientGameState::render(sf::RenderWindow& window)
 
 std::string ClientGameState::debugString()
 {
-    std::string debug_string = "FPS: " + std::to_string(fps) + " AVG: " + std::to_string(fps_sum / fps_registered) + '\n';
+    const int average_fps = fps_registered > 0 ? fps_sum / fps_registered : 0;
+    std::string debug_string = "FPS: " + std::to_string(fps) + " AVG: " + std::to_string(average_fps) + '\n';
 
     if (has_received_snapshot)
     {
         const auto elapsed = std::chrono::steady_clock::now() - last_snapshot_received_at;
         const auto milliseconds = std::chrono::duration_cast<std::chrono::milliseconds>(elapsed).count();
-        debug_string += "SLS: " + std::to_string(milliseconds) + " ms\n";
+        debug_string += "SLT: " + std::to_string(milliseconds) + " ms\n";
     }
     else
     {
-        debug_string += "SLS: --\n";
+        debug_string += "SLT: --\n";
     }
 
     if (render_tick_anchored)

@@ -9,6 +9,7 @@
 #include "Input.hpp"
 #include "View.hpp"
 #include "PlayerIdentity.hpp"
+#include "Notification.hpp"
 
 #include <memory>
 #include <optional>
@@ -65,6 +66,8 @@ private:
 
     std::unique_ptr<ServerTransport> transport;
     bool save_on_destruct = true;
+    ServerNotificationService notifications;
+    bool notify_player_join = true;
 
     std::unordered_map<uint32_t, ClientData> clients;
     std::unordered_map<uint64_t, UUID> identity_to_entity;
@@ -173,6 +176,8 @@ public:
     void sendSystemMessageTo(uint32_t clientId, const std::wstring& message);
 
     void sendSystemMessageToAll(const std::wstring& message);
+    uint8_t sendNotificationToAll(Notification notification);
+    void overrideNotification(const NotificationOverride& notification);
 
     std::function<void(std::wstring)> onChatBroadcast;
 
@@ -192,6 +197,7 @@ public:
     // Look up an active client's connection id by their login nickname. Returns
     // std::nullopt if nobody with that nickname is currently connected.
     std::optional<uint32_t> findClientIdByNickname(const std::string& nickname) const;
+    std::vector<std::string> connectedPlayerNicknames() const;
 
     // Returns the player entity UUID for a currently connected nickname,
     // std::nullopt if the nickname isn't logged in or the entity is gone.
@@ -207,6 +213,7 @@ public:
     void applyMaxPlayers(uint32_t n)              { max_players = n; }
     void applyTickRate(uint16_t rate)             { tick_rate = rate; }
     void applyMaxTicksPerFrame(uint32_t n)        { max_ticks_per_frame = n == 0 ? 1 : n; }
+    void applyJoinNotification(bool enabled)      { notify_player_join = enabled; }
 
     const std::string& getServerName() const        { return server_name; }
     const std::string& getServerDescription() const { return server_description; }
