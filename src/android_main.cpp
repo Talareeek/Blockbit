@@ -1,7 +1,7 @@
 // Android entry point.
 //
-// On Android, ANativeActivity_onCreate is provided by SFML::Main (whole-archive
-// linked into libBlockbit.so) and ultimately dispatches into this main(). The
+// On Android, ANativeActivity_onCreate is provided by the platform entry point
+// and ultimately dispatches into this main(). The
 // desktop entry in main.cpp is excluded from the Android build by the
 // if(ANDROID) branch in the top-level CMakeLists.txt.
 //

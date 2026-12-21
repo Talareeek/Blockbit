@@ -5,33 +5,33 @@
 Button::Button() : UIElement({0.0f, 0.0f}, {100.0f, 50.0f})
 {
     this->text = "Button";
-    this->color = sf::Color::Blue;
+    this->color = bb::Color::Blue;
     this->onClick = [](){};
 }
 
-Button::Button(const sf::Vector2f& position, const sf::Vector2f& size, sf::Color color, const std::string& text, std::function<void()> onClick) : UIElement(position, size)
+Button::Button(const bb::Vector2f& position, const bb::Vector2f& size, bb::Color color, const std::string& text, std::function<void()> onClick) : UIElement(position, size)
 {
     this->text = text;
     this->color = color;
     this->onClick = std::move(onClick);
 }
 
-Button::Button(const UIElement::ScreenRelative& screenRelative, sf::Color color, const std::string& text, std::function<void()> onClick) : UIElement(screenRelative)
+Button::Button(const UIElement::ScreenRelative& screenRelative, bb::Color color, const std::string& text, std::function<void()> onClick) : UIElement(screenRelative)
 {
     this->text = text;
     this->color = color;
     this->onClick = std::move(onClick);
 }
 
-void Button::handleEvent(const sf::Event& event)
+void Button::handleEvent(const bb::Event& event)
 {
-    if(event.is<sf::Event::MouseButtonPressed>())
+    if(event.is<bb::Event::MouseButtonPressed>())
     {
-        if(event.getIf<sf::Event::MouseButtonPressed>()->button == sf::Mouse::Button::Left)
+        if(event.getIf<bb::Event::MouseButtonPressed>()->button == bb::Mouse::Button::Left)
         {
-            sf::IntRect buttonRect({{static_cast<int>(position.x), static_cast<int>(position.y)}, {static_cast<int>(size.x), static_cast<int>(size.y)}});
+            bb::IntRect buttonRect({{static_cast<int>(position.x), static_cast<int>(position.y)}, {static_cast<int>(size.x), static_cast<int>(size.y)}});
 
-            sf::Vector2i mousePos = event.getIf<sf::Event::MouseButtonPressed>()->position;
+            bb::Vector2i mousePos = event.getIf<bb::Event::MouseButtonPressed>()->position;
 
             if(buttonRect.contains(mousePos))
             {
@@ -45,11 +45,11 @@ void Button::handleEvent(const sf::Event& event)
             }
         }
     }
-    else if (event.getIf<sf::Event::MouseMoved>())
+    else if (event.getIf<bb::Event::MouseMoved>())
     {
-        sf::IntRect buttonRect({{static_cast<int>(position.x), static_cast<int>(position.y)}, {static_cast<int>(size.x), static_cast<int>(size.y)}});
+        bb::IntRect buttonRect({{static_cast<int>(position.x), static_cast<int>(position.y)}, {static_cast<int>(size.x), static_cast<int>(size.y)}});
 
-        sf::Vector2i mousePos = event.getIf<sf::Event::MouseMoved>()->position;
+        bb::Vector2i mousePos = event.getIf<bb::Event::MouseMoved>()->position;
 
         hover = buttonRect.contains(mousePos);
     }
@@ -63,17 +63,17 @@ void Button::update(float dt)
     Clicked = false;
 }
 
-void Button::render(sf::RenderWindow& window)
+void Button::render(bb::RenderWindow& window)
 {
-    sf::Vector2f center = position + size / 2.0f;
+    bb::Vector2f center = position + size / 2.0f;
 
-    sf::RectangleShape button(size);
+    bb::RectangleShape button(size);
     button.setOrigin(size / 2.0f);
     button.setPosition(center);
     button.setFillColor(color);
 
     button.setOutlineThickness(size.y * 0.1f);
-    sf::Color outlineColor
+    bb::Color outlineColor
     (
         std::min(255, static_cast<int>(color.r) + 50),
         std::min(255, static_cast<int>(color.g) + 50),
@@ -86,9 +86,9 @@ void Button::render(sf::RenderWindow& window)
 
 
 
-    sf::Text textObj(AssetManager::getFont(AssetManager::FontID::PressStart2P), text, static_cast<unsigned int>(size.y * 0.6f));
+    bb::Text textObj(AssetManager::getFont(AssetManager::FontID::PressStart2P), text, static_cast<unsigned int>(size.y * 0.6f));
 
-    sf::FloatRect bounds = textObj.getLocalBounds();
+    bb::FloatRect bounds = textObj.getLocalBounds();
     float text_scale = 1.0f;
 
     if(bounds.size.x > 0 && bounds.size.y > 0)
@@ -101,9 +101,9 @@ void Button::render(sf::RenderWindow& window)
     textObj.setOrigin({bounds.position.x + bounds.size.x / 2.0f, bounds.position.y + bounds.size.y / 2.0f});
     textObj.setPosition(center);
     textObj.setScale({text_scale * scale, text_scale * scale});
-    textObj.setFillColor(sf::Color::White);
+    textObj.setFillColor(bb::Color::White);
     textObj.setOutlineThickness(1.0f);
-    textObj.setOutlineColor(sf::Color::Black);
+    textObj.setOutlineColor(bb::Color::Black);
 
     window.draw(textObj);
 }

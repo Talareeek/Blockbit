@@ -4,7 +4,7 @@
 #include "GameState.hpp"
 #include "TextButton.hpp"
 
-#include <SFML/Graphics/Texture.hpp>
+#include "Platform.hpp"
 
 class ClientGameState;
 
@@ -14,7 +14,7 @@ private:
 
     ClientGameState* client_state = nullptr;
 
-    sf::Texture blockbit_logo;
+    bb::Texture blockbit_logo;
 
     TextButton resume;
     TextButton settings;
@@ -29,9 +29,9 @@ public:
 
     PauseScreenState(Game* game, ClientGameState* client_state);
 
-    void handleEvent(const sf::Event& event) override;
+    void handleEvent(const bb::Event& event) override;
     void update(float dt) override;
-    void render(sf::RenderWindow& window) override;
+    void render(bb::RenderWindow& window) override;
 };
 
 #endif // PAUSE_SCREEN_HPP

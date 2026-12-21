@@ -59,7 +59,7 @@ namespace
 
 // ---------- ServerUpgradeView ----------
 
-ServerUpgradeView::ServerUpgradeView(sf::Vector2i table_position, UUID inventory_owner) : table_position{table_position}, inventory_owner{inventory_owner}
+ServerUpgradeView::ServerUpgradeView(bb::Vector2i table_position, UUID inventory_owner) : table_position{table_position}, inventory_owner{inventory_owner}
 {
 }
 
@@ -363,7 +363,7 @@ void ServerUpgradeView::onClose(World& world)
         if (!leftover.empty() && player.hasComponent<TransformComponent>())
         {
             const auto& transform = player.getComponent<TransformComponent>();
-            spawnDroppedItem(world, transform.position + sf::Vector2<double>(0.0, 1.5), leftover, randomDropSpread(45.0f));
+            spawnDroppedItem(world, transform.position + bb::Vector2<double>(0.0, 1.5), leftover, randomDropSpread(45.0f));
         }
     };
 
@@ -384,8 +384,8 @@ bool ServerUpgradeView::shouldClose(World& world) const
     if (!player.hasComponent<TransformComponent>()) return false;
 
     const auto player_center = player.getComponent<TransformComponent>().center();
-    const sf::Vector2<double> block_center(table_position.x + 0.5, table_position.y + 0.5);
-    const sf::Vector2<double> delta = player_center - block_center;
+    const bb::Vector2<double> block_center(table_position.x + 0.5, table_position.y + 0.5);
+    const bb::Vector2<double> delta = player_center - block_center;
 
     return (delta.x * delta.x + delta.y * delta.y) > (MAX_INTERACTION_DISTANCE * MAX_INTERACTION_DISTANCE);
 }
@@ -420,13 +420,13 @@ void ClientUpgradeView::pushClick(uint16_t slot, UpgradeViewAction action, const
     pending.push_back(ViewEventData{slot, static_cast<uint8_t>(action), stackToBytes(stack)});
 }
 
-void ClientUpgradeView::handleEvent(const sf::Event& event)
+void ClientUpgradeView::handleEvent(const bb::Event& event)
 {
     const uint16_t total_slots = UPGRADE_VIEW_PLAYER_OFFSET + 36;
 
     for (uint16_t i = 0; i < total_slots; ++i) slots[i].handleEvent(event);
 
-    if (auto button = event.getIf<sf::Event::MouseButtonPressed>())
+    if (auto button = event.getIf<bb::Event::MouseButtonPressed>())
     {
         for (uint16_t i = 0; i < total_slots; ++i)
         {
@@ -441,11 +441,11 @@ void ClientUpgradeView::handleEvent(const sf::Event& event)
                 default: stack = inventory_stacks[i - UPGRADE_VIEW_PLAYER_OFFSET]; break;
             }
 
-            if (button->button == sf::Mouse::Button::Left)
+            if (button->button == bb::Mouse::Button::Left)
             {
                 pushClick(i, UpgradeViewAction::LeftClick, stack);
             }
-            else if (button->button == sf::Mouse::Button::Right)
+            else if (button->button == bb::Mouse::Button::Right)
             {
                 pushClick(i, UpgradeViewAction::RightClick, stack);
             }
@@ -468,9 +468,9 @@ void ClientUpgradeView::update(float)
     }
 }
 
-void ClientUpgradeView::render(sf::RenderWindow& window)
+void ClientUpgradeView::render(bb::RenderWindow& window)
 {
-    sf::Vector2u window_size = window.getSize();
+    bb::Vector2u window_size = window.getSize();
 
     const float scale = std::min(
         (window_size.x * 0.75f) / static_cast<float>(TEXTURE_RECT_WIDTH),
@@ -480,7 +480,7 @@ void ClientUpgradeView::render(sf::RenderWindow& window)
     size     = {static_cast<float>(TEXTURE_RECT_WIDTH) * scale, static_cast<float>(TEXTURE_RECT_HEIGHT) * scale};
     position = {(window_size.x - size.x) * 0.5f, (window_size.y - size.y) * 0.5f};
 
-    sf::RectangleShape background(size);
+    bb::RectangleShape background(size);
     background.setPosition(position);
     background.setTexture(&AssetManager::getUITexture(AssetManager::UITextureID::Upgrade));
     background.setTextureRect({{0, 0}, {static_cast<int>(TEXTURE_RECT_WIDTH), static_cast<int>(TEXTURE_RECT_HEIGHT)}});
@@ -491,7 +491,7 @@ void ClientUpgradeView::render(sf::RenderWindow& window)
 
     auto placeTopSlot = [&](uint16_t slot_index, float px_x)
     {
-        sf::Vector2f slot_position = position + sf::Vector2f(px_x * scale, TOP_ROW_PX_Y * scale);
+        bb::Vector2f slot_position = position + bb::Vector2f(px_x * scale, TOP_ROW_PX_Y * scale);
         slots[slot_index].position = slot_position;
         slots[slot_index].size     = {slot_size, slot_size};
         const bool prev_show = slots[slot_index].show_item_info;
@@ -509,7 +509,7 @@ void ClientUpgradeView::render(sf::RenderWindow& window)
         int col = i % 9;
         int row = i / 9;
 
-        sf::Vector2f slot_position = position + sf::Vector2f(
+        bb::Vector2f slot_position = position + bb::Vector2f(
             PLAYER_GRID_PX_X * scale + col * (slot_size + gap),
             PLAYER_GRID_PX_Y * scale + row * (slot_size + gap)
         );
@@ -530,13 +530,13 @@ void ClientUpgradeView::render(sf::RenderWindow& window)
     {
         if (slots[i].show_item_info && slots[i].getHovered() && !slots[i].item_stack.empty())
         {
-            renderItemInfo(window.mapPixelToCoords(sf::Mouse::getPosition(window)), slots[i].item_stack, window);
+            renderItemInfo(window.mapPixelToCoords(bb::Mouse::getPosition(window)), slots[i].item_stack, window);
             break;
         }
     }
 }
 
-void ClientUpgradeView::renderCursor(sf::RenderWindow& window)
+void ClientUpgradeView::renderCursor(bb::RenderWindow& window)
 {
     if (cursor_stack.empty()) return;
 
@@ -546,15 +546,15 @@ void ClientUpgradeView::renderCursor(sf::RenderWindow& window)
     );
     const float slot_size = SLOT_PX_SIZE * scale;
 
-    sf::Vector2f live_mouse = static_cast<sf::Vector2f>(sf::Mouse::getPosition(window));
+    bb::Vector2f live_mouse = static_cast<bb::Vector2f>(bb::Mouse::getPosition(window));
 
     Slot cursor;
     cursor.size = {slot_size, slot_size};
     cursor.position = live_mouse - cursor.size * 0.5f;
     cursor.setItemStack(cursor_stack);
     cursor.show_item_info = false;
-    cursor.background_color = sf::Color(0, 0, 0, 0);
-    cursor.outline_color    = sf::Color(0, 0, 0, 0);
+    cursor.background_color = bb::Color(0, 0, 0, 0);
+    cursor.outline_color    = bb::Color(0, 0, 0, 0);
     cursor.render(window);
 }
 

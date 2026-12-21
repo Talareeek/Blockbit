@@ -4,7 +4,7 @@
 #include "../include/Game.hpp"
 #include "../include/Item.hpp"
 
-#include <SFML/Window/Joystick.hpp>
+#include "Platform.hpp"
 
 #include <algorithm>
 #include <vector>
@@ -232,15 +232,15 @@ void SettingsWindow::render()
 
     if(ImGui::CollapsingHeader("Gamepad", ImGuiTreeNodeFlags_DefaultOpen))
     {
-        sf::Joystick::update();
-        const bool connected = sf::Joystick::isConnected(Settings::gamepad.joystick_id);
+        bb::Joystick::update();
+        const bool connected = bb::Joystick::isConnected(Settings::gamepad.joystick_id);
 
         ImGui::Checkbox("Enabled##gamepad", &Settings::gamepad.enabled);
 
         ImGui::TextUnformatted(connected ? "Status: connected" : "Status: not detected");
 
         int joystick_id = static_cast<int>(Settings::gamepad.joystick_id);
-        if(ImGui::SliderInt("Joystick index", &joystick_id, 0, static_cast<int>(sf::Joystick::Count) - 1))
+        if(ImGui::SliderInt("Joystick index", &joystick_id, 0, static_cast<int>(bb::Joystick::Count) - 1))
         {
             Settings::gamepad.joystick_id = static_cast<std::uint32_t>(joystick_id);
         }
@@ -286,10 +286,10 @@ void SettingsWindow::render()
         // commit it. Esc or clicking Cancel aborts.
         if(rebind_action >= 0)
         {
-            const unsigned int count = sf::Joystick::getButtonCount(Settings::gamepad.joystick_id);
+            const unsigned int count = bb::Joystick::getButtonCount(Settings::gamepad.joystick_id);
             for(unsigned int i = 0; i < count && i < 32; ++i)
             {
-                if(sf::Joystick::isButtonPressed(Settings::gamepad.joystick_id, i))
+                if(bb::Joystick::isButtonPressed(Settings::gamepad.joystick_id, i))
                 {
                     Settings::gamepad.buttons[rebind_action] = static_cast<int>(i);
                     rebind_action = -1;

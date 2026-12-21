@@ -6,7 +6,7 @@
 #include "Prefab.hpp"
 #include "Registry.hpp"
 
-#include <SFML/System/Vector2.hpp>
+#include "Platform.hpp"
 
 #include <cstdint>
 #include <string>
@@ -67,7 +67,7 @@ struct SpawnEntry
     uint8_t max_total_light = 15;
 
     // AABB used for collision validation at the proposed position.
-    sf::Vector2<double> entity_size{1.0, 1.0};
+    bb::Vector2<double> entity_size{1.0, 1.0};
 };
 
 struct CategoryRule

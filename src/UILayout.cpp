@@ -1,6 +1,6 @@
 #include "../include/UILayout.hpp"
 
-void UILayout::handleEvent(const sf::Event& event)
+void UILayout::handleEvent(const bb::Event& event)
 {
     for(auto& element : elements)
     {
@@ -16,7 +16,7 @@ void UILayout::update(float dt)
     }
 }
 
-void UILayout::render(sf::RenderWindow& window)
+void UILayout::render(bb::RenderWindow& window)
 {
     for(auto& element : elements)
     {
@@ -25,7 +25,7 @@ void UILayout::render(sf::RenderWindow& window)
 }
 
 
-void VerticalStackLayout::updateToBounds(sf::FloatRect bounds)
+void VerticalStackLayout::updateToBounds(bb::FloatRect bounds)
 {
     float available = size.y -
         (margin * 2.0f + spacing * static_cast<float>(elements.size() - 1));
@@ -56,7 +56,7 @@ void VerticalStackLayout::updateToBounds(sf::FloatRect bounds)
         else
             height = size_for_mass_unit * static_cast<float>(element->mass);
 
-        sf::FloatRect elementBounds(
+        bb::FloatRect elementBounds(
             {position.x + margin, indicator},
             {size.x - 2.0f * margin, height}
         );
@@ -69,7 +69,7 @@ void VerticalStackLayout::updateToBounds(sf::FloatRect bounds)
     }
 }
 
-void HorizontalStackLayout::updateToBounds(sf::FloatRect bounds)
+void HorizontalStackLayout::updateToBounds(bb::FloatRect bounds)
 {
     float available = size.x -
         (margin * 2.0f + spacing * static_cast<float>(elements.size() - 1));
@@ -100,7 +100,7 @@ void HorizontalStackLayout::updateToBounds(sf::FloatRect bounds)
         else
             width = size_for_mass_unit * static_cast<float>(element->mass);
 
-        sf::FloatRect elementBounds(
+        bb::FloatRect elementBounds(
             {indicator, position.y + margin},
             {width, size.y - 2.0f * margin}
         );

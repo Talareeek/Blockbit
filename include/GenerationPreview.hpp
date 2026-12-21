@@ -31,15 +31,15 @@ private:
 public:
 
     GenerationPreview() = default;
-    GenerationPreview(const sf::Vector2f& position, const sf::Vector2f& size, unsigned int seed = 0);
+    GenerationPreview(const bb::Vector2f& position, const bb::Vector2f& size, unsigned int seed = 0);
     GenerationPreview(const UIElement::ScreenRelative& sr, unsigned int seed = 0);
 
     void setSeed(unsigned int seed);
     unsigned int getSeed() const { return seed; }
 
-    void handleEvent(const sf::Event& event) override;
+    void handleEvent(const bb::Event& event) override;
     void update(float dt) override;
-    void render(sf::RenderWindow& window) override;
+    void render(bb::RenderWindow& window) override;
 
     float getBaseHeight()   const { return baseHeightSlider.getValue(); }
     float getHeightScale()  const { return heightScaleSlider.getValue(); }

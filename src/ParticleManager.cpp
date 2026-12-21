@@ -20,8 +20,8 @@ namespace
         float    lifetime_max;
         float    scale_min;
         float    scale_max;
-        sf::Color color_min;
-        sf::Color color_max;
+        bb::Color color_min;
+        bb::Color color_max;
         uint8_t   flags;
     };
 
@@ -35,63 +35,63 @@ namespace
                 // and fade handles the dimming. Keep Gravity+Collides so they
                 // look like real debris.
                 return {0.45f, 0.75f, 0.14f, 0.22f,
-                        sf::Color(255, 255, 255, 255),
-                        sf::Color(255, 255, 255, 255),
+                        bb::Color(255, 255, 255, 255),
+                        bb::Color(255, 255, 255, 255),
                         static_cast<uint8_t>(F::Gravity | F::Collides | F::Fades | F::Lit)};
             case ParticleEffect::Explosion:
                 return {0.5f, 0.9f, 0.25f, 0.55f,
-                        sf::Color(255, 200, 80, 220),
-                        sf::Color(180,  80, 30, 180),
+                        bb::Color(255, 200, 80, 220),
+                        bb::Color(180,  80, 30, 180),
                         static_cast<uint8_t>(F::Fades | F::Rises)};
             case ParticleEffect::Smoke:
                 return {0.7f, 1.4f, 0.18f, 0.35f,
-                        sf::Color(90,  90,  90, 200),
-                        sf::Color(50,  50,  50, 160),
+                        bb::Color(90,  90,  90, 200),
+                        bb::Color(50,  50,  50, 160),
                         static_cast<uint8_t>(F::Fades | F::Rises | F::Lit)};
             case ParticleEffect::Flame:
                 return {0.3f, 0.6f, 0.08f, 0.18f,
-                        sf::Color(255, 220, 90, 230),
-                        sf::Color(255, 120, 40, 200),
+                        bb::Color(255, 220, 90, 230),
+                        bb::Color(255, 120, 40, 200),
                         static_cast<uint8_t>(F::Fades | F::Rises | F::Flicker)};
             case ParticleEffect::Spark:
                 return {0.15f, 0.35f, 0.04f, 0.09f,
-                        sf::Color(255, 240, 150, 255),
-                        sf::Color(255, 180,  60, 230),
+                        bb::Color(255, 240, 150, 255),
+                        bb::Color(255, 180,  60, 230),
                         static_cast<uint8_t>(F::Gravity | F::Fades)};
             case ParticleEffect::Splash:
                 return {0.3f, 0.6f, 0.06f, 0.12f,
-                        sf::Color(140, 200, 255, 220),
-                        sf::Color( 60, 140, 220, 200),
+                        bb::Color(140, 200, 255, 220),
+                        bb::Color( 60, 140, 220, 200),
                         static_cast<uint8_t>(F::Gravity | F::Fades | F::Lit)};
             case ParticleEffect::Ember:
                 return {0.4f, 0.9f, 0.05f, 0.10f,
-                        sf::Color(255, 180,  80, 230),
-                        sf::Color(200,  60,  20, 200),
+                        bb::Color(255, 180,  80, 230),
+                        bb::Color(200,  60,  20, 200),
                         static_cast<uint8_t>(F::Rises | F::Fades | F::Flicker)};
             case ParticleEffect::Damage:
                 return {0.3f, 0.5f, 0.08f, 0.14f,
-                        sf::Color(200,  30,  30, 220),
-                        sf::Color(140,  10,  10, 200),
+                        bb::Color(200,  30,  30, 220),
+                        bb::Color(140,  10,  10, 200),
                         static_cast<uint8_t>(F::Gravity | F::Fades | F::Lit)};
             case ParticleEffect::Bubble:
                 return {0.6f, 1.2f, 0.05f, 0.09f,
-                        sf::Color(200, 230, 255, 180),
-                        sf::Color(150, 200, 240, 140),
+                        bb::Color(200, 230, 255, 180),
+                        bb::Color(150, 200, 240, 140),
                         static_cast<uint8_t>(F::Rises | F::Fades | F::Lit)};
         }
         return {0.5f, 1.0f, 0.1f, 0.2f,
-                sf::Color::White, sf::Color::White,
+                bb::Color::White, bb::Color::White,
                 static_cast<uint8_t>(F::Fades)};
     }
 
-    sf::Color lerpColor(sf::Color a, sf::Color b, float t)
+    bb::Color lerpColor(bb::Color a, bb::Color b, float t)
     {
         t = std::clamp(t, 0.0f, 1.0f);
         auto mix = [t](uint8_t x, uint8_t y)
         {
             return static_cast<uint8_t>(std::round(x + (y - x) * t));
         };
-        return sf::Color(mix(a.r, b.r), mix(a.g, b.g), mix(a.b, b.b), mix(a.a, b.a));
+        return bb::Color(mix(a.r, b.r), mix(a.g, b.g), mix(a.b, b.b), mix(a.a, b.a));
     }
 }
 
@@ -136,7 +136,7 @@ void ParticleManager::emitOne(const ParticleSpawnParams& params)
         {
             try
             {
-                const sf::Texture& tex = AssetManager::getGameTexture(it->second.render->texture);
+                const bb::Texture& tex = AssetManager::getGameTexture(it->second.render->texture);
                 p.texture = &tex;
 
                 // Pick a random 4x4 tile out of the first 16x16 frame; good
@@ -151,7 +151,7 @@ void ParticleManager::emitOne(const ParticleSpawnParams& params)
                 std::uniform_int_distribution<int> row_dist(0, rows - 1);
                 int cx = col_dist(rng) * tile;
                 int cy = row_dist(rng) * tile;
-                p.texture_rect = sf::IntRect({cx, cy}, {tile, tile});
+                p.texture_rect = bb::IntRect({cx, cy}, {tile, tile});
             }
             catch (...)
             {
@@ -192,7 +192,7 @@ void ParticleManager::tick(float dt, ClientWorld& world)
         p.velocity.x *= drag_factor;
         p.velocity.y *= drag_factor;
 
-        sf::Vector2<double> next = p.position + p.velocity * ddt;
+        bb::Vector2<double> next = p.position + p.velocity * ddt;
 
         if (p.flags & Particle::Collides)
         {
@@ -219,7 +219,7 @@ void ParticleManager::tick(float dt, ClientWorld& world)
     }
 }
 
-void ParticleManager::render(sf::RenderWindow& window, sf::Vector2<double> camera, const ClientWorld& world)
+void ParticleManager::render(bb::RenderWindow& window, bb::Vector2<double> camera, const ClientWorld& world)
 {
     if (particles.empty()) return;
 
@@ -235,17 +235,17 @@ void ParticleManager::render(sf::RenderWindow& window, sf::Vector2<double> camer
 
     // Batch per-texture (nullptr groups together). Each particle is 2 tris = 6
     // verts. One draw call per bucket keeps this cheap even with the hard cap.
-    std::unordered_map<const sf::Texture*, sf::VertexArray> buckets;
+    std::unordered_map<const bb::Texture*, bb::VertexArray> buckets;
 
     for (const Particle& p : particles)
     {
-        auto [it, inserted] = buckets.try_emplace(p.texture, sf::PrimitiveType::Triangles);
-        sf::VertexArray& verts = it->second;
+        auto [it, inserted] = buckets.try_emplace(p.texture, bb::PrimitiveType::Triangles);
+        bb::VertexArray& verts = it->second;
 
         float fade = 1.0f;
         if (p.flags & Particle::Fades) fade = std::clamp(p.lifetime / std::max(p.max_lifetime, 0.0001f), 0.0f, 1.0f);
 
-        sf::Color color = p.color;
+        bb::Color color = p.color;
         color.a = static_cast<uint8_t>(std::round(color.a * fade));
 
         if (lighting_on && (p.flags & Particle::Lit))
@@ -262,7 +262,7 @@ void ParticleManager::render(sf::RenderWindow& window, sf::Vector2<double> camer
             color.b = static_cast<uint8_t>(std::round(color.b * final_lit));
         }
 
-        sf::Vector2f screen = {
+        bb::Vector2f screen = {
             static_cast<float>(p.position.x - static_cast<float>(camera.x)),
             static_cast<float>(p.position.y - static_cast<float>(camera.y))
         };
@@ -281,18 +281,18 @@ void ParticleManager::render(sf::RenderWindow& window, sf::Vector2<double> camer
             v1 = static_cast<float>(p.texture_rect.position.y + p.texture_rect.size.y);
         }
 
-        verts.append(sf::Vertex{{x0, y0}, color, {u0, v0}});
-        verts.append(sf::Vertex{{x1, y0}, color, {u1, v0}});
-        verts.append(sf::Vertex{{x1, y1}, color, {u1, v1}});
+        verts.append(bb::Vertex{{x0, y0}, color, {u0, v0}});
+        verts.append(bb::Vertex{{x1, y0}, color, {u1, v0}});
+        verts.append(bb::Vertex{{x1, y1}, color, {u1, v1}});
 
-        verts.append(sf::Vertex{{x0, y0}, color, {u0, v0}});
-        verts.append(sf::Vertex{{x1, y1}, color, {u1, v1}});
-        verts.append(sf::Vertex{{x0, y1}, color, {u0, v1}});
+        verts.append(bb::Vertex{{x0, y0}, color, {u0, v0}});
+        verts.append(bb::Vertex{{x1, y1}, color, {u1, v1}});
+        verts.append(bb::Vertex{{x0, y1}, color, {u0, v1}});
     }
 
     for (auto& [tex, verts] : buckets)
     {
-        sf::RenderStates states;
+        bb::RenderStates states;
         if (tex) states.texture = tex;
         window.draw(verts, states);
     }

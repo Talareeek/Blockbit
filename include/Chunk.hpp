@@ -8,7 +8,7 @@
 #include "Prefab.hpp"
 #include "UUID.hpp"
 
-#include <SFML/System/Vector2.hpp>
+#include "Platform.hpp"
 #include <cstdint>
 #include <cstring>
 #include <memory>
@@ -26,7 +26,7 @@ constexpr int CHUNK_HEIGHT = 256;
 struct PendingSpawn
 {
     std::string           prefab;
-    sf::Vector2<double>   position;
+    bb::Vector2<double>   position;
 };
 
 struct Chunk

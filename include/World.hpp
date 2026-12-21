@@ -16,7 +16,7 @@
 #include <optional>
 #include <vector>
 
-#include <SFML/System/Vector2.hpp>
+#include "Platform.hpp"
 
 enum class ChunkState : uint8_t
 {
@@ -78,7 +78,7 @@ public:
     Climate climateAt(int wx);
     Biome biomeAt(int wx);
     virtual void setBlock(int wx, int wy, Block block);
-    void setBlock(sf::Vector2i position, Block block);
+    void setBlock(bb::Vector2i position, Block block);
 
     // Lightmap queries. Return 0 for cells outside loaded chunks or where
     // lighting has not been initialized yet.

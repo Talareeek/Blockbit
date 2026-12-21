@@ -42,7 +42,7 @@ namespace
         return stackToBytes(stack);
     }
 
-    ChestBlockEntity* getChest(World& world, sf::Vector2i position)
+    ChestBlockEntity* getChest(World& world, bb::Vector2i position)
     {
         return dynamic_cast<ChestBlockEntity*>(world.getBlockEntity(position.x, position.y));
     }
@@ -61,7 +61,7 @@ namespace
 
 // ---------- ServerChestView ----------
 
-ServerChestView::ServerChestView(sf::Vector2i chest_position, UUID inventory_owner) : chest_position{chest_position}, inventory_owner{inventory_owner}
+ServerChestView::ServerChestView(bb::Vector2i chest_position, UUID inventory_owner) : chest_position{chest_position}, inventory_owner{inventory_owner}
 {
 }
 
@@ -320,7 +320,7 @@ void ServerChestView::onClose(World& world)
 
     const auto& transform = player.getComponent<TransformComponent>();
 
-    spawnDroppedItem(world, transform.position + sf::Vector2<double>(0.0, 1.5), leftover, randomDropSpread(45.0f));
+    spawnDroppedItem(world, transform.position + bb::Vector2<double>(0.0, 1.5), leftover, randomDropSpread(45.0f));
 }
 
 bool ServerChestView::shouldClose(World& world) const
@@ -333,8 +333,8 @@ bool ServerChestView::shouldClose(World& world) const
     if (!player.hasComponent<TransformComponent>()) return false;
 
     const auto player_center = player.getComponent<TransformComponent>().center();
-    const sf::Vector2<double> chest_center(chest_position.x + 0.5, chest_position.y + 0.5);
-    const sf::Vector2<double> delta = player_center - chest_center;
+    const bb::Vector2<double> chest_center(chest_position.x + 0.5, chest_position.y + 0.5);
+    const bb::Vector2<double> delta = player_center - chest_center;
 
     return (delta.x * delta.x + delta.y * delta.y) > (MAX_INTERACTION_DISTANCE * MAX_INTERACTION_DISTANCE);
 }
@@ -367,13 +367,13 @@ void ClientChestView::pushClick(uint16_t slot, ChestViewAction action, const Ite
     pending.push_back(ViewEventData{slot, static_cast<uint8_t>(action), stackToBytes(stack)});
 }
 
-void ClientChestView::handleEvent(const sf::Event& event)
+void ClientChestView::handleEvent(const bb::Event& event)
 {
     const uint16_t total_slots = CHEST_VIEW_PLAYER_OFFSET + 36;
 
     for (uint16_t i = 0; i < total_slots; ++i) slots[i].handleEvent(event);
 
-    if (auto button = event.getIf<sf::Event::MouseButtonPressed>())
+    if (auto button = event.getIf<bb::Event::MouseButtonPressed>())
     {
         for (uint16_t i = 0; i < total_slots; ++i)
         {
@@ -383,11 +383,11 @@ void ClientChestView::handleEvent(const sf::Event& event)
                 ? chest_stacks[i]
                 : inventory_stacks[i - CHEST_VIEW_PLAYER_OFFSET];
 
-            if (button->button == sf::Mouse::Button::Left)
+            if (button->button == bb::Mouse::Button::Left)
             {
                 pushClick(i, ChestViewAction::LeftClick, stack);
             }
-            else if (button->button == sf::Mouse::Button::Right)
+            else if (button->button == bb::Mouse::Button::Right)
             {
                 pushClick(i, ChestViewAction::RightClick, stack);
             }
@@ -404,9 +404,9 @@ void ClientChestView::update(float dt)
     for (uint16_t i = 0; i < 36; ++i)                      slots[CHEST_VIEW_PLAYER_OFFSET + i].setItemStack(inventory_stacks[i]);
 }
 
-void ClientChestView::render(sf::RenderWindow& window)
+void ClientChestView::render(bb::RenderWindow& window)
 {
-    sf::Vector2u window_size = window.getSize();
+    bb::Vector2u window_size = window.getSize();
 
     const float scale = std::min(
         (window_size.x * 0.75f) / static_cast<float>(TEXTURE_RECT_WIDTH),
@@ -416,7 +416,7 @@ void ClientChestView::render(sf::RenderWindow& window)
     size = {static_cast<float>(TEXTURE_RECT_WIDTH) * scale, static_cast<float>(TEXTURE_RECT_HEIGHT) * scale};
     position = {(window_size.x - size.x) * 0.5f, (window_size.y - size.y) * 0.5f};
 
-    sf::RectangleShape background(size);
+    bb::RectangleShape background(size);
     background.setPosition(position);
     background.setTexture(&AssetManager::getUITexture(AssetManager::UITextureID::Chest));
     background.setTextureRect({{0, 0}, {static_cast<int>(TEXTURE_RECT_WIDTH), static_cast<int>(TEXTURE_RECT_HEIGHT)}});
@@ -432,7 +432,7 @@ void ClientChestView::render(sf::RenderWindow& window)
             int col = i % cols;
             int row = i / cols;
 
-            sf::Vector2f slot_position = position + sf::Vector2f(
+            bb::Vector2f slot_position = position + bb::Vector2f(
                 px_x * scale + col * (slot_size + gap),
                 px_y * scale + row * (slot_size + gap)
             );
@@ -457,13 +457,13 @@ void ClientChestView::render(sf::RenderWindow& window)
     {
         if (slots[i].show_item_info && slots[i].getHovered() && !slots[i].item_stack.empty())
         {
-            renderItemInfo(window.mapPixelToCoords(sf::Mouse::getPosition(window)), slots[i].item_stack, window);
+            renderItemInfo(window.mapPixelToCoords(bb::Mouse::getPosition(window)), slots[i].item_stack, window);
             break;
         }
     }
 }
 
-void ClientChestView::renderCursor(sf::RenderWindow& window)
+void ClientChestView::renderCursor(bb::RenderWindow& window)
 {
     if (cursor_stack.empty()) return;
 
@@ -473,15 +473,15 @@ void ClientChestView::renderCursor(sf::RenderWindow& window)
     );
     const float slot_size = SLOT_PX_SIZE * scale;
 
-    sf::Vector2f live_mouse = static_cast<sf::Vector2f>(sf::Mouse::getPosition(window));
+    bb::Vector2f live_mouse = static_cast<bb::Vector2f>(bb::Mouse::getPosition(window));
 
     Slot cursor;
     cursor.size = {slot_size, slot_size};
     cursor.position = live_mouse - cursor.size * 0.5f;
     cursor.setItemStack(cursor_stack);
     cursor.show_item_info = false;
-    cursor.background_color = sf::Color(0, 0, 0, 0);
-    cursor.outline_color    = sf::Color(0, 0, 0, 0);
+    cursor.background_color = bb::Color(0, 0, 0, 0);
+    cursor.outline_color    = bb::Color(0, 0, 0, 0);
     cursor.render(window);
 }
 

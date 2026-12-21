@@ -22,7 +22,7 @@ namespace
     }
 }
 
-FurnaceBlockEntity::FurnaceBlockEntity(sf::Vector2i position) : BlockEntity(position)
+FurnaceBlockEntity::FurnaceBlockEntity(bb::Vector2i position) : BlockEntity(position)
 {
 }
 

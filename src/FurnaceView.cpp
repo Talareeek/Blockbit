@@ -62,7 +62,7 @@ namespace
         return buffer;
     }
 
-    FurnaceBlockEntity* getFurnace(World& world, sf::Vector2i position)
+    FurnaceBlockEntity* getFurnace(World& world, bb::Vector2i position)
     {
         return dynamic_cast<FurnaceBlockEntity*>(world.getBlockEntity(position.x, position.y));
     }
@@ -80,7 +80,7 @@ namespace
 
 // ---------- ServerFurnaceView ----------
 
-ServerFurnaceView::ServerFurnaceView(sf::Vector2i furnace_position, UUID inventory_owner) : furnace_position{furnace_position}, inventory_owner{inventory_owner}
+ServerFurnaceView::ServerFurnaceView(bb::Vector2i furnace_position, UUID inventory_owner) : furnace_position{furnace_position}, inventory_owner{inventory_owner}
 {
 }
 
@@ -338,7 +338,7 @@ void ServerFurnaceView::onClose(World& world)
 
     const auto& transform = player.getComponent<TransformComponent>();
 
-    spawnDroppedItem(world, transform.position + sf::Vector2<double>(0.0, 1.5), leftover, randomDropSpread(45.0f));
+    spawnDroppedItem(world, transform.position + bb::Vector2<double>(0.0, 1.5), leftover, randomDropSpread(45.0f));
 }
 
 bool ServerFurnaceView::shouldClose(World& world) const
@@ -351,8 +351,8 @@ bool ServerFurnaceView::shouldClose(World& world) const
     if (!player.hasComponent<TransformComponent>()) return false;
 
     const auto player_center = player.getComponent<TransformComponent>().center();
-    const sf::Vector2<double> furnace_center(furnace_position.x + 0.5, furnace_position.y + 0.5);
-    const sf::Vector2<double> delta = player_center - furnace_center;
+    const bb::Vector2<double> furnace_center(furnace_position.x + 0.5, furnace_position.y + 0.5);
+    const bb::Vector2<double> delta = player_center - furnace_center;
 
     return (delta.x * delta.x + delta.y * delta.y) > (MAX_INTERACTION_DISTANCE * MAX_INTERACTION_DISTANCE);
 }
@@ -385,13 +385,13 @@ void ClientFurnaceView::pushClick(uint16_t slot, FurnaceViewAction action, const
     pending.push_back(ViewEventData{slot, static_cast<uint8_t>(action), stackToBytes(stack)});
 }
 
-void ClientFurnaceView::handleEvent(const sf::Event& event)
+void ClientFurnaceView::handleEvent(const bb::Event& event)
 {
     const uint16_t total_slots = FURNACE_VIEW_PLAYER_OFFSET + 36;
 
     for (uint16_t i = 0; i < total_slots; ++i) slots[i].handleEvent(event);
 
-    if (auto button = event.getIf<sf::Event::MouseButtonPressed>())
+    if (auto button = event.getIf<bb::Event::MouseButtonPressed>())
     {
         for (uint16_t i = 0; i < total_slots; ++i)
         {
@@ -407,11 +407,11 @@ void ClientFurnaceView::handleEvent(const sf::Event& event)
                 stack = inventory_stacks[i - FURNACE_VIEW_PLAYER_OFFSET];
             }
 
-            if (button->button == sf::Mouse::Button::Left)
+            if (button->button == bb::Mouse::Button::Left)
             {
                 pushClick(i, FurnaceViewAction::LeftClick, stack);
             }
-            else if (button->button == sf::Mouse::Button::Right)
+            else if (button->button == bb::Mouse::Button::Right)
             {
                 pushClick(i, FurnaceViewAction::RightClick, stack);
             }
@@ -434,9 +434,9 @@ void ClientFurnaceView::update(float)
     }
 }
 
-void ClientFurnaceView::render(sf::RenderWindow& window)
+void ClientFurnaceView::render(bb::RenderWindow& window)
 {
-    sf::Vector2u window_size = window.getSize();
+    bb::Vector2u window_size = window.getSize();
 
     const float scale = std::min(
         (window_size.x * 0.75f) / static_cast<float>(TEXTURE_RECT_WIDTH),
@@ -446,7 +446,7 @@ void ClientFurnaceView::render(sf::RenderWindow& window)
     size = {static_cast<float>(TEXTURE_RECT_WIDTH) * scale, static_cast<float>(TEXTURE_RECT_HEIGHT) * scale};
     position = {(window_size.x - size.x) * 0.5f, (window_size.y - size.y) * 0.5f};
 
-    sf::RectangleShape background(size);
+    bb::RectangleShape background(size);
     background.setPosition(position);
     background.setTexture(&AssetManager::getUITexture(AssetManager::UITextureID::Furnace));
     background.setTextureRect({{0, 0}, {static_cast<int>(TEXTURE_RECT_WIDTH), static_cast<int>(TEXTURE_RECT_HEIGHT)}});
@@ -457,7 +457,7 @@ void ClientFurnaceView::render(sf::RenderWindow& window)
 
     auto placeTopSlot = [&](uint16_t slot_index, float px_x)
     {
-        sf::Vector2f slot_position = position + sf::Vector2f(px_x * scale, TOP_ROW_PX_Y * scale);
+        bb::Vector2f slot_position = position + bb::Vector2f(px_x * scale, TOP_ROW_PX_Y * scale);
         slots[slot_index].position = slot_position;
         slots[slot_index].size     = {slot_size, slot_size};
         const bool prev_show = slots[slot_index].show_item_info;
@@ -475,7 +475,7 @@ void ClientFurnaceView::render(sf::RenderWindow& window)
         int col = i % 9;
         int row = i / 9;
 
-        sf::Vector2f slot_position = position + sf::Vector2f(
+        bb::Vector2f slot_position = position + bb::Vector2f(
             PLAYER_GRID_PX_X * scale + col * (slot_size + gap),
             PLAYER_GRID_PX_Y * scale + row * (slot_size + gap)
         );
@@ -497,13 +497,13 @@ void ClientFurnaceView::render(sf::RenderWindow& window)
     {
         if (slots[i].show_item_info && slots[i].getHovered() && !slots[i].item_stack.empty())
         {
-            renderItemInfo(window.mapPixelToCoords(sf::Mouse::getPosition(window)), slots[i].item_stack, window);
+            renderItemInfo(window.mapPixelToCoords(bb::Mouse::getPosition(window)), slots[i].item_stack, window);
             break;
         }
     }
 }
 
-void ClientFurnaceView::renderProgress(sf::RenderWindow& window, float scale)
+void ClientFurnaceView::renderProgress(bb::RenderWindow& window, float scale)
 {
     const float slot_size = SLOT_PX_SIZE * scale;
 
@@ -511,22 +511,22 @@ void ClientFurnaceView::renderProgress(sf::RenderWindow& window, float scale)
     {
         float fuel_fraction = (burn_total > 0.0f) ? std::clamp(burn_remaining / burn_total, 0.0f, 1.0f) : 0.0f;
 
-        sf::Vector2f bar_size  = {slot_size * 0.6f, slot_size * 0.25f};
-        sf::Vector2f bar_pos   = position + sf::Vector2f(
+        bb::Vector2f bar_size  = {slot_size * 0.6f, slot_size * 0.25f};
+        bb::Vector2f bar_pos   = position + bb::Vector2f(
             (FUEL_PX_X + (SLOT_PX_SIZE - 12.0f) * 0.5f) * scale,
             (TOP_ROW_PX_Y + SLOT_PX_SIZE + 2.0f) * scale
         );
 
-        sf::RectangleShape backdrop(bar_size);
+        bb::RectangleShape backdrop(bar_size);
         backdrop.setPosition(bar_pos);
-        backdrop.setFillColor(sf::Color(0, 0, 0, 160));
+        backdrop.setFillColor(bb::Color(0, 0, 0, 160));
         backdrop.setOutlineThickness(1.0f);
-        backdrop.setOutlineColor(sf::Color::Black);
+        backdrop.setOutlineColor(bb::Color::Black);
         window.draw(backdrop);
 
-        sf::RectangleShape fill({bar_size.x * fuel_fraction, bar_size.y});
+        bb::RectangleShape fill({bar_size.x * fuel_fraction, bar_size.y});
         fill.setPosition(bar_pos);
-        fill.setFillColor(sf::Color(255, 160, 32));
+        fill.setFillColor(bb::Color(255, 160, 32));
         window.draw(fill);
     }
 
@@ -539,24 +539,24 @@ void ClientFurnaceView::renderProgress(sf::RenderWindow& window, float scale)
         const float bar_px_h = 6.0f;
         const float bar_px_y = TOP_ROW_PX_Y + (SLOT_PX_SIZE - bar_px_h) * 0.5f;
 
-        sf::Vector2f bar_size = {bar_px_w * scale, bar_px_h * scale};
-        sf::Vector2f bar_pos  = position + sf::Vector2f(bar_px_x * scale, bar_px_y * scale);
+        bb::Vector2f bar_size = {bar_px_w * scale, bar_px_h * scale};
+        bb::Vector2f bar_pos  = position + bb::Vector2f(bar_px_x * scale, bar_px_y * scale);
 
-        sf::RectangleShape backdrop(bar_size);
+        bb::RectangleShape backdrop(bar_size);
         backdrop.setPosition(bar_pos);
-        backdrop.setFillColor(sf::Color(0, 0, 0, 160));
+        backdrop.setFillColor(bb::Color(0, 0, 0, 160));
         backdrop.setOutlineThickness(1.0f);
-        backdrop.setOutlineColor(sf::Color::Black);
+        backdrop.setOutlineColor(bb::Color::Black);
         window.draw(backdrop);
 
-        sf::RectangleShape fill({bar_size.x * cook_fraction, bar_size.y});
+        bb::RectangleShape fill({bar_size.x * cook_fraction, bar_size.y});
         fill.setPosition(bar_pos);
-        fill.setFillColor(sf::Color(220, 220, 220));
+        fill.setFillColor(bb::Color(220, 220, 220));
         window.draw(fill);
     }
 }
 
-void ClientFurnaceView::renderCursor(sf::RenderWindow& window)
+void ClientFurnaceView::renderCursor(bb::RenderWindow& window)
 {
     if (cursor_stack.empty()) return;
 
@@ -566,15 +566,15 @@ void ClientFurnaceView::renderCursor(sf::RenderWindow& window)
     );
     const float slot_size = SLOT_PX_SIZE * scale;
 
-    sf::Vector2f live_mouse = static_cast<sf::Vector2f>(sf::Mouse::getPosition(window));
+    bb::Vector2f live_mouse = static_cast<bb::Vector2f>(bb::Mouse::getPosition(window));
 
     Slot cursor;
     cursor.size = {slot_size, slot_size};
     cursor.position = live_mouse - cursor.size * 0.5f;
     cursor.setItemStack(cursor_stack);
     cursor.show_item_info = false;
-    cursor.background_color = sf::Color(0, 0, 0, 0);
-    cursor.outline_color    = sf::Color(0, 0, 0, 0);
+    cursor.background_color = bb::Color(0, 0, 0, 0);
+    cursor.outline_color    = bb::Color(0, 0, 0, 0);
     cursor.render(window);
 }
 

@@ -1,7 +1,7 @@
 #ifndef BLOCK_UPDATE_HPP
 #define BLOCK_UPDATE_HPP
 
-#include <SFML/System/Vector2.hpp>
+#include "Platform.hpp"
 
 #include <array>
 #include <cstdint>
@@ -26,7 +26,7 @@ enum class Direction : uint8_t
 
 inline constexpr int DIRECTION_COUNT = 4;
 
-inline constexpr std::array<sf::Vector2i, DIRECTION_COUNT> direction_offsets = {{
+inline constexpr std::array<bb::Vector2i, DIRECTION_COUNT> direction_offsets = {{
     {-1,  0},  // Left
     { 1,  0},  // Right
     { 0, -1},  // Down  (y decreases downwards in world coords)
@@ -91,7 +91,7 @@ inline constexpr bool hasFlag(BlockUpdateFlags value, BlockUpdateFlags bit)
 // POD-ish so vector push is cheap and we can store a lot per tick.
 struct PendingPropagation
 {
-    sf::Vector2i position;
+    bb::Vector2i position;
     Block        previous;
     Block        current;
     BlockUpdateFlags flags;
@@ -100,7 +100,7 @@ struct PendingPropagation
 
 struct ScheduledTick
 {
-    sf::Vector2i position;
+    bb::Vector2i position;
     uint64_t     fire_tick;  // absolute tick number
     uint32_t     priority;   // tie-breaker; lower fires first
 

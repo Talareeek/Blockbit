@@ -51,9 +51,9 @@ public:
     void open();
     void close();
 
-    void handleEvent(const sf::Event& event) override;
+    void handleEvent(const bb::Event& event) override;
     void update(float dt) override;
-    void render(sf::RenderWindow& window) override;
+    void render(bb::RenderWindow& window) override;
 
     static constexpr float FADE_DURATION = 10.0f;
     static constexpr std::size_t VISIBLE_MESSAGES = 10;

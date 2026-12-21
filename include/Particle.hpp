@@ -1,30 +1,30 @@
 #ifndef PARTICLE_HPP
 #define PARTICLE_HPP
 
-#include <SFML/System/Vector2.hpp>
-#include <SFML/Graphics/Color.hpp>
-#include <SFML/Graphics/Rect.hpp>
-#include <SFML/Graphics/Texture.hpp>
+#include "Platform.hpp"
+#include "Platform.hpp"
+#include "Platform.hpp"
+#include "Platform.hpp"
 #include <cstdint>
 
 struct Particle
 {
-    sf::Vector2<double> position;  // world coords (block units) — must be
+    bb::Vector2<double> position;  // world coords (block units) — must be
                                    // double so particles far from origin
                                    // (close to BORDER_X) still animate at
                                    // sub-block precision
-    sf::Vector2<double> velocity;  // blocks / second
+    bb::Vector2<double> velocity;  // blocks / second
     float        lifetime;         // seconds remaining
     float        max_lifetime;     // original lifetime, for fade ratio
     float        scale;            // sprite size in blocks
 
-    sf::Color    color;
+    bb::Color    color;
 
     // Textured particles sample from this rect. nullptr → solid-color quad.
     // Block-dust particles plug the real block texture here so they look
     // like fragments of what was broken.
-    const sf::Texture* texture = nullptr;
-    sf::IntRect        texture_rect{};
+    const bb::Texture* texture = nullptr;
+    bb::IntRect        texture_rect{};
 
     uint8_t flags = 0;
 

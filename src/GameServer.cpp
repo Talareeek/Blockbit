@@ -98,7 +98,7 @@ namespace
             server_ref.sendSystemMessageTo(clientId, line);
         }
 
-        void reply(const std::wstring& line, sf::Color /*color*/) override
+        void reply(const std::wstring& line, bb::Color /*color*/) override
         {
             server_ref.sendSystemMessageTo(clientId, line);
         }
@@ -590,7 +590,7 @@ void GameServer::broadcastBlockUpdates()
 {
     if (world.pending_block_updates.empty()) return;
 
-    for (const sf::Vector2i& position : world.pending_block_updates)
+    for (const bb::Vector2i& position : world.pending_block_updates)
     {
         BlockUpdatePacket block_update{position, world.getBlock(position.x, position.y)};
         transport->broadcast(serializePacket(block_update), TransportLane::Bulk);

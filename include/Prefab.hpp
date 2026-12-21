@@ -5,7 +5,7 @@
 #include "Item.hpp"
 #include "Block.hpp"
 
-#include <SFML/System/Vector2.hpp>
+#include "Platform.hpp"
 
 class World;
 
@@ -15,10 +15,10 @@ namespace PrefabRegistry
     const Entity& get(const std::string& prefab_key);
 }
 
-sf::Vector2f randomDropSpread(float spread_factor);
+bb::Vector2f randomDropSpread(float spread_factor);
 
-UUID spawnDroppedItem(World& world, sf::Vector2<double> position, const ItemStack& stack, sf::Vector2f force = {0.0f, 0.0f});
+UUID spawnDroppedItem(World& world, bb::Vector2<double> position, const ItemStack& stack, bb::Vector2f force = {0.0f, 0.0f});
 
-UUID spawnFallingBlock(World& world, sf::Vector2<double> position, BlockKey block_id, uint16_t metadata = 0);
+UUID spawnFallingBlock(World& world, bb::Vector2<double> position, BlockKey block_id, uint16_t metadata = 0);
 
 #endif // PREFAB_HPP

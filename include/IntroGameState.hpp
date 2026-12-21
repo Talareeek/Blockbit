@@ -14,9 +14,9 @@ public:
 
     using GameState::GameState;
 
-    void handleEvent(const sf::Event& event) override;
+    void handleEvent(const bb::Event& event) override;
     void update(float dt) override;
-    void render(sf::RenderWindow& window) override;
+    void render(bb::RenderWindow& window) override;
 
 };
 

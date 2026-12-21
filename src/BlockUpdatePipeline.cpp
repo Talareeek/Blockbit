@@ -11,12 +11,12 @@ BlockUpdatePipeline::BlockUpdatePipeline(ServerWorld& world)
 {
 }
 
-bool BlockUpdatePipeline::hasScheduledTick(sf::Vector2i position) const
+bool BlockUpdatePipeline::hasScheduledTick(bb::Vector2i position) const
 {
     return scheduled_set.contains(packPos(position));
 }
 
-bool BlockUpdatePipeline::scheduleTick(sf::Vector2i position, int delay_ticks, uint32_t priority)
+bool BlockUpdatePipeline::scheduleTick(bb::Vector2i position, int delay_ticks, uint32_t priority)
 {
     if (delay_ticks < 1) delay_ticks = 1;
 
@@ -33,7 +33,7 @@ bool BlockUpdatePipeline::scheduleTick(sf::Vector2i position, int delay_ticks, u
     return true;
 }
 
-void BlockUpdatePipeline::setBlockSuppressNC(sf::Vector2i position, Block block)
+void BlockUpdatePipeline::setBlockSuppressNC(bb::Vector2i position, Block block)
 {
     world.setBlock(position.x, position.y, block, BlockUpdateFlags::SuppressNC);
 }
@@ -127,7 +127,7 @@ void BlockUpdatePipeline::processOneEvent(
     // view — i.e. the direction FROM the receiver TO us.
     for (Direction d : PP_PROPAGATION_ORDER)
     {
-        sf::Vector2i neighbor_pos = ev.position + direction_offsets[static_cast<int>(d)];
+        bb::Vector2i neighbor_pos = ev.position + direction_offsets[static_cast<int>(d)];
         Direction    from_dir     = opposite_direction[static_cast<int>(d)];
 
         Block neighbor = world.getBlock(neighbor_pos.x, neighbor_pos.y);
@@ -182,7 +182,7 @@ void BlockUpdatePipeline::processOneEvent(
 
     // NC fan-out: logical neighbor notification. Standard 4 directions first,
     // then any extra_nc_offsets configured on the current block (wire-like).
-    auto fire_nc = [&](sf::Vector2i target_pos)
+    auto fire_nc = [&](bb::Vector2i target_pos)
     {
         Block target = world.getBlock(target_pos.x, target_pos.y);
         auto target_data_it = blockDatabase.find(target.id);
@@ -206,7 +206,7 @@ void BlockUpdatePipeline::processOneEvent(
 
     if (cur_data_it != blockDatabase.end())
     {
-        for (const sf::Vector2i& offset : cur_data_it->second.extra_nc_offsets)
+        for (const bb::Vector2i& offset : cur_data_it->second.extra_nc_offsets)
         {
             fire_nc(ev.position + offset);
         }
@@ -263,7 +263,7 @@ void BlockUpdatePipeline::runRandomTicks()
             if (!it->second.random_tickable) continue;
             if (it->second.callbacks.onRandomTick == nullptr) continue;
 
-            sf::Vector2i wpos{chunk_position * 16 + lx, ly};
+            bb::Vector2i wpos{chunk_position * 16 + lx, ly};
             it->second.callbacks.onRandomTick(ctx, wpos);
         }
     }
@@ -311,7 +311,7 @@ void BlockUpdatePipeline::deserializeChunk(int chunk_position, const Tag& tag)
         auto priority_it = entry.find("priority");
         if (pos_it == entry.end() || delay_it == entry.end()) continue;
 
-        sf::Vector2i pos = pos_it->second.get<sf::Vector2i>();
+        bb::Vector2i pos = pos_it->second.get<bb::Vector2i>();
         if (chunkOf(pos.x) != chunk_position) continue;  // belongs to another chunk
 
         uint64_t delay = delay_it->second.get<uint64_t>();

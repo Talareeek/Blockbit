@@ -18,7 +18,7 @@ endif()
 
 # Warning flags applied only to project-owned targets (bb_core_client,
 # bb_core_server, Blockbit, BlockbitServer) — never to fetched dependencies
-# such as imgui, imgui-sfml, or nlohmann_json.
+# such as imgui, SDL2, or nlohmann_json.
 set(BLOCKBIT_WARNING_FLAGS "")
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
     set(BLOCKBIT_WARNING_FLAGS -Wall)
@@ -34,15 +34,6 @@ option(BLOCKBIT_HEADLESS_STRIP "Build BlockbitServer with release flags stripped
 # Threads is provided by CMake; OpenSSL and Protobuf are system dependencies
 # required by GameNetworkingSockets.
 include(FetchContent)
-
-# SFML — windowing/graphics/audio. Same source on desktop and Android.
-FetchContent_Declare(SFML
-    GIT_REPOSITORY https://github.com/SFML/SFML.git
-    GIT_TAG 3.1.0
-    GIT_SHALLOW ON
-    EXCLUDE_FROM_ALL
-    SYSTEM
-)
 
 # zstd — static lib only. Its CMakeLists lives under build/cmake.
 set(ZSTD_BUILD_STATIC   ON  CACHE BOOL "" FORCE)
@@ -83,126 +74,62 @@ FetchContent_Declare(nlohmann_json
 )
 
 # -----------------------------------------------------------------------------
-# Android: minimal scaffold. Phase 3 ships a green-window stub (src/android_main.cpp)
-# packaged as libBlockbit.so for a NativeActivity. Later phases will progressively
-# enable real Blockbit sources behind __ANDROID__ guards and swap system deps
-# (zstd/tinyxml2) for FetchContent variants.
+# Android is not part of this desktop SDL2/OpenGL migration yet.
 # -----------------------------------------------------------------------------
 if(ANDROID)
-    message(FATAL_ERROR
-        "Blockbit requires Valve GameNetworkingSockets for network transport. "
-        "The Android scaffold does not currently configure GNS.")
-    # Note: when the Android gradle wrapper does `add_subdirectory(<repo root>)`,
-    # CMAKE_SOURCE_DIR points at the wrapper's dir (android/app/src/main/cpp),
-    # not here. CMAKE_CURRENT_SOURCE_DIR is the repo root while this file runs.
-
-    FetchContent_MakeAvailable(SFML)
-    FetchContent_MakeAvailable(zstd)
-    FetchContent_MakeAvailable(tinyxml2)
-
-    # imgui / imgui-sfml / nlohmann_json match the desktop configuration below.
-    FetchContent_MakeAvailable(imgui)
-
-    # imgui-sfml's internal FindImGui.cmake reads IMGUI_DIR from the cache; a
-    # plain set() wouldn't survive the FetchContent subdirectory scope.
-    set(IMGUI_DIR ${imgui_SOURCE_DIR} CACHE PATH "" FORCE)
-    # The Android NDK toolchain sets CMAKE_FIND_ROOT_PATH_MODE_INCLUDE=ONLY,
-    # which restricts find_path to the sysroot. The imgui_SOURCE_DIR lives
-    # outside of it, so FindImGui's find_path(IMGUI_INCLUDE_DIR …) would
-    # cache a NOTFOUND. Pre-seed the cache entry so find_path short-circuits.
-    set(IMGUI_INCLUDE_DIR ${imgui_SOURCE_DIR} CACHE PATH "" FORCE)
-
-    # imgui-sfml does find_package(OpenGL REQUIRED) and links OpenGL::GL.
-    # Android ships GLESv2/EGL, not desktop GL. Drop a shim FindOpenGL.cmake
-    # into a dir we prepend to CMAKE_MODULE_PATH so imgui-sfml finds our
-    # replacement before CMake's bundled one.
-    set(_bb_opengl_shim ${CMAKE_BINARY_DIR}/android-opengl-shim)
-    file(MAKE_DIRECTORY ${_bb_opengl_shim})
-    file(WRITE ${_bb_opengl_shim}/FindOpenGL.cmake
-"if(NOT TARGET OpenGL::GL)
-    add_library(OpenGL::GL INTERFACE IMPORTED)
-    set_target_properties(OpenGL::GL PROPERTIES
-        INTERFACE_LINK_LIBRARIES \"GLESv2;EGL\"
-    )
-endif()
-set(OpenGL_FOUND TRUE)
-set(OPENGL_FOUND TRUE)
-")
-    list(PREPEND CMAKE_MODULE_PATH ${_bb_opengl_shim})
-
-    set(IMGUI_SFML_FIND_SFML OFF)
-    set(IMGUI_SFML_IMGUI_DEMO OFF)
-    # imgui-sfml 3.0's render path uses desktop-GL fixed-function calls
-    # (glPolygonMode, glPopAttrib, GL_POLYGON_MODE) that don't exist in
-    # GLES. Strip them on Android — they're not needed to render ImGui
-    # correctly on GLES, just lose a tiny bit of state-restore fidelity.
-    FetchContent_Declare(imgui-sfml
-        GIT_REPOSITORY https://github.com/SFML/imgui-sfml
-        GIT_TAG v3.0
-        GIT_SHALLOW ON
-        # CMake treats ';' as a list separator in PATCH_COMMAND args, so drop
-        # the trailing semicolon from the sed patterns. The leftover ';' after
-        # each replacement forms a valid empty C++ statement.
-        PATCH_COMMAND sed -i
-            -e "s|glPolygonMode(GL_FRONT_AND_BACK, GL_FILL)|/* GLES skip */|"
-            -e "s|glGetIntegerv(GL_POLYGON_MODE, last_polygon_mode)|/* GLES skip */|"
-            -e "s|glPopAttrib()|/* GLES skip */|"
-            # `[[]0[]]` matches a literal `[0]` without needing backslashes
-            # (which CMake's PATCH_COMMAND arg processing strips).
-            -e "s|glPolygonMode(GL_FRONT, (GLenum)last_polygon_mode[[]0[]])|/* GLES skip */|"
-            -e "s|glPolygonMode(GL_BACK, (GLenum)last_polygon_mode[[]1[]])|/* GLES skip */|"
-            imgui-SFML.cpp
-    )
-    FetchContent_MakeAvailable(imgui-sfml)
-
-    FetchContent_MakeAvailable(nlohmann_json)
-
-    # Pull every src/*.cpp except desktop/headless entry points. android_main.cpp
-    # provides the Android entry; its contents are guarded by #ifdef __ANDROID__
-    # so it compiles to nothing on desktop.
-    file(GLOB_RECURSE _ANDROID_SOURCES CONFIGURE_DEPENDS
-        "${CMAKE_CURRENT_SOURCE_DIR}/src/*.cpp")
-    list(FILTER _ANDROID_SOURCES EXCLUDE REGEX ".*/main\\.cpp$")
-    list(FILTER _ANDROID_SOURCES EXCLUDE REGEX ".*/HeadlessMain\\.cpp$")
-
-    add_library(Blockbit SHARED ${_ANDROID_SOURCES})
-    target_compile_features(Blockbit PRIVATE cxx_std_20)
-    target_include_directories(Blockbit PRIVATE
-        ${CMAKE_CURRENT_SOURCE_DIR}/include
-        ${imgui_SOURCE_DIR}
-    )
-    target_link_libraries(Blockbit PRIVATE
-        SFML::Graphics
-        SFML::Audio
-        ImGui-SFML::ImGui-SFML
-        libzstd_static
-        tinyxml2::tinyxml2
-        nlohmann_json::nlohmann_json
-        android
-        log
-    )
-    # ANativeActivity_onCreate lives in SFML::Main; whole-archive keeps it from
-    # being stripped out of libBlockbit.so so the NativeActivity loader finds it.
-    target_link_libraries(Blockbit PUBLIC
-        -Wl,--whole-archive
-        SFML::Main
-        -Wl,--no-whole-archive
-    )
-    # Google Play requires all new apps to support 16 KB page sizes.
-    target_link_options(Blockbit PRIVATE "-Wl,-z,max-page-size=16384")
-    return()
+    message(FATAL_ERROR "Android is not configured in this migration step.")
 endif()
 
 # -----------------------------------------------------------------------------
 # Desktop
 # -----------------------------------------------------------------------------
-# Avoid Freetype's optional HarfBuzz bridge in cross builds. Its static
-# archive otherwise has unresolved HarfBuzz references with SFML's MinGW link
-# order; the game does not use text shaping features from this bridge.
-if(WIN32)
-    set(FT_DISABLE_HARFBUZZ ON CACHE BOOL "" FORCE)
+find_package(SDL2 CONFIG QUIET)
+if(NOT TARGET SDL2::SDL2)
+    FetchContent_Declare(SDL2
+        GIT_REPOSITORY https://github.com/libsdl-org/SDL.git
+        GIT_TAG release-2.32.8
+        GIT_SHALLOW ON
+        EXCLUDE_FROM_ALL
+    )
+    set(SDL_SHARED OFF CACHE BOOL "" FORCE)
+    set(SDL_STATIC ON CACHE BOOL "" FORCE)
+    set(SDL_TEST OFF CACHE BOOL "" FORCE)
+    FetchContent_MakeAvailable(SDL2)
 endif()
-FetchContent_MakeAvailable(SFML)
+find_package(glm CONFIG QUIET)
+if(NOT TARGET glm::glm)
+    FetchContent_Declare(glm
+        GIT_REPOSITORY https://github.com/g-truc/glm.git
+        GIT_TAG 1.0.1
+        GIT_SHALLOW ON
+        EXCLUDE_FROM_ALL
+    )
+    FetchContent_MakeAvailable(glm)
+endif()
+FetchContent_Declare(glad
+    GIT_REPOSITORY https://github.com/Dav1dde/glad.git
+    GIT_TAG v2.0.8
+    GIT_SHALLOW ON
+    EXCLUDE_FROM_ALL
+)
+FetchContent_MakeAvailable(glad)
+add_subdirectory(${glad_SOURCE_DIR}/cmake glad_cmake)
+glad_add_library(glad_gl_core_33 STATIC API gl:core=3.3)
+FetchContent_Declare(stb
+    GIT_REPOSITORY https://github.com/nothings/stb.git
+    GIT_TAG master
+    GIT_SHALLOW ON
+    EXCLUDE_FROM_ALL
+)
+FetchContent_MakeAvailable(stb)
+FetchContent_Declare(miniaudio
+    GIT_REPOSITORY https://github.com/mackron/miniaudio.git
+    GIT_TAG 0.11.22
+    GIT_SHALLOW ON
+    EXCLUDE_FROM_ALL
+)
+FetchContent_MakeAvailable(miniaudio)
+find_package(OpenGL REQUIRED)
 find_package(Threads REQUIRED)
 find_package(PNG REQUIRED)
 
@@ -315,15 +242,6 @@ FetchContent_MakeAvailable(imgui)
 
 set(IMGUI_DIR ${imgui_SOURCE_DIR} CACHE PATH "" FORCE)
 set(IMGUI_INCLUDE_DIR ${imgui_SOURCE_DIR} CACHE PATH "" FORCE)
-set(IMGUI_SFML_FIND_SFML OFF)
-set(IMGUI_SFML_IMGUI_DEMO ON)
-FetchContent_Declare(imgui-sfml
-    GIT_REPOSITORY https://github.com/SFML/imgui-sfml
-    GIT_TAG v3.0
-    GIT_SHALLOW ON
-)
-FetchContent_MakeAvailable(imgui-sfml)
-
 FetchContent_MakeAvailable(nlohmann_json)
 
 # FTXUI — terminal UI for the dedicated server. BUILD_SHARED_LIBS is OFF for
@@ -449,35 +367,32 @@ endforeach()
 # transitive link deps the two bb_core variants share. Avoids repeating the
 # find_package targets on both OBJECT libraries.
 add_library(bb_core_deps INTERFACE)
-# imgui_SOURCE_DIR is listed so GameCommon.hpp picks up the SAME imgui.h that
-# ImGui-SFML (and thus the Blockbit executable) links against. Without this,
+# imgui_SOURCE_DIR is listed so GameCommon.hpp picks up the same imgui.h that
+# the client backends link against. Without this,
 # a system-installed imgui.h with a different ImGuiStyle layout gets found
 # first, and ImGui::GetStyle().Colors[...] writes land at wrong offsets at
 # runtime — heap-corrupting the adjacent fields.
 target_include_directories(bb_core_deps INTERFACE
     ${CMAKE_SOURCE_DIR}/include
     ${imgui_SOURCE_DIR}
+    ${imgui_SOURCE_DIR}/backends
+    ${stb_SOURCE_DIR}
+    ${miniaudio_SOURCE_DIR}
 )
 target_compile_definitions(bb_core_deps INTERFACE
     BLOCKBIT_RESOURCE_DIR="${CMAKE_SOURCE_DIR}/resources"
 )
 target_link_libraries(bb_core_deps INTERFACE
     PNG::PNG
-    SFML::Graphics
-    SFML::Window
-    SFML::System
-    SFML::Audio
+    SDL2::SDL2
+    OpenGL::GL
+    glm::glm
+    glad_gl_core_33
     Threads::Threads
     tinyxml2::tinyxml2
     nlohmann_json::nlohmann_json
     ${ZSTD_TARGET}
 )
-
-if(WIN32)
-    target_link_libraries(bb_core_deps INTERFACE
-        "$<LINK_GROUP:RESCAN,freetype,harfbuzz>"
-    )
-endif()
 
 target_link_libraries(bb_core_deps INTERFACE ${GNS_TARGET})
 
@@ -502,12 +417,17 @@ target_compile_options(bb_core_server PRIVATE ${BLOCKBIT_WARNING_FLAGS})
 add_executable(Blockbit
     ${BLOCKBIT_ENTRY_CLIENT}
     ${BLOCKBIT_CLIENT_ONLY_SOURCES}
+    ${imgui_SOURCE_DIR}/imgui.cpp
+    ${imgui_SOURCE_DIR}/imgui_draw.cpp
+    ${imgui_SOURCE_DIR}/imgui_tables.cpp
+    ${imgui_SOURCE_DIR}/imgui_widgets.cpp
+    ${imgui_SOURCE_DIR}/backends/imgui_impl_sdl2.cpp
+    ${imgui_SOURCE_DIR}/backends/imgui_impl_opengl3.cpp
     $<TARGET_OBJECTS:bb_core_client>
 )
 
 target_link_libraries(Blockbit PRIVATE
     bb_core_deps
-    ImGui-SFML::ImGui-SFML
 )
 target_compile_options(Blockbit PRIVATE ${BLOCKBIT_WARNING_FLAGS})
 
@@ -547,7 +467,7 @@ endif()
 # default `all` target; invoke explicitly:
 #   ninja -C build structure_gen && build/bin/structure_gen
 # Reuses the headless core so it can read/write .bbt files without pulling
-# in SFML graphics.
+# in client rendering libraries.
 # -----------------------------------------------------------------------------
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tools/structure_gen/main.cpp")
     add_executable(structure_gen EXCLUDE_FROM_ALL

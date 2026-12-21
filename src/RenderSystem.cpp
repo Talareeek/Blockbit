@@ -22,7 +22,8 @@ float screenToWorldY(float screenY, float unit_size, float windowHeight)
     return (windowHeight - screenY) / unit_size;
 }
 
-void RenderEntities(World& world, const sf::Vector2<double> camera, sf::RenderWindow& window)
+void RenderEntities(World& world, const bb::Vector2<double> camera, bb::RenderWindow& window,
+                    bool render_player_names)
 {
     unsigned int unit_size = window.getSize().y / WORLD_UNIT_SIZE_FACTOR;
 
@@ -52,14 +53,14 @@ void RenderEntities(World& world, const sf::Vector2<double> camera, sf::RenderWi
 
         auto& transform = entity.getComponent<TransformComponent>();
 
-        sf::Vector2f screen_position = {static_cast<float>(transform.render_position.x - camera.x), static_cast<float>(transform.render_position.y - camera.y)};
+        bb::Vector2f screen_position = {static_cast<float>(transform.render_position.x - camera.x), static_cast<float>(transform.render_position.y - camera.y)};
 
         const float px = screen_position.x * unit_size;
         const float py = screen_position.y * unit_size;
         const float width  = component.size.x * unit_size;
         const float height = component.size.y * unit_size;
 
-        sf::Color color = sf::Color::White;
+        bb::Color color = bb::Color::White;
         if(entity.hasComponent<HealthComponent>())
         {
             auto& health = entity.getComponent<HealthComponent>();
@@ -69,7 +70,7 @@ void RenderEntities(World& world, const sf::Vector2<double> camera, sf::RenderWi
                 const float progress = health.death_timeout / HealthComponent::DEATH_TIMEOUT;
                 const uint8_t fade = static_cast<uint8_t>(std::round(255.0f * progress));
 
-                color = sf::Color(255, fade, fade, 255);
+                color = bb::Color(255, fade, fade, 255);
             }
             else if(health.since_last_damaged < HealthComponent::DAMAGE_FLASH_DURATION)
             {
@@ -78,7 +79,7 @@ void RenderEntities(World& world, const sf::Vector2<double> camera, sf::RenderWi
 
                 const uint8_t fade = static_cast<uint8_t>(std::round(255.0f * (1.0f - intensity)));
 
-                color = sf::Color(255, fade, fade, 255);
+                color = bb::Color(255, fade, fade, 255);
             }
         }
 
@@ -130,13 +131,13 @@ void RenderEntities(World& world, const sf::Vector2<double> camera, sf::RenderWi
 
         if(flipX) std::swap(u0, u1);
 
-        sf::VertexArray quad(sf::PrimitiveType::Triangles, 6);
+        bb::VertexArray quad(bb::PrimitiveType::Triangles, 6);
 
-        // Matches the old sf::Sprite with origin=(0,h) and scaleY=-|sy|:
+        // Matches the old bb::Sprite with origin=(0,h) and scaleY=-|sy|:
         // the texture's bottom row maps to view-y = py (sprite base), the
         // top row to py + height. The view is Y-flipped so this reads
         // right-side-up on screen.
-        sf::Vertex bl, br, tr, tl;
+        bb::Vertex bl, br, tr, tl;
         bl.position = {px,         py};
         br.position = {px + width, py};
         tr.position = {px + width, py + height};
@@ -155,11 +156,12 @@ void RenderEntities(World& world, const sf::Vector2<double> camera, sf::RenderWi
         quad[0] = bl; quad[1] = br; quad[2] = tr;
         quad[3] = bl; quad[4] = tr; quad[5] = tl;
 
-        sf::RenderStates states;
+        bb::RenderStates states;
         states.texture = &AssetManager::getGameTexture(component.runtime_texture_id);
         window.draw(quad, states);
 
-        if(Settings::render.show_player_names && entity.hasComponent<PlayerControlledComponent>())
+        if(render_player_names && Settings::render.show_player_names &&
+           entity.hasComponent<PlayerControlledComponent>())
         {
             auto& player = entity.getComponent<PlayerControlledComponent>();
 
@@ -168,9 +170,9 @@ void RenderEntities(World& world, const sf::Vector2<double> camera, sf::RenderWi
                 unsigned int font_size = static_cast<unsigned int>(unit_size * 0.3f);
                 if(font_size < 1) font_size = 1;
 
-                sf::Text name_text(AssetManager::getFont(AssetManager::FontID::PressStart2P), player.identity.display_name, font_size);
+                bb::Text name_text(AssetManager::getFont(AssetManager::FontID::PressStart2P), player.identity.display_name, font_size);
 
-                sf::FloatRect bounds = name_text.getLocalBounds();
+                bb::FloatRect bounds = name_text.getLocalBounds();
                 name_text.setOrigin({bounds.position.x + bounds.size.x / 2.0f, bounds.position.y + bounds.size.y});
 
                 name_text.setScale({1.0f, -1.0f});
@@ -180,8 +182,8 @@ void RenderEntities(World& world, const sf::Vector2<double> camera, sf::RenderWi
 
                 name_text.setPosition({center_x, above_y});
 
-                name_text.setFillColor(sf::Color::White);
-                name_text.setOutlineColor(sf::Color::Black);
+                name_text.setFillColor(bb::Color::White);
+                name_text.setOutlineColor(bb::Color::Black);
                 name_text.setOutlineThickness(1.0f);
 
                 window.draw(name_text);

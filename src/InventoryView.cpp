@@ -312,7 +312,7 @@ void ServerInventoryView::onClose(World& world)
 
     const auto& transform = player.getComponent<TransformComponent>();
 
-    spawnDroppedItem(world, transform.position + sf::Vector2<double>(0.0, 1.5), leftover, randomDropSpread(45.0f));
+    spawnDroppedItem(world, transform.position + bb::Vector2<double>(0.0, 1.5), leftover, randomDropSpread(45.0f));
 }
 
 std::deque<SetContentData> ServerInventoryView::drainPendingContentUpdates()
@@ -385,23 +385,23 @@ void ClientInventoryView::pushClick(uint16_t slot, InventoryViewAction action, c
     pending.push_back(ViewEventData{slot, static_cast<uint8_t>(action), stackToBytes(stack)});
 }
 
-void ClientInventoryView::handleEvent(const sf::Event& event)
+void ClientInventoryView::handleEvent(const bb::Event& event)
 {
     if (page == 0)
     {
         for (uint16_t i = 0; i < INVENTORY_VIEW_SLOT_COUNT; ++i) slots[i].handleEvent(event);
 
-        if (auto button = event.getIf<sf::Event::MouseButtonPressed>())
+        if (auto button = event.getIf<bb::Event::MouseButtonPressed>())
         {
             for (uint16_t i = 0; i < INVENTORY_VIEW_SLOT_COUNT; ++i)
             {
                 if (!slots[i].getHovered()) continue;
 
-                if (button->button == sf::Mouse::Button::Left)
+                if (button->button == bb::Mouse::Button::Left)
                 {
                     pushClick(i, InventoryViewAction::LeftClick, slot_stacks[i]);
                 }
-                else if (button->button == sf::Mouse::Button::Right)
+                else if (button->button == bb::Mouse::Button::Right)
                 {
                     pushClick(i, InventoryViewAction::RightClick, slot_stacks[i]);
                 }
@@ -417,9 +417,9 @@ void ClientInventoryView::handleEvent(const sf::Event& event)
         const int first_visible = recipe_scroll_offset * RECIPE_GRID_COLS;
         const int last_visible  = std::min(static_cast<int>(crafting_slots.size()), first_visible + RECIPE_VISIBLE_ROWS * RECIPE_GRID_COLS);
 
-        if (auto wheel = event.getIf<sf::Event::MouseWheelScrolled>())
+        if (auto wheel = event.getIf<bb::Event::MouseWheelScrolled>())
         {
-            sf::Vector2f mouse_pos(static_cast<float>(wheel->position.x), static_cast<float>(wheel->position.y));
+            bb::Vector2f mouse_pos(static_cast<float>(wheel->position.x), static_cast<float>(wheel->position.y));
             if (recipe_area_bounds.contains(mouse_pos))
             {
                 if (wheel->delta > 0.0f) recipe_scroll_offset = std::max(0, recipe_scroll_offset - 1);
@@ -439,28 +439,28 @@ void ClientInventoryView::handleEvent(const sf::Event& event)
             }
         }
 
-        if (auto moved = event.getIf<sf::Event::MouseMoved>())
+        if (auto moved = event.getIf<bb::Event::MouseMoved>())
         {
-            sf::Vector2f mouse_pos(static_cast<float>(moved->position.x), static_cast<float>(moved->position.y));
+            bb::Vector2f mouse_pos(static_cast<float>(moved->position.x), static_cast<float>(moved->position.y));
             craft_hovered     = craft_button_bounds.contains(mouse_pos);
             craft_all_hovered = craft_all_button_bounds.contains(mouse_pos);
         }
 
-        if (auto pressed = event.getIf<sf::Event::MouseButtonPressed>())
+        if (auto pressed = event.getIf<bb::Event::MouseButtonPressed>())
         {
-            if (pressed->button == sf::Mouse::Button::Left)
+            if (pressed->button == bb::Mouse::Button::Left)
             {
-                sf::Vector2f mouse_pos(static_cast<float>(pressed->position.x), static_cast<float>(pressed->position.y));
+                bb::Vector2f mouse_pos(static_cast<float>(pressed->position.x), static_cast<float>(pressed->position.y));
                 if (craft_button_bounds.contains(mouse_pos))     craft_pressed = true;
                 if (craft_all_button_bounds.contains(mouse_pos)) craft_all_pressed = true;
             }
         }
 
-        if (auto released = event.getIf<sf::Event::MouseButtonReleased>())
+        if (auto released = event.getIf<bb::Event::MouseButtonReleased>())
         {
-            if (released->button == sf::Mouse::Button::Left)
+            if (released->button == bb::Mouse::Button::Left)
             {
-                sf::Vector2f mouse_pos(static_cast<float>(released->position.x), static_cast<float>(released->position.y));
+                bb::Vector2f mouse_pos(static_cast<float>(released->position.x), static_cast<float>(released->position.y));
                 if (craft_pressed && craft_button_bounds.contains(mouse_pos))
                 {
                     sendCraftRequest(InventoryViewAction::Craft);
@@ -478,8 +478,8 @@ void ClientInventoryView::handleEvent(const sf::Event& event)
 
 void ClientInventoryView::update(float dt)
 {
-    if (InputManager::isLazyKeyPressed(sf::Keyboard::Key::Left)  && page > 0) page--;
-    if (InputManager::isLazyKeyPressed(sf::Keyboard::Key::Right) && page < PAGES - 1) page++;
+    if (InputManager::isLazyKeyPressed(bb::Keyboard::Key::Left)  && page > 0) page--;
+    if (InputManager::isLazyKeyPressed(bb::Keyboard::Key::Right) && page < PAGES - 1) page++;
 
     for (uint16_t i = 0; i < INVENTORY_VIEW_SLOT_COUNT; ++i)
     {
@@ -491,14 +491,14 @@ void ClientInventoryView::update(float dt)
         bool craftable = recipes.contains(slot.item_stack) && hasIngredients(slot_stacks, INVENTORY_VIEW_SLOT_COUNT, recipes[slot.item_stack]);
         bool selected  = (slot.item_stack == selected_recipe);
 
-        sf::Color base = craftable ? sf::Color(40, 160, 40, 170) : sf::Color(160, 40, 40, 170);
-        slot.background_color = selected ? sf::Color(10, 10, 10, 220) : base;
+        bb::Color base = craftable ? bb::Color(40, 160, 40, 170) : bb::Color(160, 40, 40, 170);
+        slot.background_color = selected ? bb::Color(10, 10, 10, 220) : base;
     }
 }
 
-void ClientInventoryView::render(sf::RenderWindow& window)
+void ClientInventoryView::render(bb::RenderWindow& window)
 {
-    sf::Vector2u window_size = window.getSize();
+    bb::Vector2u window_size = window.getSize();
 
     size     = {window_size.x * 0.75f, window_size.y * 0.75f};
     position = {window_size.x * 0.125f, window_size.y * 0.125f};
@@ -520,7 +520,7 @@ void ClientInventoryView::render(sf::RenderWindow& window)
             int col = i % 9;
             int row = i / 9;
 
-            sf::Vector2f slot_position = position + sf::Vector2f(
+            bb::Vector2f slot_position = position + bb::Vector2f(
                 border + col * (slot_size + gap),
                 border + row * (slot_size + gap) + height_offset
             );
@@ -547,7 +547,7 @@ void ClientInventoryView::render(sf::RenderWindow& window)
         const int first_visible = recipe_scroll_offset * RECIPE_GRID_COLS;
         const int last_visible  = std::min(static_cast<int>(crafting_slots.size()), first_visible + RECIPE_VISIBLE_ROWS * RECIPE_GRID_COLS);
 
-        recipe_area_bounds = sf::FloatRect(
+        recipe_area_bounds = bb::FloatRect(
             {position.x + border, position.y + border + height_offset},
             {RECIPE_GRID_COLS * slot_size + (RECIPE_GRID_COLS - 1) * gap,
              RECIPE_VISIBLE_ROWS * slot_size + (RECIPE_VISIBLE_ROWS - 1) * gap}
@@ -559,7 +559,7 @@ void ClientInventoryView::render(sf::RenderWindow& window)
             int col         = i % RECIPE_GRID_COLS;
             int visible_row = (i / RECIPE_GRID_COLS) - recipe_scroll_offset;
 
-            sf::Vector2f slot_position = position + sf::Vector2f(
+            bb::Vector2f slot_position = position + bb::Vector2f(
                 border + col * (slot_size + gap),
                 border + visible_row * (slot_size + gap) + height_offset
             );
@@ -585,11 +585,11 @@ void ClientInventoryView::render(sf::RenderWindow& window)
         const float page2_origin_x = position.x;
         const float page2_origin_y = position.y;
 
-        craft_button_bounds = sf::FloatRect(
+        craft_button_bounds = bb::FloatRect(
             {page2_origin_x + (299.0f - 202.0f) * scale, page2_origin_y + 101.0f * scale},
             {(345.0f - 299.0f) * scale, (111.0f - 101.0f) * scale}
         );
-        craft_all_button_bounds = sf::FloatRect(
+        craft_all_button_bounds = bb::FloatRect(
             {page2_origin_x + (352.0f - 202.0f) * scale, page2_origin_y + 101.0f * scale},
             {(398.0f - 352.0f) * scale, (111.0f - 101.0f) * scale}
         );
@@ -598,7 +598,7 @@ void ClientInventoryView::render(sf::RenderWindow& window)
 
         if (hovered_recipe >= 0)
         {
-            renderItemInfo(window.mapPixelToCoords(sf::Mouse::getPosition(window)), crafting_slots[hovered_recipe].item_stack, window);
+            renderItemInfo(window.mapPixelToCoords(bb::Mouse::getPosition(window)), crafting_slots[hovered_recipe].item_stack, window);
         }
     }
 
@@ -606,11 +606,11 @@ void ClientInventoryView::render(sf::RenderWindow& window)
 
     if (hovered_slot >= 0)
     {
-        renderItemInfo(window.mapPixelToCoords(sf::Mouse::getPosition(window)), slots[hovered_slot].item_stack, window);
+        renderItemInfo(window.mapPixelToCoords(bb::Mouse::getPosition(window)), slots[hovered_slot].item_stack, window);
     }
 }
 
-void ClientInventoryView::renderIngredientList(sf::RenderWindow& window, float scale)
+void ClientInventoryView::renderIngredientList(bb::RenderWindow& window, float scale)
 {
     if (!recipes.contains(selected_recipe)) return;
 
@@ -632,7 +632,7 @@ void ClientInventoryView::renderIngredientList(sf::RenderWindow& window, float s
     const float page2_origin_x = position.x;
     const float page2_origin_y = position.y;
 
-    const sf::Vector2f mouse_pos = static_cast<sf::Vector2f>(sf::Mouse::getPosition(window));
+    const bb::Vector2f mouse_pos = static_cast<bb::Vector2f>(bb::Mouse::getPosition(window));
     int hovered = -1;
 
     for (size_t idx = 0; idx < recipe.ingredients.size() && idx < 2 * SLOTS_PER_COL; ++idx)
@@ -640,44 +640,44 @@ void ClientInventoryView::renderIngredientList(sf::RenderWindow& window, float s
         int col = static_cast<int>(idx) / SLOTS_PER_COL;
         int row = static_cast<int>(idx) % SLOTS_PER_COL;
 
-        sf::Vector2f pos{
+        bb::Vector2f pos{
             page2_origin_x + (COLUMN_X[col] - 202.0f) * scale,
             page2_origin_y + (COLUMN_TOP_Y + row * (slot_px + slot_gap_px)) * scale
         };
-        sf::Vector2f size{slot_px * scale, slot_px * scale};
+        bb::Vector2f size{slot_px * scale, slot_px * scale};
 
         Slot ingredient;
         ingredient.position = pos;
         ingredient.size     = size;
         ingredient.setItemStack(recipe.ingredients[idx]);
-        ingredient.background_color = sf::Color(0, 0, 0, 0);
-        ingredient.outline_color    = sf::Color(0, 0, 0, 0);
+        ingredient.background_color = bb::Color(0, 0, 0, 0);
+        ingredient.outline_color    = bb::Color(0, 0, 0, 0);
         ingredient.show_item_info   = false;
         ingredient.render(window);
 
-        if (sf::FloatRect(pos, size).contains(mouse_pos)) hovered = static_cast<int>(idx);
+        if (bb::FloatRect(pos, size).contains(mouse_pos)) hovered = static_cast<int>(idx);
     }
 
     if (hovered >= 0)
     {
-        renderItemInfo(window.mapPixelToCoords(sf::Mouse::getPosition(window)), recipe.ingredients[hovered], window);
+        renderItemInfo(window.mapPixelToCoords(bb::Mouse::getPosition(window)), recipe.ingredients[hovered], window);
     }
 }
 
-void ClientInventoryView::renderCraftButtonOverlays(sf::RenderWindow& window)
+void ClientInventoryView::renderCraftButtonOverlays(bb::RenderWindow& window)
 {
     const bool craftable = recipes.contains(selected_recipe)
                         && hasIngredients(slot_stacks, INVENTORY_VIEW_SLOT_COUNT, recipes[selected_recipe]);
 
-    auto drawOverlay = [&](const sf::FloatRect& bounds, bool pressed, bool hovered, bool disabled)
+    auto drawOverlay = [&](const bb::FloatRect& bounds, bool pressed, bool hovered, bool disabled)
     {
-        sf::Color fill;
-        if (disabled)     fill = sf::Color(0, 0, 0, 160);
-        else if (pressed) fill = sf::Color(0, 0, 0, 110);
-        else if (hovered) fill = sf::Color(255, 255, 255, 40);
+        bb::Color fill;
+        if (disabled)     fill = bb::Color(0, 0, 0, 160);
+        else if (pressed) fill = bb::Color(0, 0, 0, 110);
+        else if (hovered) fill = bb::Color(255, 255, 255, 40);
         else              return;
 
-        sf::RectangleShape overlay(bounds.size);
+        bb::RectangleShape overlay(bounds.size);
         overlay.setPosition(bounds.position);
         overlay.setFillColor(fill);
         window.draw(overlay);
@@ -687,14 +687,14 @@ void ClientInventoryView::renderCraftButtonOverlays(sf::RenderWindow& window)
     drawOverlay(craft_all_button_bounds, craft_all_pressed, craft_all_hovered, !craftable);
 }
 
-void ClientInventoryView::renderPagesBackground(sf::RenderWindow& window)
+void ClientInventoryView::renderPagesBackground(bb::RenderWindow& window)
 {
     const float scale = std::min(size.x / static_cast<float>(TEXTURE_RECT_WIDTH), size.y / static_cast<float>(TEXTURE_RECT_HEIGHT));
     auto& inventory_texture = AssetManager::getUITexture(AssetManager::UITextureID::Inventory);
 
     auto draw_page = [&](int page_index)
     {
-        sf::RectangleShape background({static_cast<float>(TEXTURE_RECT_WIDTH) * scale, static_cast<float>(TEXTURE_RECT_HEIGHT) * scale});
+        bb::RectangleShape background({static_cast<float>(TEXTURE_RECT_WIDTH) * scale, static_cast<float>(TEXTURE_RECT_HEIGHT) * scale});
         background.setTexture(&inventory_texture);
         background.setTextureRect({{static_cast<int>(TEXTURE_RECT_WIDTH) * page_index, 0}, {static_cast<int>(TEXTURE_RECT_WIDTH), TEXTURE_RECT_HEIGHT}});
         background.setPosition(position);
@@ -720,22 +720,22 @@ void ClientInventoryView::renderPagesBackground(sf::RenderWindow& window)
     draw_page(page);
 }
 
-void ClientInventoryView::renderCursor(sf::RenderWindow& window)
+void ClientInventoryView::renderCursor(bb::RenderWindow& window)
 {
     if (cursor_stack.empty()) return;
 
     const float scale     = std::min(size.x / static_cast<float>(TEXTURE_RECT_WIDTH), size.y / static_cast<float>(TEXTURE_RECT_HEIGHT));
     const float slot_size = 20.0f * scale;
 
-    sf::Vector2f live_mouse = static_cast<sf::Vector2f>(sf::Mouse::getPosition(window));
+    bb::Vector2f live_mouse = static_cast<bb::Vector2f>(bb::Mouse::getPosition(window));
 
     Slot cursor;
     cursor.size = {slot_size, slot_size};
     cursor.position = live_mouse - cursor.size * 0.5f;
     cursor.setItemStack(cursor_stack);
     cursor.show_item_info = false;
-    cursor.background_color = sf::Color(0, 0, 0, 0);
-    cursor.outline_color    = sf::Color(0, 0, 0, 0);
+    cursor.background_color = bb::Color(0, 0, 0, 0);
+    cursor.outline_color    = bb::Color(0, 0, 0, 0);
     cursor.render(window);
 }
 

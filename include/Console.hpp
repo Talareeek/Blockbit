@@ -19,10 +19,10 @@ public:
     struct Message
     {
         std::wstring text;
-        sf::Color color;
+        bb::Color color;
     };
 
-    static void push(std::wstring text, sf::Color color);
+    static void push(std::wstring text, bb::Color color);
     static std::vector<Message> drain();
 
     static void installRedirects();
@@ -31,7 +31,7 @@ public:
 class ConsoleStreambuf : public std::streambuf
 {
 public:
-    ConsoleStreambuf(std::streambuf* passthrough, sf::Color color);
+    ConsoleStreambuf(std::streambuf* passthrough, bb::Color color);
 
 protected:
     int_type overflow(int_type c) override;
@@ -41,7 +41,7 @@ private:
     void flushLine();
 
     std::streambuf* passthrough;
-    sf::Color color;
+    bb::Color color;
     std::string buffer;
     std::mutex mutex;
 };
@@ -53,7 +53,7 @@ private:
     struct LogEntry
     {
         std::wstring text;
-        sf::Color color;
+        bb::Color color;
     };
 
     bool open = false;
@@ -61,7 +61,7 @@ private:
     std::vector<LogEntry> logs;
 
     std::string logBuffer;
-    void appendLog(std::wstring text, sf::Color color);
+    void appendLog(std::wstring text, bb::Color color);
 
 
     static constexpr size_t INPUT_BUFFER_SIZE = 256;
@@ -88,15 +88,15 @@ private:
 
 public:
 
-    void handleEvent(const sf::Event& event);
+    void handleEvent(const bb::Event& event);
     void update(float dt);
     void render();
 
     void writeLine(std::wstring string);
-    void writeLine(std::wstring string, sf::Color color);
+    void writeLine(std::wstring string, bb::Color color);
 
     // Loads a TTF for the console and rebuilds the ImGui font atlas. Call
-    // after ImGui::SFML::Init (and after any re-init, since the atlas is
+    // after the ImGui OpenGL backend is initialized (and after any re-init, since the atlas is
     // destroyed with the context and the returned ImFont* becomes invalid).
     void setupFont(const std::string& path, float size_pixels = 16.0f);
 

@@ -4,7 +4,7 @@
 #include "BlockUpdate.hpp"
 #include "BBT.hpp"
 
-#include <SFML/System/Vector2.hpp>
+#include "Platform.hpp"
 
 #include <cstdint>
 #include <random>
@@ -48,14 +48,14 @@ public:
     // Schedule onScheduledTick(pos) at current_tick + delay_ticks. Deduped by
     // position — if there's already a tick pending at pos, this one is dropped.
     // Returns true if the tick was actually enqueued.
-    bool scheduleTick(sf::Vector2i position, int delay_ticks, uint32_t priority = 0);
+    bool scheduleTick(bb::Vector2i position, int delay_ticks, uint32_t priority = 0);
 
-    bool hasScheduledTick(sf::Vector2i position) const;
+    bool hasScheduledTick(bb::Vector2i position) const;
 
     // Convenience: setBlock through the world but mark the propagation to skip
     // NC fan-out (door-opens, growth, etc.). The caller already has `world`
     // handy via BlockUpdateContext.
-    void setBlockSuppressNC(sf::Vector2i position, Block block);
+    void setBlockSuppressNC(bb::Vector2i position, Block block);
 
     // Per-chunk save/load — pipeline writes the subset of scheduled ticks whose
     // position lives in the chunk, and reads them back on load.
@@ -84,7 +84,7 @@ private:
 
     std::mt19937 rng;
 
-    static uint64_t packPos(sf::Vector2i p)
+    static uint64_t packPos(bb::Vector2i p)
     {
         return (static_cast<uint64_t>(static_cast<uint32_t>(p.x)) << 32)
              |  static_cast<uint64_t>(static_cast<uint32_t>(p.y));

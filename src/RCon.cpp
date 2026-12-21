@@ -1,9 +1,9 @@
 #include "../include/RCon.hpp"
 #include <imgui.h>
 
-void RCon::handleEvent(const sf::Event& event)
+void RCon::handleEvent(const bb::Event& event)
 {
-    if(event.is<sf::Event::KeyPressed>() && event.getIf<sf::Event::KeyPressed>()->code == sf::Keyboard::Key::F1) open = !open;
+    if(event.is<bb::Event::KeyPressed>() && event.getIf<bb::Event::KeyPressed>()->code == bb::Keyboard::Key::F1) open = !open;
 }
 
 void RCon::performImGui(GameServer& server)

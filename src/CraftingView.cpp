@@ -124,7 +124,7 @@ namespace
 
 // ---------- ServerCraftingView ----------
 
-ServerCraftingView::ServerCraftingView(sf::Vector2i crafting_position, UUID inventory_owner) : crafting_position{crafting_position}, inventory_owner{inventory_owner}
+ServerCraftingView::ServerCraftingView(bb::Vector2i crafting_position, UUID inventory_owner) : crafting_position{crafting_position}, inventory_owner{inventory_owner}
 {
 }
 
@@ -362,7 +362,7 @@ void ServerCraftingView::onClose(World& world)
 
     const auto& transform = player.getComponent<TransformComponent>();
 
-    spawnDroppedItem(world, transform.position + sf::Vector2<double>(0.0, 1.5), leftover, randomDropSpread(45.0f));
+    spawnDroppedItem(world, transform.position + bb::Vector2<double>(0.0, 1.5), leftover, randomDropSpread(45.0f));
 }
 
 bool ServerCraftingView::shouldClose(World& world) const
@@ -375,8 +375,8 @@ bool ServerCraftingView::shouldClose(World& world) const
     if (!player.hasComponent<TransformComponent>()) return false;
 
     const auto player_center = player.getComponent<TransformComponent>().center();
-    const sf::Vector2<double> block_center(crafting_position.x + 0.5, crafting_position.y + 0.5);
-    const sf::Vector2<double> delta = player_center - block_center;
+    const bb::Vector2<double> block_center(crafting_position.x + 0.5, crafting_position.y + 0.5);
+    const bb::Vector2<double> delta = player_center - block_center;
 
     return (delta.x * delta.x + delta.y * delta.y) > (MAX_INTERACTION_DISTANCE * MAX_INTERACTION_DISTANCE);
 }
@@ -425,7 +425,7 @@ void ClientCraftingView::pushClick(uint16_t slot, CraftingViewAction action, con
     pending.push_back(ViewEventData{slot, static_cast<uint8_t>(action), stackToBytes(stack)});
 }
 
-void ClientCraftingView::handleEvent(const sf::Event& event)
+void ClientCraftingView::handleEvent(const bb::Event& event)
 {
     for (uint16_t i = 0; i < 36; ++i) slots[i].handleEvent(event);
 
@@ -434,9 +434,9 @@ void ClientCraftingView::handleEvent(const sf::Event& event)
     const int first_visible   = recipe_scroll_offset * RECIPE_GRID_COLS;
     const int last_visible    = std::min(static_cast<int>(crafting_slots.size()), first_visible + RECIPE_VISIBLE_ROWS * RECIPE_GRID_COLS);
 
-    if (auto wheel = event.getIf<sf::Event::MouseWheelScrolled>())
+    if (auto wheel = event.getIf<bb::Event::MouseWheelScrolled>())
     {
-        sf::Vector2f mouse_pos(static_cast<float>(wheel->position.x), static_cast<float>(wheel->position.y));
+        bb::Vector2f mouse_pos(static_cast<float>(wheel->position.x), static_cast<float>(wheel->position.y));
         if (recipe_area_bounds.contains(mouse_pos))
         {
             if (wheel->delta > 0.0f) recipe_scroll_offset = std::max(0, recipe_scroll_offset - 1);
@@ -456,18 +456,18 @@ void ClientCraftingView::handleEvent(const sf::Event& event)
         }
     }
 
-    if (auto moved = event.getIf<sf::Event::MouseMoved>())
+    if (auto moved = event.getIf<bb::Event::MouseMoved>())
     {
-        sf::Vector2f mouse_pos(static_cast<float>(moved->position.x), static_cast<float>(moved->position.y));
+        bb::Vector2f mouse_pos(static_cast<float>(moved->position.x), static_cast<float>(moved->position.y));
         craft_hovered     = craft_button_bounds.contains(mouse_pos);
         craft_all_hovered = craft_all_button_bounds.contains(mouse_pos);
     }
 
-    if (auto pressed = event.getIf<sf::Event::MouseButtonPressed>())
+    if (auto pressed = event.getIf<bb::Event::MouseButtonPressed>())
     {
-        if (pressed->button == sf::Mouse::Button::Left)
+        if (pressed->button == bb::Mouse::Button::Left)
         {
-            sf::Vector2f mouse_pos(static_cast<float>(pressed->position.x), static_cast<float>(pressed->position.y));
+            bb::Vector2f mouse_pos(static_cast<float>(pressed->position.x), static_cast<float>(pressed->position.y));
             if (craft_button_bounds.contains(mouse_pos))     craft_pressed     = true;
             if (craft_all_button_bounds.contains(mouse_pos)) craft_all_pressed = true;
         }
@@ -476,11 +476,11 @@ void ClientCraftingView::handleEvent(const sf::Event& event)
         {
             if (!slots[i].getHovered()) continue;
 
-            if (pressed->button == sf::Mouse::Button::Left)
+            if (pressed->button == bb::Mouse::Button::Left)
             {
                 pushClick(i, CraftingViewAction::LeftClick, inventory_stacks[i]);
             }
-            else if (pressed->button == sf::Mouse::Button::Right)
+            else if (pressed->button == bb::Mouse::Button::Right)
             {
                 pushClick(i, CraftingViewAction::RightClick, inventory_stacks[i]);
             }
@@ -490,11 +490,11 @@ void ClientCraftingView::handleEvent(const sf::Event& event)
         }
     }
 
-    if (auto released = event.getIf<sf::Event::MouseButtonReleased>())
+    if (auto released = event.getIf<bb::Event::MouseButtonReleased>())
     {
-        if (released->button == sf::Mouse::Button::Left)
+        if (released->button == bb::Mouse::Button::Left)
         {
-            sf::Vector2f mouse_pos(static_cast<float>(released->position.x), static_cast<float>(released->position.y));
+            bb::Vector2f mouse_pos(static_cast<float>(released->position.x), static_cast<float>(released->position.y));
             if (craft_pressed && craft_button_bounds.contains(mouse_pos))
             {
                 sendCraftRequest(CraftingViewAction::Craft);
@@ -518,14 +518,14 @@ void ClientCraftingView::update(float)
         bool craftable = recipes.contains(slot.item_stack) && hasIngredients(inventory_stacks, recipes[slot.item_stack]);
         bool selected  = (slot.item_stack == selected_recipe);
 
-        sf::Color base = craftable ? sf::Color(40, 160, 40, 170) : sf::Color(160, 40, 40, 170);
-        slot.background_color = selected ? sf::Color(10, 10, 10, 220) : base;
+        bb::Color base = craftable ? bb::Color(40, 160, 40, 170) : bb::Color(160, 40, 40, 170);
+        slot.background_color = selected ? bb::Color(10, 10, 10, 220) : base;
     }
 }
 
-void ClientCraftingView::render(sf::RenderWindow& window)
+void ClientCraftingView::render(bb::RenderWindow& window)
 {
-    sf::Vector2u window_size = window.getSize();
+    bb::Vector2u window_size = window.getSize();
 
     const float scale = std::min(
         (window_size.x * 0.75f) / static_cast<float>(TEXTURE_RECT_WIDTH),
@@ -535,7 +535,7 @@ void ClientCraftingView::render(sf::RenderWindow& window)
     size     = {static_cast<float>(TEXTURE_RECT_WIDTH) * scale, static_cast<float>(TEXTURE_RECT_HEIGHT) * scale};
     position = {(window_size.x - size.x) * 0.5f, (window_size.y - size.y) * 0.5f};
 
-    sf::RectangleShape background(size);
+    bb::RectangleShape background(size);
     background.setPosition(position);
     background.setTexture(&AssetManager::getUITexture(AssetManager::UITextureID::Crafting));
     background.setTextureRect({{0, 0}, {static_cast<int>(TEXTURE_RECT_WIDTH), static_cast<int>(TEXTURE_RECT_HEIGHT)}});
@@ -550,7 +550,7 @@ void ClientCraftingView::render(sf::RenderWindow& window)
     const int first_visible = recipe_scroll_offset * RECIPE_GRID_COLS;
     const int last_visible  = std::min(static_cast<int>(crafting_slots.size()), first_visible + RECIPE_VISIBLE_ROWS * RECIPE_GRID_COLS);
 
-    recipe_area_bounds = sf::FloatRect(
+    recipe_area_bounds = bb::FloatRect(
         {position.x + RECIPE_GRID_PX_X * scale, position.y + RECIPE_GRID_PX_Y * scale},
         {RECIPE_GRID_COLS * slot_size + (RECIPE_GRID_COLS - 1) * gap,
          RECIPE_VISIBLE_ROWS * slot_size + (RECIPE_VISIBLE_ROWS - 1) * gap}
@@ -562,7 +562,7 @@ void ClientCraftingView::render(sf::RenderWindow& window)
         int col            = i % RECIPE_GRID_COLS;
         int visible_row    = (i / RECIPE_GRID_COLS) - recipe_scroll_offset;
 
-        sf::Vector2f slot_position = position + sf::Vector2f(
+        bb::Vector2f slot_position = position + bb::Vector2f(
             RECIPE_GRID_PX_X * scale + col * (slot_size + gap),
             RECIPE_GRID_PX_Y * scale + visible_row * (slot_size + gap)
         );
@@ -587,7 +587,7 @@ void ClientCraftingView::render(sf::RenderWindow& window)
         int col = i % 9;
         int row = i / 9;
 
-        sf::Vector2f slot_position = position + sf::Vector2f(
+        bb::Vector2f slot_position = position + bb::Vector2f(
             PLAYER_GRID_PX_X * scale + col * (slot_size + gap),
             PLAYER_GRID_PX_Y * scale + row * (slot_size + gap)
         );
@@ -608,11 +608,11 @@ void ClientCraftingView::render(sf::RenderWindow& window)
 
     renderIngredientList(window, scale);
 
-    craft_button_bounds = sf::FloatRect(
+    craft_button_bounds = bb::FloatRect(
         {position.x + CRAFT_BTN_PX_X     * scale, position.y + CRAFT_BTN_PX_Y * scale},
         {CRAFT_BTN_PX_W * scale, CRAFT_BTN_PX_H * scale}
     );
-    craft_all_button_bounds = sf::FloatRect(
+    craft_all_button_bounds = bb::FloatRect(
         {position.x + CRAFT_ALL_BTN_PX_X * scale, position.y + CRAFT_BTN_PX_Y * scale},
         {CRAFT_BTN_PX_W * scale, CRAFT_BTN_PX_H * scale}
     );
@@ -623,15 +623,15 @@ void ClientCraftingView::render(sf::RenderWindow& window)
 
     if (hovered_recipe >= 0)
     {
-        renderItemInfo(window.mapPixelToCoords(sf::Mouse::getPosition(window)), crafting_slots[hovered_recipe].item_stack, window);
+        renderItemInfo(window.mapPixelToCoords(bb::Mouse::getPosition(window)), crafting_slots[hovered_recipe].item_stack, window);
     }
     else if (hovered_player >= 0)
     {
-        renderItemInfo(window.mapPixelToCoords(sf::Mouse::getPosition(window)), slots[hovered_player].item_stack, window);
+        renderItemInfo(window.mapPixelToCoords(bb::Mouse::getPosition(window)), slots[hovered_player].item_stack, window);
     }
 }
 
-void ClientCraftingView::renderIngredientList(sf::RenderWindow& window, float scale)
+void ClientCraftingView::renderIngredientList(bb::RenderWindow& window, float scale)
 {
     if (!recipes.contains(selected_recipe)) return;
 
@@ -641,7 +641,7 @@ void ClientCraftingView::renderIngredientList(sf::RenderWindow& window, float sc
     const float slot_px     = INGREDIENT_COL_WIDTH;
     const float slot_gap_px = (INGREDIENT_COL_HEIGHT - INGREDIENT_SLOTS_PER_COL * slot_px) / std::max(1, INGREDIENT_SLOTS_PER_COL - 1);
 
-    const sf::Vector2f mouse_pos = static_cast<sf::Vector2f>(sf::Mouse::getPosition(window));
+    const bb::Vector2f mouse_pos = static_cast<bb::Vector2f>(bb::Mouse::getPosition(window));
     int hovered = -1;
 
     for (size_t idx = 0; idx < recipe.ingredients.size() && idx < 2 * INGREDIENT_SLOTS_PER_COL; ++idx)
@@ -649,44 +649,44 @@ void ClientCraftingView::renderIngredientList(sf::RenderWindow& window, float sc
         int col = static_cast<int>(idx) / INGREDIENT_SLOTS_PER_COL;
         int row = static_cast<int>(idx) % INGREDIENT_SLOTS_PER_COL;
 
-        sf::Vector2f slot_pos{
+        bb::Vector2f slot_pos{
             position.x + INGREDIENT_COL_X[col] * scale,
             position.y + (INGREDIENT_COL_TOP_Y + row * (slot_px + slot_gap_px)) * scale
         };
-        sf::Vector2f slot_size{slot_px * scale, slot_px * scale};
+        bb::Vector2f slot_size{slot_px * scale, slot_px * scale};
 
         Slot ingredient;
         ingredient.position = slot_pos;
         ingredient.size     = slot_size;
         ingredient.setItemStack(recipe.ingredients[idx]);
-        ingredient.background_color = sf::Color(0, 0, 0, 0);
-        ingredient.outline_color    = sf::Color(0, 0, 0, 0);
+        ingredient.background_color = bb::Color(0, 0, 0, 0);
+        ingredient.outline_color    = bb::Color(0, 0, 0, 0);
         ingredient.show_item_info   = false;
         ingredient.render(window);
 
-        if (sf::FloatRect(slot_pos, slot_size).contains(mouse_pos)) hovered = static_cast<int>(idx);
+        if (bb::FloatRect(slot_pos, slot_size).contains(mouse_pos)) hovered = static_cast<int>(idx);
     }
 
     if (hovered >= 0)
     {
-        renderItemInfo(window.mapPixelToCoords(sf::Mouse::getPosition(window)), recipe.ingredients[hovered], window);
+        renderItemInfo(window.mapPixelToCoords(bb::Mouse::getPosition(window)), recipe.ingredients[hovered], window);
     }
 }
 
-void ClientCraftingView::renderCraftButtonOverlays(sf::RenderWindow& window)
+void ClientCraftingView::renderCraftButtonOverlays(bb::RenderWindow& window)
 {
     const bool craftable = recipes.contains(selected_recipe)
                         && hasIngredients(inventory_stacks, recipes[selected_recipe]);
 
-    auto drawOverlay = [&](const sf::FloatRect& bounds, bool pressed, bool hovered, bool disabled)
+    auto drawOverlay = [&](const bb::FloatRect& bounds, bool pressed, bool hovered, bool disabled)
     {
-        sf::Color fill;
-        if (disabled)     fill = sf::Color(0, 0, 0, 160);
-        else if (pressed) fill = sf::Color(0, 0, 0, 110);
-        else if (hovered) fill = sf::Color(255, 255, 255, 40);
+        bb::Color fill;
+        if (disabled)     fill = bb::Color(0, 0, 0, 160);
+        else if (pressed) fill = bb::Color(0, 0, 0, 110);
+        else if (hovered) fill = bb::Color(255, 255, 255, 40);
         else              return;
 
-        sf::RectangleShape overlay(bounds.size);
+        bb::RectangleShape overlay(bounds.size);
         overlay.setPosition(bounds.position);
         overlay.setFillColor(fill);
         window.draw(overlay);
@@ -696,7 +696,7 @@ void ClientCraftingView::renderCraftButtonOverlays(sf::RenderWindow& window)
     drawOverlay(craft_all_button_bounds, craft_all_pressed, craft_all_hovered, !craftable);
 }
 
-void ClientCraftingView::renderCursor(sf::RenderWindow& window)
+void ClientCraftingView::renderCursor(bb::RenderWindow& window)
 {
     if (cursor_stack.empty()) return;
 
@@ -706,15 +706,15 @@ void ClientCraftingView::renderCursor(sf::RenderWindow& window)
     );
     const float slot_size = SLOT_PX_SIZE * scale;
 
-    sf::Vector2f live_mouse = static_cast<sf::Vector2f>(sf::Mouse::getPosition(window));
+    bb::Vector2f live_mouse = static_cast<bb::Vector2f>(bb::Mouse::getPosition(window));
 
     Slot cursor;
     cursor.size = {slot_size, slot_size};
     cursor.position = live_mouse - cursor.size * 0.5f;
     cursor.setItemStack(cursor_stack);
     cursor.show_item_info = false;
-    cursor.background_color = sf::Color(0, 0, 0, 0);
-    cursor.outline_color    = sf::Color(0, 0, 0, 0);
+    cursor.background_color = bb::Color(0, 0, 0, 0);
+    cursor.outline_color    = bb::Color(0, 0, 0, 0);
     cursor.render(window);
 }
 

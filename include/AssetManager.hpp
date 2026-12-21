@@ -3,8 +3,8 @@
 
 #include <string>
 #include <cstdlib>
-#include <SFML/Graphics.hpp>
-#include <SFML/Audio.hpp>
+#include "Platform.hpp"
+#include "Platform.hpp"
 #include <unordered_map>
 #include "Registry.hpp"
 
@@ -53,13 +53,13 @@ public:
 
 //private:
 
-    static std::unordered_map<uint32_t, sf::Texture> textures;
-    static std::unordered_map<RuntimeID, sf::Texture> game_textures;
-    static std::unordered_map<UITextureID, sf::Texture> ui_textures;
-    static std::unordered_map<FontID, sf::Font> fonts;
-    static std::unordered_map<ShaderID, sf::Shader> shaders;
-    static std::unordered_map<SoundID, sf::SoundBuffer> sounds;
-    static std::unordered_map<MusicID, sf::Music> musics;
+    static std::unordered_map<uint32_t, bb::Texture> textures;
+    static std::unordered_map<RuntimeID, bb::Texture> game_textures;
+    static std::unordered_map<UITextureID, bb::Texture> ui_textures;
+    static std::unordered_map<FontID, bb::Font> fonts;
+    static std::unordered_map<ShaderID, bb::Shader> shaders;
+    static std::unordered_map<SoundID, bb::SoundBuffer> sounds;
+    static std::unordered_map<MusicID, bb::Music> musics;
 
 public:    
 
@@ -71,13 +71,13 @@ public:
     static void loadSound(SoundID id, const std::string& path);
     static void loadMusic(MusicID id, const std::string& path);
 
-    //[[deprecated]] static sf::Texture& getTexture(uint32_t id);
-    static sf::Texture& getGameTexture(RuntimeID id);
-    static sf::Texture& getUITexture(UITextureID id);
-    static sf::Font& getFont(FontID id);
-    static sf::Shader& getShader(ShaderID id);
-    static sf::SoundBuffer& getSound(SoundID id);
-    static sf::Music& getMusic(MusicID id);
+    //[[deprecated]] static bb::Texture& getTexture(uint32_t id);
+    static bb::Texture& getGameTexture(RuntimeID id);
+    static bb::Texture& getUITexture(UITextureID id);
+    static bb::Font& getFont(FontID id);
+    static bb::Shader& getShader(ShaderID id);
+    static bb::SoundBuffer& getSound(SoundID id);
+    static bb::Music& getMusic(MusicID id);
 };
 
 #endif // ASSET_MANAGER_HPP

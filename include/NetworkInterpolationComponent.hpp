@@ -10,14 +10,14 @@ struct NetworkInterpolationComponent : public Component
     struct Sample
     {
         uint64_t tick;
-        sf::Vector2<double> position;
-        sf::Angle rotation;
+        bb::Vector2<double> position;
+        bb::Angle rotation;
     };
 
     std::deque<Sample> history;
     static constexpr std::size_t MAX_SAMPLES = 20;
 
-    void pushSample(uint64_t tick, sf::Vector2<double> position, sf::Angle rotation)
+    void pushSample(uint64_t tick, bb::Vector2<double> position, bb::Angle rotation)
     {
         history.push_back({tick, position, rotation});
         while (history.size() > MAX_SAMPLES) history.pop_front();

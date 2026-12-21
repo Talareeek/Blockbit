@@ -16,8 +16,8 @@ public:
     const float ANIMATION_LENGTH = 3.0f;
 
     void update(float dt) override;
-    void handleEvent(const sf::Event& event) override;
-    void render(sf::RenderWindow& window) override;
+    void handleEvent(const bb::Event& event) override;
+    void render(bb::RenderWindow& window) override;
 
 };
 

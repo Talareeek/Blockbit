@@ -1,10 +1,10 @@
 #include "../include/InputManager.hpp"
 
-std::unordered_map<sf::Keyboard::Key, std::chrono::steady_clock::time_point> InputManager::lazyKeysLastPressedTime;
+std::unordered_map<bb::Keyboard::Key, std::chrono::steady_clock::time_point> InputManager::lazyKeysLastPressedTime;
 
-bool InputManager::isLazyKeyPressed(sf::Keyboard::Key key)
+bool InputManager::isLazyKeyPressed(bb::Keyboard::Key key)
 {
-    if (!sf::Keyboard::isKeyPressed(key))
+    if (!bb::Keyboard::isKeyPressed(key))
         return false;
     
     auto it = lazyKeysLastPressedTime.find(key);
@@ -28,7 +28,7 @@ bool InputManager::isLazyKeyPressed(sf::Keyboard::Key key)
     return false;
 }
 
-bool InputManager::isKeyPressed(sf::Keyboard::Key key)
+bool InputManager::isKeyPressed(bb::Keyboard::Key key)
 {
-    return sf::Keyboard::isKeyPressed(key);
+    return bb::Keyboard::isKeyPressed(key);
 }

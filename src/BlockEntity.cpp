@@ -2,11 +2,11 @@
 #include "../include/ChestBlockEntity.hpp"
 #include "../include/FurnaceBlockEntity.hpp"
 
-BlockEntity::BlockEntity(sf::Vector2i position) : position{position}
+BlockEntity::BlockEntity(bb::Vector2i position) : position{position}
 {
 }
 
-std::unique_ptr<BlockEntity> BlockEntity::create(BlockEntityID id, sf::Vector2i position)
+std::unique_ptr<BlockEntity> BlockEntity::create(BlockEntityID id, bb::Vector2i position)
 {
     switch (id)
     {

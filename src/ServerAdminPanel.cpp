@@ -27,10 +27,10 @@ void ServerAdminPanel::toggle()
     }
 }
 
-void ServerAdminPanel::handleEvent(const sf::Event& event)
+void ServerAdminPanel::handleEvent(const bb::Event& event)
 {
-    if (event.is<sf::Event::KeyPressed>() &&
-        event.getIf<sf::Event::KeyPressed>()->code == sf::Keyboard::Key::F5)
+    if (event.is<bb::Event::KeyPressed>() &&
+        event.getIf<bb::Event::KeyPressed>()->code == bb::Keyboard::Key::F5)
     {
         toggle();
     }
@@ -308,33 +308,33 @@ bool renderTagEditor(const char* label, Tag& tag)
         }
         case TagType::T_VECTOR2_FLOAT:
         {
-            sf::Vector2f v = tag.get<sf::Vector2f>();
+            bb::Vector2f v = tag.get<bb::Vector2f>();
             float arr[2] = { v.x, v.y };
             if (ImGui::DragFloat2(label, arr, 0.05f))
             {
-                tag = Tag(sf::Vector2f{ arr[0], arr[1] });
+                tag = Tag(bb::Vector2f{ arr[0], arr[1] });
                 return true;
             }
             return false;
         }
         case TagType::T_VECTOR2_INT:
         {
-            sf::Vector2i v = tag.get<sf::Vector2i>();
+            bb::Vector2i v = tag.get<bb::Vector2i>();
             int arr[2] = { v.x, v.y };
             if (ImGui::DragInt2(label, arr, 1.0f))
             {
-                tag = Tag(sf::Vector2i{ arr[0], arr[1] });
+                tag = Tag(bb::Vector2i{ arr[0], arr[1] });
                 return true;
             }
             return false;
         }
         case TagType::T_VECTOR2_DOUBLE:
         {
-            sf::Vector2<double> v = tag.get<sf::Vector2<double>>();
+            bb::Vector2<double> v = tag.get<bb::Vector2<double>>();
             double arr[2] = { v.x, v.y };
             if (ImGui::InputScalarN(label, ImGuiDataType_Double, arr, 2))
             {
-                tag = Tag(sf::Vector2<double>{ arr[0], arr[1] });
+                tag = Tag(bb::Vector2<double>{ arr[0], arr[1] });
                 return true;
             }
             return false;

@@ -3,7 +3,7 @@
 
 #include "Component.hpp"
 
-#include <SFML/System/Vector2.hpp>
+#include "Platform.hpp"
 
 #include <cstdint>
 #include <string>

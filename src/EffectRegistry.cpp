@@ -30,7 +30,7 @@ void EffectRegistry::init()
     definitions[EffectID::Regeneration] = EffectDefinition
     {
         .display_name = "Regeneration",
-        .liquid_color = sf::Color(255, 120, 200),
+        .liquid_color = bb::Color(255, 120, 200),
         .tick = [](World&, Entity& entity, EffectInstance& instance, float)
         {
             healEntity(entity, instance.magnitude);
@@ -40,7 +40,7 @@ void EffectRegistry::init()
     definitions[EffectID::Poison] = EffectDefinition
     {
         .display_name = "Poison",
-        .liquid_color = sf::Color(110, 220, 70),
+        .liquid_color = bb::Color(110, 220, 70),
         .tick = [](World&, Entity& entity, EffectInstance& instance, float)
         {
             damageEntity(entity, instance.magnitude);
@@ -50,7 +50,7 @@ void EffectRegistry::init()
     definitions[EffectID::Burning] = EffectDefinition
     {
         .display_name = "Burning",
-        .liquid_color = sf::Color(255, 120, 40),
+        .liquid_color = bb::Color(255, 120, 40),
         .tick = [](World&, Entity& entity, EffectInstance& instance, float)
         {
             damageEntity(entity, instance.magnitude);
@@ -60,7 +60,7 @@ void EffectRegistry::init()
     definitions[EffectID::Starving] = EffectDefinition
     {
         .display_name = "Starving",
-        .liquid_color = sf::Color(170, 120, 60),
+        .liquid_color = bb::Color(170, 120, 60),
         .tick = [](World&, Entity& entity, EffectInstance& instance, float)
         {
             damageEntity(entity, instance.magnitude);
@@ -70,7 +70,7 @@ void EffectRegistry::init()
     definitions[EffectID::BoundaryDistortion] = EffectDefinition
     {
         .display_name = "Boundary Distortion",
-        .liquid_color = sf::Color(200, 80, 220),
+        .liquid_color = bb::Color(200, 80, 220),
         .tick = [](World&, Entity& entity, EffectInstance& instance, float)
         {
             if (!entity.hasComponent<HealthComponent>()) return;
@@ -93,13 +93,13 @@ void EffectRegistry::init()
     definitions[EffectID::Speed] = EffectDefinition
     {
         .display_name = "Speed",
-        .liquid_color = sf::Color(80, 220, 255),
+        .liquid_color = bb::Color(80, 220, 255),
         .tick = [](World&, Entity&, EffectInstance&, float){}
     };
     definitions[EffectID::JumpBoost] = EffectDefinition
     {
         .display_name = "Jump Boost",
-        .liquid_color = sf::Color(255, 180, 80),
+        .liquid_color = bb::Color(255, 180, 80),
         .tick = [](World&, Entity&, EffectInstance&, float){}
     };
 }

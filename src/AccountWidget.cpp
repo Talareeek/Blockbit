@@ -3,7 +3,7 @@
 
 #include <imgui.h>
 
-void AccountWidget::performImGui(sf::Vector2f position, sf::Vector2f size)
+void AccountWidget::performImGui(bb::Vector2f position, bb::Vector2f size)
 {
     ImGui::SetNextWindowPos(ImVec2(position.x, position.y));
     ImGui::SetNextWindowSize(ImVec2(size.x, size.y));

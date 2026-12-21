@@ -15,7 +15,7 @@
 #include <cstring>
 
 #include <imgui.h>
-#include <imgui-SFML.h>
+#include <imgui_impl_opengl3.h>
 
 namespace
 {
@@ -26,7 +26,7 @@ namespace
             : console_ref(console), game_ptr(game), world_ptr(world) {}
 
         void reply(const std::wstring& line) override { console_ref.writeLine(line); }
-        void reply(const std::wstring& line, sf::Color color) override { console_ref.writeLine(line, color); }
+        void reply(const std::wstring& line, bb::Color color) override { console_ref.writeLine(line, color); }
         Game* game() override { return game_ptr; }
         World* world() override { return world_ptr; }
 
@@ -52,7 +52,7 @@ namespace
     }
 }
 
-void ConsoleSink::push(std::wstring text, sf::Color color)
+void ConsoleSink::push(std::wstring text, bb::Color color)
 {
     std::lock_guard<std::mutex> lock(sinkMutex());
     sinkQueue().push_back({std::move(text), color});
@@ -73,16 +73,16 @@ std::vector<ConsoleSink::Message> ConsoleSink::drain()
 
 void ConsoleSink::installRedirects()
 {
-    static ConsoleStreambuf coutBuf(std::cout.rdbuf(), sf::Color::White);
-    static ConsoleStreambuf cerrBuf(std::cerr.rdbuf(), sf::Color(235, 160, 90));
-    static ConsoleStreambuf clogBuf(std::clog.rdbuf(), sf::Color(200, 200, 200));
+    static ConsoleStreambuf coutBuf(std::cout.rdbuf(), bb::Color::White);
+    static ConsoleStreambuf cerrBuf(std::cerr.rdbuf(), bb::Color(235, 160, 90));
+    static ConsoleStreambuf clogBuf(std::clog.rdbuf(), bb::Color(200, 200, 200));
 
     std::cout.rdbuf(&coutBuf);
     std::cerr.rdbuf(&cerrBuf);
     std::clog.rdbuf(&clogBuf);
 }
 
-ConsoleStreambuf::ConsoleStreambuf(std::streambuf* passthrough, sf::Color color)
+ConsoleStreambuf::ConsoleStreambuf(std::streambuf* passthrough, bb::Color color)
     : passthrough(passthrough), color(color)
 {
 }
@@ -125,13 +125,13 @@ void ConsoleStreambuf::flushLine()
     buffer.clear();
 }
 
-void Console::handleEvent(const sf::Event& event)
+void Console::handleEvent(const bb::Event& event)
 {
-    if(event.is<sf::Event::KeyPressed>())
+    if(event.is<bb::Event::KeyPressed>())
     {
-        auto key_event_data = event.getIf<sf::Event::KeyPressed>();
+        auto key_event_data = event.getIf<bb::Event::KeyPressed>();
 
-        if(key_event_data->code == sf::Keyboard::Key::Grave)
+        if(key_event_data->code == bb::Keyboard::Key::Grave)
         {
             open = !open;
         }
@@ -184,7 +184,7 @@ void Console::render()
 
     if(console_font) ImGui::PushFont(console_font);
 
-    ImGui::PushStyleColor(ImGuiCol_FrameBg, SFMLColorToImGuiColor(sf::Color::Transparent));
+    ImGui::PushStyleColor(ImGuiCol_FrameBg, platformColorToImGuiColor(bb::Color::Transparent));
 
     const float suggestionsHeight = (input[0] != '\0') ? ImGui::GetTextLineHeightWithSpacing() * 4.0f + ImGui::GetStyle().FramePadding.y * 2.0f : 0.0f;
     const float reservedBottom = ImGui::GetFrameHeightWithSpacing() + suggestionsHeight;
@@ -274,7 +274,7 @@ void Console::setupFont(const std::string& path, float size_pixels)
         std::cerr << "Console: failed to load font: " << path << '\n';
         return;
     }
-    if(!ImGui::SFML::UpdateFontTexture())
+    if(!ImGui_ImplOpenGL3_CreateFontsTexture())
     {
         std::cerr << "Console: failed to update ImGui font texture\n";
         console_font = nullptr;
@@ -284,10 +284,10 @@ void Console::setupFont(const std::string& path, float size_pixels)
 
 void Console::writeLine(std::wstring string)
 {
-    appendLog(std::move(string), sf::Color::White);
+    appendLog(std::move(string), bb::Color::White);
 }
 
-void Console::writeLine(std::wstring string, sf::Color color)
+void Console::writeLine(std::wstring string, bb::Color color)
 {
     appendLog(std::move(string), color);
 }
@@ -310,7 +310,7 @@ void Console::submitInput()
 
     std::memset(input, 0, INPUT_BUFFER_SIZE);
 
-    appendLog(L"::> " + to_proceed.value(), sf::Color(255, 255, 255, 127));
+    appendLog(L"::> " + to_proceed.value(), bb::Color(255, 255, 255, 127));
 }
 
 std::vector<std::string> Console::findMatches(const std::string& prefix) const
@@ -435,7 +435,7 @@ void Console::assignCommandRelay(std::function<void(const std::wstring&)> relay)
     this->command_relay = std::move(relay);
 }
 
-void Console::appendLog(std::wstring text, sf::Color color)
+void Console::appendLog(std::wstring text, bb::Color color)
 {
     logBuffer += wstringToString(text);
     logBuffer += '\n';

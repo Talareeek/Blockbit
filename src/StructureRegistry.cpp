@@ -140,7 +140,7 @@ void StructureRegistry::stamp(Chunk& chunk,
         if (local_x < 0 || local_x >= CHUNK_WIDTH) continue;
         if (wy < 0 || wy >= CHUNK_HEIGHT) continue;
 
-        auto block_entity = BlockEntity::create(be.id, sf::Vector2i{wx, wy});
+        auto block_entity = BlockEntity::create(be.id, bb::Vector2i{wx, wy});
         if (!block_entity) continue;
 
         if (!be.loot_table.empty() && be.id == BlockEntityID::Chest)

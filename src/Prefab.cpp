@@ -26,7 +26,7 @@ const Entity& PrefabRegistry::get(const std::string& key)
     return it->second;
 }
 
-sf::Vector2f randomDropSpread(float spread_factor)
+bb::Vector2f randomDropSpread(float spread_factor)
 {
     static thread_local std::mt19937 rng(std::random_device{}());
     std::uniform_real_distribution<float> x_dist(-1.0f, 1.0f);
@@ -35,7 +35,7 @@ sf::Vector2f randomDropSpread(float spread_factor)
     return {x_dist(rng) * spread_factor, y_dist(rng) * spread_factor};
 }
 
-UUID spawnDroppedItem(World& world, sf::Vector2<double> position, const ItemStack& stack, sf::Vector2f force)
+UUID spawnDroppedItem(World& world, bb::Vector2<double> position, const ItemStack& stack, bb::Vector2f force)
 {
     Entity entity = PrefabRegistry::get("blockbit:dropped_item").cloneAs(generateUUID());
 
@@ -44,7 +44,7 @@ UUID spawnDroppedItem(World& world, sf::Vector2<double> position, const ItemStac
     transform.previous_position = position;
     transform.render_position = position;
 
-    entity.getComponent<PhysicsComponent>().force = sf::Vector2<double>(force.x, force.y);
+    entity.getComponent<PhysicsComponent>().force = bb::Vector2<double>(force.x, force.y);
     entity.getComponent<ItemComponent>().item = stack;
     entity.getComponent<RenderComponent>().runtime_texture_id = itemDatabase[stack.itemID].texture;
 
@@ -53,7 +53,7 @@ UUID spawnDroppedItem(World& world, sf::Vector2<double> position, const ItemStac
     return id;
 }
 
-UUID spawnFallingBlock(World& world, sf::Vector2<double> position, BlockKey block_id, uint16_t metadata)
+UUID spawnFallingBlock(World& world, bb::Vector2<double> position, BlockKey block_id, uint16_t metadata)
 {
     Entity entity = PrefabRegistry::get("blockbit:falling_block").cloneAs(generateUUID());
 

@@ -1,7 +1,7 @@
 #ifndef BLOCK_ATLAS_HPP
 #define BLOCK_ATLAS_HPP
 
-#include <SFML/Graphics.hpp>
+#include "Platform.hpp"
 
 #include <optional>
 #include <unordered_map>
@@ -15,14 +15,14 @@ private:
 
     inline static std::vector<RuntimeID> textureIDs;
 
-    inline static std::unordered_map<RuntimeID, sf::IntRect> uvMap;
+    inline static std::unordered_map<RuntimeID, bb::IntRect> uvMap;
 
-    inline static std::unordered_map<RuntimeID, sf::Color> averageColors;
+    inline static std::unordered_map<RuntimeID, bb::Color> averageColors;
 
-    // optional so construction is deferred to build() — the sf::Texture ctor
-    // touches SFML's GL/activity state, which on Android is only valid once
+    // optional so construction is deferred to build() — the bb::Texture ctor
+    // touches SDL/OpenGL state, which on Android is only valid once
     // ANativeActivity_onCreate has run.
-    inline static std::optional<sf::Texture> atlasTexture;
+    inline static std::optional<bb::Texture> atlasTexture;
 
 public:
 
@@ -30,11 +30,11 @@ public:
 
     static bool build();
 
-    static const sf::Texture& getTexture();
+    static const bb::Texture& getTexture();
 
-    static const sf::IntRect& getUV(RuntimeID textureID);
+    static const bb::IntRect& getUV(RuntimeID textureID);
 
-    static sf::Color getAverageColor(RuntimeID textureID);
+    static bb::Color getAverageColor(RuntimeID textureID);
 };
 
 #endif // BLOCK_ATLAS_HPP

@@ -5,29 +5,29 @@
 
 #include "GameCommon.hpp"
 
-#include <SFML/System.hpp>
+#include "Platform.hpp"
 
-#include <SFML/Graphics.hpp>
+#include "Platform.hpp"
 
 #include <string>
 #include <sstream>
 
 struct TransformComponent : public Component
 {
-    sf::Vector2<double> position;
-    sf::Vector2<double> size;
-    sf::Angle rotation;
+    bb::Vector2<double> position;
+    bb::Vector2<double> size;
+    bb::Angle rotation;
 
-    sf::Vector2<double> previous_position;
+    bb::Vector2<double> previous_position;
 
-    sf::Vector2<double> render_position;
+    bb::Vector2<double> render_position;
 
-    void teleport(const sf::Vector2<double>& position);
-    void move(const sf::Vector2<double>& offset);
+    void teleport(const bb::Vector2<double>& position);
+    void move(const bb::Vector2<double>& offset);
 
     TransformComponent() = default;
 
-    TransformComponent(const sf::Vector2<double> position, const sf::Vector2<double> size, const sf::Angle rotation)
+    TransformComponent(const bb::Vector2<double> position, const bb::Vector2<double> size, const bb::Angle rotation)
     {
         this->position = position;
         this->size = size;
@@ -36,7 +36,7 @@ struct TransformComponent : public Component
         render_position = position;
     }
 
-    TransformComponent(const sf::Vector2<double> center, const sf::Vector2<double> size)
+    TransformComponent(const bb::Vector2<double> center, const bb::Vector2<double> size)
     {
         position = center - size / 2.0;
         this->size = size;
@@ -44,7 +44,7 @@ struct TransformComponent : public Component
         render_position = position;
     }
 
-    sf::Vector2<double> center() const
+    bb::Vector2<double> center() const
     {
         return position + size / 2.0;
     }
@@ -78,7 +78,7 @@ struct TransformComponent : public Component
         std::istringstream rotationStream(line);
         float rotationDegrees;
         rotationStream >> rotationDegrees;
-        rotation = sf::degrees(rotationDegrees);
+        rotation = bb::degrees(rotationDegrees);
     }
 
     std::string name() const override
@@ -100,10 +100,10 @@ struct TransformComponent : public Component
 
     void deserializeFromStorage(const Tag& tag) override
     {
-        position = tag["position"].get<sf::Vector2<double>>();
-        size = tag["size"].get<sf::Vector2<double>>();
+        position = tag["position"].get<bb::Vector2<double>>();
+        size = tag["size"].get<bb::Vector2<double>>();
 
-        rotation = sf::degrees(tag["rotation"].get<float>());
+        rotation = bb::degrees(tag["rotation"].get<float>());
 
         render_position = position;
     }
@@ -128,10 +128,10 @@ struct TransformComponent : public Component
         return position != previous_position;
     }
 
-    bool intersects(sf::Vector2<double> position, sf::Vector2<double> size) const
+    bool intersects(bb::Vector2<double> position, bb::Vector2<double> size) const
     {
-        sf::Rect<double> this_rect(this->position, this->size);
-        sf::Rect<double> other_rect(position, size);
+        bb::Rect<double> this_rect(this->position, this->size);
+        bb::Rect<double> other_rect(position, size);
 
         return this_rect.findIntersection(other_rect).has_value();
     }

@@ -3,7 +3,7 @@
 
 #include "Entity.hpp"
 
-#include <SFML/Graphics.hpp>
+#include "Platform.hpp"
 #include <vector>
 
 class World;
@@ -12,6 +12,7 @@ extern float worldToScreenY(float worldY, float unit_size, float windowHeight);
 
 float screenToWorldY(float screenY, float unit_size, float windowHeight);
 
-extern void RenderEntities(World& world, const sf::Vector2<double> camera, sf::RenderWindow& window);
+extern void RenderEntities(World& world, const bb::Vector2<double> camera, bb::RenderWindow& window,
+                           bool render_player_names);
 
 #endif // RENDER_SYSTEM_HPP

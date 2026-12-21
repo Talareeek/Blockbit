@@ -1,7 +1,6 @@
 #include "../include/MenuGameState.hpp"
 #include "../include/Game.hpp"
 #include "../include/GameRegistries.hpp"
-#include <imgui-SFML.h>
 #include "../include/AssetManager.hpp"
 #include "../include/Render.hpp"
 #include "../include/Settings.hpp"
@@ -66,33 +65,33 @@ MenuGameState::MenuGameState(Game* game) : GameState(game), serverPreview(&statu
     {
         this->show_exit_confirmation = true;
     });
-    quit.setColors(sf::Color(210, 210, 210), sf::Color(230, 80, 80));
+    quit.setColors(bb::Color(210, 210, 210), bb::Color(230, 80, 80));
     quit.updateScreenRelative(game->getWindow().getSize());
 
     settings = TextButton(settingsRelative, "Settings", [this]()
     {
         this->game->getSettingsWindow().show();
     });
-    settings.setColors(sf::Color(210, 210, 210), Settings::ui.main_color);
+    settings.setColors(bb::Color(210, 210, 210), Settings::ui.main_color);
     settings.updateScreenRelative(game->getWindow().getSize());
 
     structure_editor = TextButton(editorRelative, "Structure editor", [this]()
     {
         this->game->pushState(this, std::make_unique<StructureEditorGameState>(this->game));
     });
-    structure_editor.setColors(sf::Color(210, 210, 210), Settings::ui.main_color);
+    structure_editor.setColors(bb::Color(210, 210, 210), Settings::ui.main_color);
     structure_editor.updateScreenRelative(game->getWindow().getSize());
 
     packs = TextButton(packsRelative, "Packs", [this]()
     {
         this->show_pack_window = true;
     });
-    packs.setColors(sf::Color(210, 210, 210), Settings::ui.main_color);
+    packs.setColors(bb::Color(210, 210, 210), Settings::ui.main_color);
     packs.updateScreenRelative(game->getWindow().getSize());
 
     backgroundTexture = generateBackground();
 
-    sf::Music background_music = std::move(AssetManager::getMusic(AssetManager::MusicID::Dream));
+    bb::Music background_music = std::move(AssetManager::getMusic(AssetManager::MusicID::Dream));
 
     background_music.setVolume(25.0f);
 
@@ -193,7 +192,7 @@ void MenuGameState::beginProbe(const std::string& text)
     });
 }
 
-void MenuGameState::handleEvent(const sf::Event& event)
+void MenuGameState::handleEvent(const bb::Event& event)
 {
     worldList.handleEvent(event);
     quit.handleEvent(event);
@@ -217,11 +216,11 @@ void MenuGameState::update(float dt)
 
     quit.updateScreenRelative(size);
     settings.updateScreenRelative(size);
-    settings.setColors(sf::Color(210, 210, 210), Settings::ui.main_color);
+    settings.setColors(bb::Color(210, 210, 210), Settings::ui.main_color);
     structure_editor.updateScreenRelative(size);
-    structure_editor.setColors(sf::Color(210, 210, 210), Settings::ui.main_color);
+    structure_editor.setColors(bb::Color(210, 210, 210), Settings::ui.main_color);
     packs.updateScreenRelative(size);
-    packs.setColors(sf::Color(210, 210, 210), Settings::ui.main_color);
+    packs.setColors(bb::Color(210, 210, 210), Settings::ui.main_color);
     worldList.updateScreenRelative(size);
 
     worldList.position = {size.x * 0.75f, 0.0f};
@@ -265,23 +264,23 @@ void MenuGameState::update(float dt)
         }
     }
 
-    sf::FloatRect preview_rect = worldList.serverPreviewArea();
+    bb::FloatRect preview_rect = worldList.serverPreviewArea();
     serverPreview.position = preview_rect.position;
     serverPreview.size = preview_rect.size;
     serverPreview.update(dt);
 }
 
-void MenuGameState::render(sf::RenderWindow& window)
+void MenuGameState::render(bb::RenderWindow& window)
 {
-    window.setView(sf::View(sf::FloatRect({0.0f, 0.0f}, {static_cast<float>(window.getSize().x), static_cast<float>(window.getSize().y)})));
+    window.setView(bb::View(bb::FloatRect({0.0f, 0.0f}, {static_cast<float>(window.getSize().x), static_cast<float>(window.getSize().y)})));
 
-    sf::Sprite background(backgroundTexture);
+    bb::Sprite background(backgroundTexture);
     background.setPosition({0.0f, 0.0f});
     background.setScale
     (
         {
-            static_cast<float>(window.getSize().x) / background.getTexture().getSize().x,
-            static_cast<float>(window.getSize().y) / background.getTexture().getSize().y
+            static_cast<float>(window.getSize().x) / background.getTexture()->getSize().x,
+            static_cast<float>(window.getSize().y) / background.getTexture()->getSize().y
         }
     );
     window.draw(background);
@@ -289,20 +288,20 @@ void MenuGameState::render(sf::RenderWindow& window)
     const float sidebarWidth = window.getSize().x * 0.20f;
     const float windowHeight = static_cast<float>(window.getSize().y);
 
-    sf::RectangleShape sidebar({sidebarWidth, windowHeight});
+    bb::RectangleShape sidebar({sidebarWidth, windowHeight});
     sidebar.setPosition({0.0f, 0.0f});
-    const sf::Color main = Settings::ui.main_color;
-    sidebar.setFillColor(sf::Color(10, 12, 18, 200));
+    const bb::Color main = Settings::ui.main_color;
+    sidebar.setFillColor(bb::Color(10, 12, 18, 200));
     sidebar.setOutlineThickness(2.0f);
-    sidebar.setOutlineColor(sf::Color(main.r, main.g, main.b, 120));
+    sidebar.setOutlineColor(bb::Color(main.r, main.g, main.b, 120));
     window.draw(sidebar);
 
-    sf::RectangleShape sidebarEdge({3.0f, windowHeight});
+    bb::RectangleShape sidebarEdge({3.0f, windowHeight});
     sidebarEdge.setPosition({sidebarWidth, 0.0f});
-    sidebarEdge.setFillColor(sf::Color(main.r, main.g, main.b, 180));
+    sidebarEdge.setFillColor(bb::Color(main.r, main.g, main.b, 180));
     window.draw(sidebarEdge);
 
-    sf::RectangleShape logo;
+    bb::RectangleShape logo;
     logo.setTexture(&blockbit_logo);
     logo.setSize({static_cast<float>(blockbit_logo.getSize().x), static_cast<float>(blockbit_logo.getSize().y)});
 
@@ -324,7 +323,7 @@ void MenuGameState::render(sf::RenderWindow& window)
     float height = static_cast<float>(window.getSize().y);
     float center_x = static_cast<float>(window.getSize().x / 2);
 
-    sf::Sprite logo_sprite(blockbit_logo);
+    bb::Sprite logo_sprite(blockbit_logo);
 
     logo_sprite.setScale({(height * 0.25f) / static_cast<float>(blockbit_logo.getSize().y), (height * 0.25f) / static_cast<float>(blockbit_logo.getSize().y)});
 
@@ -344,7 +343,7 @@ void MenuGameState::renderExitConfirmation()
 {
     if(!show_exit_confirmation) return;
 
-    const sf::Vector2u window_size = game->getWindow().getSize();
+    const bb::Vector2u window_size = game->getWindow().getSize();
     const ImVec2 size(360.0f, 140.0f);
     const ImVec2 position(
         (static_cast<float>(window_size.x) - size.x) * 0.5f,
@@ -374,7 +373,7 @@ void MenuGameState::renderExitConfirmation()
         const float spacing = 20.0f;
         ImGui::SetCursorPosX((size.x - button_width * 2.0f - spacing) * 0.5f);
 
-        ImGui::PushStyleColor(ImGuiCol_Button, SFMLColorToImGuiColor(sf::Color::Green));
+        ImGui::PushStyleColor(ImGuiCol_Button, platformColorToImGuiColor(bb::Color::Green));
 
         if(ImGui::Button("Yes", ImVec2(button_width, 0.0f)))
         {
@@ -385,7 +384,7 @@ void MenuGameState::renderExitConfirmation()
         ImGui::PopStyleColor();
 
 
-        ImGui::PushStyleColor(ImGuiCol_Button, SFMLColorToImGuiColor(sf::Color::Red));
+        ImGui::PushStyleColor(ImGuiCol_Button, platformColorToImGuiColor(bb::Color::Red));
 
         ImGui::SameLine(0.0f, spacing);
         if(ImGui::Button("No", ImVec2(button_width, 0.0f)))
@@ -404,7 +403,7 @@ void MenuGameState::renderPackWindow()
 {
     if (!show_pack_window) return;
 
-    const sf::Vector2u window_size = game->getWindow().getSize();
+    const bb::Vector2u window_size = game->getWindow().getSize();
     const ImVec2 size(520.0f, 420.0f);
     const ImVec2 position(
         (static_cast<float>(window_size.x) - size.x) * 0.5f,
@@ -426,13 +425,13 @@ void MenuGameState::renderPackWindow()
         {
             // Load the icon on first encounter — lazy so a pack without one
             // or a pack never viewed costs nothing.
-            sf::Texture* icon = nullptr;
+            bb::Texture* icon = nullptr;
             if (!p.icon_path.empty())
             {
                 auto it = pack_icon_cache.find(p.id);
                 if (it == pack_icon_cache.end())
                 {
-                    sf::Texture tex;
+                    bb::Texture tex;
                     if (tex.loadFromFile(p.icon_path))
                     {
                         auto [ins, _] = pack_icon_cache.emplace(p.id, std::move(tex));
@@ -447,7 +446,7 @@ void MenuGameState::renderPackWindow()
                               ImVec2(0, row_h), true, ImGuiWindowFlags_NoScrollbar);
             if (icon)
             {
-                ImGui::Image(*icon, sf::Vector2f(48.0f, 48.0f));
+                ImGui::Image(static_cast<ImTextureID>(icon->getNativeHandle()), ImVec2(48.0f, 48.0f));
             }
             else
             {

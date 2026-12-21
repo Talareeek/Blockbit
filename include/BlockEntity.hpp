@@ -1,7 +1,7 @@
 #ifndef BLOCK_ENTITY_HPP
 #define BLOCK_ENTITY_HPP
 
-#include <SFML/System.hpp>
+#include "Platform.hpp"
 
 #include <cstdint>
 #include <memory>
@@ -21,11 +21,11 @@ class BlockEntity
 {
 public:
 
-    sf::Vector2i position;
+    bb::Vector2i position;
 
     bool dirty = true;
 
-    BlockEntity(sf::Vector2i position);
+    BlockEntity(bb::Vector2i position);
     virtual ~BlockEntity() = default;
 
     virtual BlockEntityID typeId() const = 0;
@@ -37,7 +37,7 @@ public:
 
     virtual std::unique_ptr<BlockEntity> clone() const = 0;
 
-    static std::unique_ptr<BlockEntity> create(BlockEntityID id, sf::Vector2i position);
+    static std::unique_ptr<BlockEntity> create(BlockEntityID id, bb::Vector2i position);
 };
 
 #endif // BLOCK_ENTITY_HPP

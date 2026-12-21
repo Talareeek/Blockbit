@@ -35,14 +35,14 @@
 
 namespace
 {
-    constexpr sf::Color nightTop   {6, 10, 28};
-    constexpr sf::Color nightBot   {18, 28, 60};
-    constexpr sf::Color dawnTop    {60, 90, 160};
-    constexpr sf::Color dawnBot    {220, 150, 150};
-    constexpr sf::Color dayTop     {80, 160, 240};
-    constexpr sf::Color dayBot     {170, 215, 255};
-    constexpr sf::Color sunsetTop  {120, 90, 160};
-    constexpr sf::Color sunsetBot  {255, 160, 90};
+    constexpr bb::Color nightTop   {6, 10, 28};
+    constexpr bb::Color nightBot   {18, 28, 60};
+    constexpr bb::Color dawnTop    {60, 90, 160};
+    constexpr bb::Color dawnBot    {220, 150, 150};
+    constexpr bb::Color dayTop     {80, 160, 240};
+    constexpr bb::Color dayBot     {170, 215, 255};
+    constexpr bb::Color sunsetTop  {120, 90, 160};
+    constexpr bb::Color sunsetBot  {255, 160, 90};
 
     float smooth(float t)
     {
@@ -54,12 +54,12 @@ namespace
     // mesh rebuild. See resources/shaders/block_animation.frag for the layout:
     //   R = frame_count       G = frame_width_texels
     //   B = frame_duration_cs A = 255
-    void appendQuad(sf::VertexArray& vertex_array, const sf::FloatRect& bounds, const sf::IntRect& uv, sf::Color anim)
+    void appendQuad(bb::VertexArray& vertex_array, const bb::FloatRect& bounds, const bb::IntRect& uv, bb::Color anim)
     {
-        sf::Vertex vertex0, vertex1, vertex2, vertex3;
+        bb::Vertex vertex0, vertex1, vertex2, vertex3;
 
-        const sf::Vector2f uvPos  = sf::Vector2f(static_cast<float>(uv.position.x), static_cast<float>(uv.position.y));
-        const sf::Vector2f uvSize = sf::Vector2f(static_cast<float>(uv.size.x), static_cast<float>(uv.size.y));
+        const bb::Vector2f uvPos  = bb::Vector2f(static_cast<float>(uv.position.x), static_cast<float>(uv.position.y));
+        const bb::Vector2f uvSize = bb::Vector2f(static_cast<float>(uv.size.x), static_cast<float>(uv.size.y));
 
         // Sub-texel inset: atlas tiles are packed with no gutter, so a UV
         // landing exactly on a tile boundary can bleed into the neighbour
@@ -97,12 +97,12 @@ namespace
         vertex_array.append(vertex3);
     }
 
-    void appendQuad(sf::VertexArray& vertex_array, const sf::FloatRect& bounds, const sf::IntRect& uv)
+    void appendQuad(bb::VertexArray& vertex_array, const bb::FloatRect& bounds, const bb::IntRect& uv)
     {
-        sf::Vertex vertex0, vertex1, vertex2, vertex3;
+        bb::Vertex vertex0, vertex1, vertex2, vertex3;
 
-        const sf::Vector2f uvPos  = sf::Vector2f(static_cast<float>(uv.position.x), static_cast<float>(uv.position.y));
-        const sf::Vector2f uvSize = sf::Vector2f(static_cast<float>(uv.size.x), static_cast<float>(uv.size.y));
+        const bb::Vector2f uvPos  = bb::Vector2f(static_cast<float>(uv.position.x), static_cast<float>(uv.position.y));
+        const bb::Vector2f uvSize = bb::Vector2f(static_cast<float>(uv.size.x), static_cast<float>(uv.size.y));
 
         // Sub-texel inset: atlas tiles are packed with no gutter, so a UV
         // landing exactly on a tile boundary can bleed into the neighbour
@@ -126,6 +126,11 @@ namespace
         vertex2.texCoords = {u1, v0y};
         vertex3.texCoords = {u0, v0y};
 
+        vertex0.color = bb::Color::White;
+        vertex1.color = bb::Color::White;
+        vertex2.color = bb::Color::White;
+        vertex3.color = bb::Color::White;
+
         vertex_array.append(vertex0);
         vertex_array.append(vertex1);
         vertex_array.append(vertex2);
@@ -139,9 +144,9 @@ namespace
     // (world chunk-local coords map 1:1 to lightmap pixel coords by design),
     // so GL_LINEAR filtering at the shared block corners produces smooth
     // per-vertex lighting across adjacent cells.
-    void appendLightmapQuad(sf::VertexArray& vertex_array, const sf::FloatRect& bounds)
+    void appendLightmapQuad(bb::VertexArray& vertex_array, const bb::FloatRect& bounds)
     {
-        sf::Vertex v0, v1, v2, v3;
+        bb::Vertex v0, v1, v2, v3;
         const float x0 = bounds.position.x;
         const float y0 = bounds.position.y;
         const float x1 = bounds.position.x + bounds.size.x;
@@ -151,7 +156,7 @@ namespace
         v1.position  = {x1, y0}; v1.texCoords = {x1, y0};
         v2.position  = {x1, y1}; v2.texCoords = {x1, y1};
         v3.position  = {x0, y1}; v3.texCoords = {x0, y1};
-        v0.color = v1.color = v2.color = v3.color = sf::Color::White;
+        v0.color = v1.color = v2.color = v3.color = bb::Color::White;
 
         vertex_array.append(v0);
         vertex_array.append(v1);
@@ -166,9 +171,9 @@ namespace
     // left at zero (no texture is bound when drawing). Vertex color is a
     // placeholder — RenderSkyOccluder rewrites it every frame with the
     // live sky bottom color.
-    void appendSkyOccluderQuad(sf::VertexArray& vertex_array, const sf::FloatRect& bounds)
+    void appendSkyOccluderQuad(bb::VertexArray& vertex_array, const bb::FloatRect& bounds)
     {
-        sf::Vertex v0, v1, v2, v3;
+        bb::Vertex v0, v1, v2, v3;
         const float x0 = bounds.position.x;
         const float y0 = bounds.position.y;
         const float x1 = bounds.position.x + bounds.size.x;
@@ -178,7 +183,7 @@ namespace
         v1.position = {x1, y0};
         v2.position = {x1, y1};
         v3.position = {x0, y1};
-        v0.color = v1.color = v2.color = v3.color = sf::Color::White;
+        v0.color = v1.color = v2.color = v3.color = bb::Color::White;
 
         vertex_array.append(v0);
         vertex_array.append(v1);
@@ -191,28 +196,28 @@ namespace
 
     // Shared across RenderWorld and RenderMinimap so animations stay in sync
     // between the main view and the minimap mesh.
-    sf::Clock& blockAnimationClock()
+    bb::Clock& blockAnimationClock()
     {
-        static sf::Clock clock;
+        static bb::Clock clock;
         return clock;
     }
 
-    void applyBlockAnimationShader(sf::RenderStates& states)
+    void applyBlockAnimationShader(bb::RenderStates& states)
     {
-        sf::Shader& shader = AssetManager::getShader(AssetManager::ShaderID::BlockAnimation);
-        const sf::Vector2u atlas_size = BlockAtlas::getTexture().getSize();
+        bb::Shader& shader = AssetManager::getShader(AssetManager::ShaderID::BlockAnimation);
+        const bb::Vector2u atlas_size = BlockAtlas::getTexture().getSize();
 
-        shader.setUniform("texture", sf::Shader::CurrentTexture);
+        shader.setUniform("texture", bb::Shader::CurrentTexture);
         shader.setUniform("u_time", blockAnimationClock().getElapsedTime().asSeconds());
-        shader.setUniform("u_atlas_size", sf::Glsl::Vec2(static_cast<float>(atlas_size.x), static_cast<float>(atlas_size.y)));
+        shader.setUniform("u_atlas_size", bb::Glsl::Vec2(static_cast<float>(atlas_size.x), static_cast<float>(atlas_size.y)));
 
         states.shader = &shader;
     }
 
     // Pack a chunk's lightmap into a flat RGBA buffer: R = block_light * 17,
     // G = sky_light * 17 (so a nibble 0..15 maps exactly to 0..255 — no divide
-    // needed in the shader). Row 0 is world y=0 (bottom); the SFML "image top
-    // = row 0" convention and the client's Y-flipped view line up so this
+    // needed in the shader). Row 0 is world y=0 (bottom); the image top = row 0
+    // convention and the client's Y-flipped view line up so this
     // row ordering samples right-side up on screen.
     std::array<uint8_t, static_cast<size_t>(CHUNK_WIDTH) * static_cast<size_t>(CHUNK_HEIGHT) * 4>
     packChunkLightmap(const ChunkLightData& light)
@@ -239,15 +244,15 @@ namespace
         return pixels;
     }
 
-    // One-time per chunk-position: materialize an RGBA sf::Texture and set
+    // One-time per chunk-position: materialize an RGBA bb::Texture and set
     // GL_LINEAR filtering so the smooth lightmap sampling comes for free.
-    // try_emplace constructs sf::Texture in-place to avoid relying on
-    // sf::Texture being movable in the current SFML version.
-    sf::Texture& ensureLightTexture(ClientWorld& world, int chunk_position)
+    // try_emplace constructs bb::Texture in-place to avoid relying on
+    // bb::Texture being movable.
+    bb::Texture& ensureLightTexture(ClientWorld& world, int chunk_position)
     {
         auto& textures = world.getChunkLightTextures();
         auto [it, inserted] = textures.try_emplace(
-            chunk_position, sf::Vector2u{CHUNK_WIDTH, CHUNK_HEIGHT});
+            chunk_position, bb::Vector2u{CHUNK_WIDTH, CHUNK_HEIGHT});
         if (inserted)
         {
             it->second.setSmooth(true);
@@ -306,7 +311,7 @@ void BuildChunkMesh(ClientWorld& world, int chunk_position)
                 
                 for(int i = bottom; i < y; i++)
                 {
-                    const sf::Vector2f position(x, i);
+                    const bb::Vector2f position(x, i);
 
                     int mid = (bottom + y) / 2;
                     
@@ -317,7 +322,7 @@ void BuildChunkMesh(ClientWorld& world, int chunk_position)
 
                     auto texture_id = block_data.render->texture;
 
-                    const sf::IntRect& texture_uv = BlockAtlas::getUV(texture_id);
+                    const bb::IntRect& texture_uv = BlockAtlas::getUV(texture_id);
 
                     const int world_x = chunk_position * CHUNK_WIDTH + x;
                     const BlockNeighbors neighbors{
@@ -327,17 +332,17 @@ void BuildChunkMesh(ClientWorld& world, int chunk_position)
                         world.getBlock(world_x - 1, y    ).id
                     };
 
-                    const sf::IntRect block_rect = block_data.render->rect(block, neighbors);
-                    sf::IntRect final_uv = {texture_uv.position + block_rect.position, block_rect.size};
+                    const bb::IntRect block_rect = block_data.render->rect(block, neighbors);
+                    bb::IntRect final_uv = {texture_uv.position + block_rect.position, block_rect.size};
 
                     auto bounds = block_data.render->render_bounds(block);
 
-                    sf::FloatRect final_rect = {position + bounds.position, bounds.size};
+                    bb::FloatRect final_rect = {position + bounds.position, bounds.size};
 
                     // Vertex color modulates the atlas sample. Pure black
                     // therefore erased the texture; use a dark gray tint so
                     // the background remains visible beneath the shading.
-                    appendQuad(mesh.background_vertices, final_rect, final_uv, sf::Color(96, 96, 96));
+                    appendQuad(mesh.background_vertices, final_rect, final_uv, bb::Color(96, 96, 96));
                 } 
             }
         }
@@ -371,7 +376,7 @@ void BuildChunkMesh(ClientWorld& world, int chunk_position)
 
             auto block_data = blockDatabase[block.id];
 
-            const sf::Vector2f position(x, y);
+            const bb::Vector2f position(x, y);
 
             const bool sky_exposed_lets_light =
                 block_data.lets_light && y > highest_blocker[x];
@@ -385,7 +390,7 @@ void BuildChunkMesh(ClientWorld& world, int chunk_position)
 
             auto texture_id = block_data.render->texture;
 
-            const sf::IntRect& texture_uv = BlockAtlas::getUV(texture_id);
+            const bb::IntRect& texture_uv = BlockAtlas::getUV(texture_id);
 
             const int world_x = chunk_position * CHUNK_WIDTH + x;
             const BlockNeighbors neighbors{
@@ -395,12 +400,12 @@ void BuildChunkMesh(ClientWorld& world, int chunk_position)
                 world.getBlock(world_x - 1, y    ).id
             };
 
-            const sf::IntRect block_rect = block_data.render->rect(block, neighbors);
-            sf::IntRect final_uv = {texture_uv.position + block_rect.position, block_rect.size};
+            const bb::IntRect block_rect = block_data.render->rect(block, neighbors);
+            bb::IntRect final_uv = {texture_uv.position + block_rect.position, block_rect.size};
 
             auto bounds = block_data.render->render_bounds(block);
 
-            sf::FloatRect final_rect = {position + bounds.position, bounds.size};
+            bb::FloatRect final_rect = {position + bounds.position, bounds.size};
 
             
 
@@ -409,7 +414,7 @@ void BuildChunkMesh(ClientWorld& world, int chunk_position)
             // and samples the texCoord unchanged.
             const BlockAnimation anim = block_data.render->animation(block);
             const uint16_t duration_cs = anim.frame_duration_ms / 10u;
-            sf::Color anim_color = {
+            bb::Color anim_color = {
                 anim.frame_count,
                 static_cast<uint8_t>(std::min<int>(final_uv.size.x, 255)),
                 static_cast<uint8_t>(std::min<uint16_t>(duration_cs, 255)),
@@ -425,11 +430,11 @@ void BuildChunkMesh(ClientWorld& world, int chunk_position)
     chunk.meshDirty = false;
 }
 
-std::pair<sf::Color, sf::Color> getSkyGradient(float t)
+std::pair<bb::Color, bb::Color> getSkyGradient(float t)
 {
     t = std::fmod(t, 1.0f);
 
-    sf::Color top, bottom;
+    bb::Color top, bottom;
 
     if (t < 0.25f)
     {
@@ -459,7 +464,7 @@ std::pair<sf::Color, sf::Color> getSkyGradient(float t)
     return {top, bottom};
 }
 
-std::pair<sf::Color, sf::Color> getSkyGradientWeathered(float t, float rain_intensity, float thunder_intensity)
+std::pair<bb::Color, bb::Color> getSkyGradientWeathered(float t, float rain_intensity, float thunder_intensity)
 {
     auto [top, bottom] = getSkyGradient(t);
 
@@ -469,11 +474,11 @@ std::pair<sf::Color, sf::Color> getSkyGradientWeathered(float t, float rain_inte
     const float rain_k    = std::clamp(rain_intensity,    0.0f, 1.0f);
     const float thunder_k = std::clamp(thunder_intensity, 0.0f, 1.0f);
 
-    constexpr sf::Color rain_tint    {80, 85, 95};
-    constexpr sf::Color thunder_tint {30, 32, 38};
+    constexpr bb::Color rain_tint    {80, 85, 95};
+    constexpr bb::Color thunder_tint {30, 32, 38};
 
-    sf::Color storm_top    = lerpColor(rain_tint,    thunder_tint, thunder_k);
-    sf::Color storm_bottom = lerpColor(rain_tint,    thunder_tint, thunder_k);
+    bb::Color storm_top    = lerpColor(rain_tint,    thunder_tint, thunder_k);
+    bb::Color storm_bottom = lerpColor(rain_tint,    thunder_tint, thunder_k);
 
     // Clamp per channel so weather can only darken the sky — otherwise rain
     // at night would lerp towards the brighter tint and lift sky luminance.
@@ -493,12 +498,12 @@ std::pair<sf::Color, sf::Color> getSkyGradientWeathered(float t, float rain_inte
     return {top, bottom};
 }
 
-void renderSky(sf::RenderTarget& target, sf::Color top, sf::Color bottom)
+void renderSky(bb::RenderContext& target, bb::Color top, bb::Color bottom)
 {
     const float width = static_cast<float>(target.getSize().x);
     const float height = static_cast<float>(target.getSize().y);
 
-    sf::VertexArray sky(sf::PrimitiveType::TriangleStrip, 4);
+    bb::VertexArray sky(bb::PrimitiveType::TriangleStrip, 4);
 
     sky[0].position = {0.0f, 0.0f};
     sky[1].position = {width,    0.0f};
@@ -510,8 +515,8 @@ void renderSky(sf::RenderTarget& target, sf::Color top, sf::Color bottom)
     sky[2].color = bottom;
     sky[3].color = bottom;
 
-    sf::View previous = target.getView();
-    target.setView(sf::View(sf::FloatRect({0.0f, 0.0f}, {width, height})));
+    bb::View previous = target.getView();
+    target.setView(bb::View(bb::FloatRect({0.0f, 0.0f}, {width, height})));
     target.draw(sky);
     target.setView(previous);
 }
@@ -553,15 +558,15 @@ namespace
     }
 }
 
-void renderPrecipitation(ClientWorld& world, sf::Vector2<double> camera,
+void renderPrecipitation(ClientWorld& world, bb::Vector2<double> camera,
                          float rain_intensity, float thunder_intensity,
-                         sf::RenderWindow& window)
+                         bb::RenderWindow& window)
 {
     const float intensity = std::clamp(rain_intensity, 0.0f, 1.0f);
     if (intensity <= 0.001f) return;
 
     // Shared wall-clock timer so rain speed is independent of the simulation
-    // tick. SFML's own clock would also work, but a chrono one survives any
+    // tick. A platform clock would also work, but a chrono one survives any
     // target-rate changes without resetting drop positions.
     static auto time_origin = std::chrono::steady_clock::now();
     const float t = std::chrono::duration<float>(std::chrono::steady_clock::now() - time_origin).count();
@@ -570,7 +575,7 @@ void renderPrecipitation(ClientWorld& world, sf::Vector2<double> camera,
 
     // Screen half-height in blocks under the current view. Drops outside this
     // band are rejected cheaply instead of being drawn offscreen.
-    const sf::View view = window.getView();
+    const bb::View view = window.getView();
     const float screen_half_h_blocks = std::abs(view.getSize().y) * 0.5f / unit_size;
     const float screen_half_w_blocks = view.getSize().x * 0.5f / unit_size;
 
@@ -582,11 +587,11 @@ void renderPrecipitation(ClientWorld& world, sf::Vector2<double> camera,
     // Thunder darkens rain, stormy sky makes bright drops read better.
     const int rain_alpha = static_cast<int>(std::round(160.0f * intensity));
     const int snow_alpha = static_cast<int>(std::round(200.0f * intensity));
-    const sf::Color rain_color(170 - static_cast<int>(40 * thunder_intensity),
+    const bb::Color rain_color(170 - static_cast<int>(40 * thunder_intensity),
                                190 - static_cast<int>(40 * thunder_intensity),
                                255,
                                static_cast<uint8_t>(std::clamp(rain_alpha, 0, 255)));
-    const sf::Color snow_color(240, 245, 255, static_cast<uint8_t>(std::clamp(snow_alpha, 0, 255)));
+    const bb::Color snow_color(240, 245, 255, static_cast<uint8_t>(std::clamp(snow_alpha, 0, 255)));
 
     constexpr float RAIN_FALL_SPEED = 22.0f;   // blocks per second
     constexpr float SNOW_FALL_SPEED = 2.5f;
@@ -596,7 +601,7 @@ void renderPrecipitation(ClientWorld& world, sf::Vector2<double> camera,
     const int rain_drops_per_col = std::max(1, static_cast<int>(std::round(3.0f * intensity)));
     const int snow_drops_per_col = std::max(1, static_cast<int>(std::round(2.0f * intensity)));
 
-    sf::VertexArray vertices(sf::PrimitiveType::Triangles);
+    bb::VertexArray vertices(bb::PrimitiveType::Triangles);
     vertices.resize(0);
 
     auto& chunks = world.getChunks();
@@ -625,7 +630,7 @@ void renderPrecipitation(ClientWorld& world, sf::Vector2<double> camera,
         if (spawn_top    < view_bottom) continue;
 
         const bool is_snow = (precip == Precipitation::Snow);
-        const sf::Color color = is_snow ? snow_color : rain_color;
+        const bb::Color color = is_snow ? snow_color : rain_color;
         const float speed = is_snow ? SNOW_FALL_SPEED : RAIN_FALL_SPEED;
         const int drops = is_snow ? snow_drops_per_col : rain_drops_per_col;
         const float drop_length = is_snow ? 0.16f : 0.55f;
@@ -655,7 +660,7 @@ void renderPrecipitation(ClientWorld& world, sf::Vector2<double> camera,
             const float py_top = drop_y;
             const float py_bot = drop_y - drop_length;
 
-            sf::Vertex v0, v1, v2, v3;
+            bb::Vertex v0, v1, v2, v3;
             v0.position = {px0, py_top}; v0.color = color;
             v1.position = {px1, py_top}; v1.color = color;
             v2.position = {px1, py_bot}; v2.color = color;
@@ -674,7 +679,7 @@ void renderPrecipitation(ClientWorld& world, sf::Vector2<double> camera,
 
     // Vertices are in world coordinates, so apply the same camera->screen
     // transform BuildChunkMesh uses for terrain.
-    sf::RenderStates states;
+    bb::RenderStates states;
     states.transform.translate({static_cast<float>(-camera.x) * unit_size, static_cast<float>(-camera.y) * unit_size});
     states.transform.scale({unit_size, unit_size});
 
@@ -694,7 +699,7 @@ namespace
     }
 }
 
-void renderLightningEntities(World& world, sf::Vector2<double> camera, sf::RenderWindow& window)
+void renderLightningEntities(World& world, bb::Vector2<double> camera, bb::RenderWindow& window)
 {
     const auto& entities = world.getEntities();
 
@@ -708,7 +713,7 @@ void renderLightningEntities(World& world, sf::Vector2<double> camera, sf::Rende
 
     const float unit_size = window.getSize().y / static_cast<float>(WORLD_UNIT_SIZE_FACTOR);
 
-    sf::VertexArray tris(sf::PrimitiveType::Triangles);
+    bb::VertexArray tris(bb::PrimitiveType::Triangles);
 
     for (const auto& [id, entity] : entities)
     {
@@ -722,8 +727,8 @@ void renderLightningEntities(World& world, sf::Vector2<double> camera, sf::Rende
         // ticks it down to zero before despawn.
         const float fade = std::clamp(bolt.lifetime_remaining / 0.5f, 0.0f, 1.0f);
         const uint8_t alpha = static_cast<uint8_t>(std::round(230.0f * fade));
-        const sf::Color core_color(240, 240, 255, alpha);
-        const sf::Color halo_color(180, 210, 255, static_cast<uint8_t>(alpha / 3));
+        const bb::Color core_color(240, 240, 255, alpha);
+        const bb::Color halo_color(180, 210, 255, static_cast<uint8_t>(alpha / 3));
 
         const float base_x = static_cast<float>(transform.position.x) + static_cast<float>(transform.size.x) * 0.5f;
         const float base_y = static_cast<float>(transform.position.y);
@@ -753,11 +758,11 @@ void renderLightningEntities(World& world, sf::Vector2<double> camera, sf::Rende
             // are axis-aligned rects along the segment — the diagonal isn't
             // perfectly perpendicular to the segment, but it's close enough
             // for a zigzag that draws for <0.5s.
-            auto appendSegment = [&](sf::Color color, float thickness)
+            auto appendSegment = [&](bb::Color color, float thickness)
             {
                 const float half = thickness * 0.5f;
 
-                sf::Vertex v0, v1, v2, v3;
+                bb::Vertex v0, v1, v2, v3;
                 v0.position = {prev_x - half, prev_y}; v0.color = color;
                 v1.position = {prev_x + half, prev_y}; v1.color = color;
                 v2.position = {nx    + half, ny};      v2.color = color;
@@ -777,15 +782,15 @@ void renderLightningEntities(World& world, sf::Vector2<double> camera, sf::Rende
 
     if (tris.getVertexCount() == 0) return;
 
-    sf::RenderStates states;
+    bb::RenderStates states;
     states.transform.translate({static_cast<float>(-camera.x) * unit_size, static_cast<float>(-camera.y) * unit_size});
     states.transform.scale({unit_size, unit_size});
-    states.blendMode = sf::BlendAdd;
+    states.blendMode = bb::BlendAdd;
 
     window.draw(tris, states);
 }
 
-void renderLightningFlash(float intensity, sf::RenderTarget& target)
+void renderLightningFlash(float intensity, bb::RenderContext& target)
 {
     const float k = std::clamp(intensity, 0.0f, 1.0f);
     if (k <= 0.0f) return;
@@ -794,24 +799,24 @@ void renderLightningFlash(float intensity, sf::RenderTarget& target)
     const float height = static_cast<float>(target.getSize().y);
 
     const uint8_t alpha = static_cast<uint8_t>(std::round(180.0f * k));
-    const sf::Color flash_color(255, 255, 255, alpha);
+    const bb::Color flash_color(255, 255, 255, alpha);
 
-    sf::VertexArray quad(sf::PrimitiveType::TriangleStrip, 4);
+    bb::VertexArray quad(bb::PrimitiveType::TriangleStrip, 4);
     quad[0].position = {0.0f, 0.0f};
     quad[1].position = {width, 0.0f};
     quad[2].position = {0.0f, height};
     quad[3].position = {width, height};
     for (int i = 0; i < 4; ++i) quad[i].color = flash_color;
 
-    sf::View previous = target.getView();
-    target.setView(sf::View(sf::FloatRect({0.0f, 0.0f}, {width, height})));
+    bb::View previous = target.getView();
+    target.setView(bb::View(bb::FloatRect({0.0f, 0.0f}, {width, height})));
     target.draw(quad);
     target.setView(previous);
 }
 
-void renderSunAndMoon(float phase, sf::RenderWindow& window)
+void renderSunAndMoon(float phase, bb::RenderWindow& window)
 {
-    sf::Shader& shader = AssetManager::getShader(AssetManager::ShaderID::Sun);
+    bb::Shader& shader = AssetManager::getShader(AssetManager::ShaderID::Sun);
 
     float sun_angle  = phase * 2.0f * static_cast<float>(std::numbers::pi);
     float moon_angle = sun_angle + static_cast<float>(std::numbers::pi);
@@ -822,7 +827,7 @@ void renderSunAndMoon(float phase, sf::RenderWindow& window)
     float radius   = W * 0.55f;
     float bodySize = W / 24.0f;
 
-    auto drawBody = [&](float angle, sf::Color core)
+    auto drawBody = [&](float angle, bb::Color core)
     {
         float bx = -std::sin(angle) * radius + W * 0.5f;
         float by =  std::cos(angle) * radius + H;
@@ -830,47 +835,47 @@ void renderSunAndMoon(float phase, sf::RenderWindow& window)
         float glow = 10.f;
         float quadSize = bodySize + glow * 2.0f;
 
-        sf::RectangleShape body({quadSize, quadSize});
+        bb::RectangleShape body({quadSize, quadSize});
         body.setFillColor(core);
         body.setOrigin({quadSize * 0.5f, quadSize * 0.5f});
         body.setPosition({bx, by});
 
-        shader.setUniform("resolution", sf::Glsl::Vec2(W, H));
-        shader.setUniform("sunCenter", sf::Glsl::Vec2(bx, H - by));
+        shader.setUniform("resolution", bb::Glsl::Vec2(W, H));
+        shader.setUniform("sunCenter", bb::Glsl::Vec2(bx, H - by));
         shader.setUniform("sunSize", bodySize * 0.5f);
-        shader.setUniform("sunColor", sf::Glsl::Vec4(
+        shader.setUniform("sunColor", bb::Glsl::Vec4(
             core.r / 255.f, core.g / 255.f, core.b / 255.f, core.a / 255.f));
         shader.setUniform("glowSize", glow);
 
         window.draw(body, &shader);
     };
 
-    sf::View previous = window.getView();
+    bb::View previous = window.getView();
 
-    window.setView(sf::View(sf::FloatRect({0.0f, 0.0f}, {static_cast<float>(window.getSize().x), static_cast<float>(window.getSize().y)})));
+    window.setView(bb::View(bb::FloatRect({0.0f, 0.0f}, {static_cast<float>(window.getSize().x), static_cast<float>(window.getSize().y)})));
 
-    drawBody(moon_angle, sf::Color(235, 235, 245));
-    drawBody(sun_angle,  sf::Color(255, 235, 140));
+    drawBody(moon_angle, bb::Color(235, 235, 245));
+    drawBody(sun_angle,  bb::Color(255, 235, 140));
 
     window.setView(previous);
 }
 
-sf::Vector2f getMouseWorldPosition(const World&, const sf::RenderWindow& window)
+bb::Vector2f getMouseWorldPosition(const World&, const bb::RenderWindow& window)
 {
     float unit_size = window.getView().getSize().y / static_cast<float>(WORLD_UNIT_SIZE_FACTOR);
 
-    sf::Vector2f mouseWorld = window.mapPixelToCoords(sf::Mouse::getPosition(window));
+    bb::Vector2f mouseWorld = window.mapPixelToCoords(bb::Mouse::getPosition(window));
 
     return {-(mouseWorld.x / unit_size), -(mouseWorld.y / unit_size)};
 }
 
-sf::Vector2i getMouseBlockPosition(const World& world, const sf::RenderWindow& window)
+bb::Vector2i getMouseBlockPosition(const World& world, const bb::RenderWindow& window)
 {
     auto mousePos = getMouseWorldPosition(world, window);
     return {static_cast<int>(std::floor(mousePos.x)), static_cast<int>(std::floor(mousePos.y))};
 }
 
-sf::Vector2f getSunWorldPosition(const World& world, sf::Vector2f cameraCenter)
+bb::Vector2f getSunWorldPosition(const World& world, bb::Vector2f cameraCenter)
 {
     constexpr float PI = 3.14159265359f;
     constexpr float SUN_DISTANCE = 200.0f;
@@ -887,7 +892,7 @@ sf::Vector2f getSunWorldPosition(const World& world, sf::Vector2f cameraCenter)
     };
 }
 
-void RenderSkyOccluder(ClientWorld& world, const sf::Vector2<double> camera, sf::RenderWindow& window, sf::Color color)
+void RenderSkyOccluder(ClientWorld& world, const bb::Vector2<double> camera, bb::RenderWindow& window, bb::Color color)
 {
     // Paints the sky bottom color over every non-sky-exposed cell in world
     // space, before the chunk mesh is drawn. The screen-space sky/stars pass
@@ -921,7 +926,7 @@ void RenderSkyOccluder(ClientWorld& world, const sf::Vector2<double> camera, sf:
         float translate_x = static_cast<float>(static_cast<double>(i * CHUNK_WIDTH) - camera.x) * unit_size;
         float translate_y = static_cast<float>(-camera.y) * unit_size;
 
-        sf::RenderStates states;
+        bb::RenderStates states;
         states.transform.translate({translate_x, translate_y});
         states.transform.scale({unit_size, unit_size});
 
@@ -929,7 +934,7 @@ void RenderSkyOccluder(ClientWorld& world, const sf::Vector2<double> camera, sf:
     }
 }
 
-void RenderWorldBackground(ClientWorld& world, const sf::Vector2<double> camera, sf::RenderWindow& window)
+void RenderWorldBackground(ClientWorld& world, const bb::Vector2<double> camera, bb::RenderWindow& window)
 {
     const float unit_size = window.getSize().y / static_cast<float>(WORLD_UNIT_SIZE_FACTOR);
     const int center_chunk = static_cast<int>(std::floor(camera.x / static_cast<double>(CHUNK_WIDTH)));
@@ -945,7 +950,7 @@ void RenderWorldBackground(ClientWorld& world, const sf::Vector2<double> camera,
 
         if (mesh.background_vertices.getVertexCount() == 0) continue;
 
-        sf::RenderStates states;
+        bb::RenderStates states;
         states.texture = &BlockAtlas::getTexture();
         states.transform.translate({
             static_cast<float>((static_cast<double>(i * CHUNK_WIDTH) - camera.x) * unit_size),
@@ -956,7 +961,7 @@ void RenderWorldBackground(ClientWorld& world, const sf::Vector2<double> camera,
     }
 }
 
-void RenderWorld(ClientWorld& world, const sf::Vector2<double> camera, sf::RenderWindow& window)
+void RenderWorld(ClientWorld& world, const bb::Vector2<double> camera, bb::RenderWindow& window)
 {
     float unit_size = window.getSize().y / static_cast<float>(WORLD_UNIT_SIZE_FACTOR);
 
@@ -1034,7 +1039,7 @@ void RenderWorld(ClientWorld& world, const sf::Vector2<double> camera, sf::Rende
         float translate_x = static_cast<float>((static_cast<double>(i * CHUNK_WIDTH) - camera.x)) * unit_size;
         float translate_y = static_cast<float>(-camera.y) * unit_size;
 
-        sf::RenderStates states;
+        bb::RenderStates states;
         states.texture = &BlockAtlas::getTexture();
         states.transform.translate({translate_x, translate_y});
         states.transform.scale({unit_size, unit_size});
@@ -1048,7 +1053,7 @@ void RenderWorld(ClientWorld& world, const sf::Vector2<double> camera, sf::Rende
             // Multiply blend: dst_new = overlay_rgb * dst_old. The shader outputs
             // the final light factor (max of block/sky light, clamped against
             // ambient_min). One extra draw call per visible chunk.
-            sf::Texture& light_tex = ensureLightTexture(world, i);
+            bb::Texture& light_tex = ensureLightTexture(world, i);
             if (chunk.light.texture_dirty)
             {
                 auto pixels = packChunkLightmap(chunk.light);
@@ -1056,10 +1061,10 @@ void RenderWorld(ClientWorld& world, const sf::Vector2<double> camera, sf::Rende
                 chunk.light.texture_dirty = false;
             }
 
-            sf::RenderStates overlay_states;
+            bb::RenderStates overlay_states;
 
-            sf::Shader& lighting_shader = AssetManager::getShader(AssetManager::ShaderID::LightingOverlay);
-            lighting_shader.setUniform("texture", sf::Shader::CurrentTexture);
+            bb::Shader& lighting_shader = AssetManager::getShader(AssetManager::ShaderID::LightingOverlay);
+            lighting_shader.setUniform("texture", bb::Shader::CurrentTexture);
             lighting_shader.setUniform("u_day_factor",      day_factor);
             lighting_shader.setUniform("u_ambient_min",     ambient_min);
             lighting_shader.setUniform("u_night_sky_floor", night_sky_floor);
@@ -1068,16 +1073,16 @@ void RenderWorld(ClientWorld& world, const sf::Vector2<double> camera, sf::Rende
             overlay_states.shader    = &lighting_shader;        
             overlay_states.texture   = &light_tex;
             overlay_states.transform = states.transform;  // same chunk-to-screen mapping
-            overlay_states.blendMode = sf::BlendMultiply;
+            overlay_states.blendMode = bb::BlendMultiply;
 
             window.draw(mesh.lightmap_vertices, overlay_states);
         }
     }
 }
 
-void RenderBlockOverlay(World& world, const sf::Vector2<double> camera, sf::RenderWindow& window, UUID viewerEntityId)
+void RenderBlockOverlay(World& world, const bb::Vector2<double> camera, bb::RenderWindow& window, UUID viewerEntityId)
 {
-    sf::View view({0.0f, 0.0f}, {static_cast<float>(window.getSize().x), static_cast<float>(window.getSize().y)});
+    bb::View view({0.0f, 0.0f}, {static_cast<float>(window.getSize().x), static_cast<float>(window.getSize().y)});
 
     view.setSize({view.getSize().x, -view.getSize().y});
 
@@ -1085,16 +1090,16 @@ void RenderBlockOverlay(World& world, const sf::Vector2<double> camera, sf::Rend
 
     unsigned int unit_size = window.getSize().y / WORLD_UNIT_SIZE_FACTOR;
 
-    sf::Vector2f mouseView = window.mapPixelToCoords(sf::Mouse::getPosition(window));
+    bb::Vector2f mouseView = window.mapPixelToCoords(bb::Mouse::getPosition(window));
     double mouseWorldX = static_cast<double>(mouseView.x) / static_cast<double>(unit_size) + camera.x;
     double mouseWorldY = static_cast<double>(mouseView.y) / static_cast<double>(unit_size) + camera.y;
     int blockX = static_cast<int>(std::floor(mouseWorldX));
     int blockY = static_cast<int>(std::floor(mouseWorldY));
-    sf::Vector2i blockPos{blockX, blockY};
+    bb::Vector2i blockPos{blockX, blockY};
 
     if(world.getBlock(blockX, blockY).id != Blocks::Air && isBlockInRange(world.getEntity(viewerEntityId).getComponent<TransformComponent>(), blockPos, 4.0f))
     {
-        sf::Sprite sprite(AssetManager::getUITexture(AssetManager::UITextureID::Block_Overlay));
+        bb::Sprite sprite(AssetManager::getUITexture(AssetManager::UITextureID::Block_Overlay));
         sprite.setPosition({
             static_cast<float>((static_cast<double>(blockX) - camera.x) * static_cast<double>(unit_size)),
             static_cast<float>((static_cast<double>(blockY) - camera.y) * static_cast<double>(unit_size))
@@ -1116,19 +1121,19 @@ void RenderBlockOverlay(World& world, const sf::Vector2<double> camera, sf::Rend
 
 #include <iostream>
 
-void RenderBlockOutline(World& world, const sf::Vector2<double> camera, const sf::Vector2i block, UUID viewerEntityId, sf::RenderWindow& window)
+void RenderBlockOutline(World& world, const bb::Vector2<double> camera, const bb::Vector2i block, UUID viewerEntityId, bb::RenderWindow& window)
 {
     constexpr float TRANSITION_DURATION = 0.1f;
     constexpr float OPACITY_TRANSITION_DURATION = 0.15f;
     constexpr float INSET = 1.0f / 16.0f;
 
-    static sf::Rect<double> source_rect{};
-    static sf::Rect<double> target_rect{};
-    static sf::Rect<double> current_rect{};
+    static bb::Rect<double> source_rect{};
+    static bb::Rect<double> target_rect{};
+    static bb::Rect<double> current_rect{};
     static float transition_elapsed = TRANSITION_DURATION;
     static float current_opacity = 1.0f;
     static bool initialized = false;
-    static sf::Clock clock;
+    static bb::Clock clock;
 
     const float dt = clock.restart().asSeconds();
 
@@ -1141,19 +1146,19 @@ void RenderBlockOutline(World& world, const sf::Vector2<double> camera, const sf
     const Block hovered_block = world.getBlock(block.x, block.y);
     const bool is_air = hovered_block.id == Blocks::Air;
 
-    auto resolveBounds = [&]() -> sf::FloatRect
+    auto resolveBounds = [&]() -> bb::FloatRect
     {
         auto it = blockDatabase.find(hovered_block.id);
         if (it != blockDatabase.end() && it->second.render.has_value())
         {
-            sf::FloatRect r = it->second.render->render_bounds(hovered_block);
+            bb::FloatRect r = it->second.render->render_bounds(hovered_block);
             if (r.size.x > 0.0f && r.size.y > 0.0f) return r;
         }
         return {{0.0f, 0.0f}, {1.0f, 1.0f}};
     };
 
-    sf::FloatRect local = resolveBounds();
-    sf::Rect<double> target
+    bb::FloatRect local = resolveBounds();
+    bb::Rect<double> target
     {
         {static_cast<double>(block.x) + static_cast<double>(local.position.x),
          static_cast<double>(block.y) + static_cast<double>(local.position.y)},
@@ -1217,17 +1222,17 @@ void RenderBlockOutline(World& world, const sf::Vector2<double> camera, const sf
 
     double inset = std::min(static_cast<double>(INSET), 0.5 * std::min(current_rect.size.x, current_rect.size.y));
 
-    sf::RectangleShape shape(
+    bb::RectangleShape shape(
         {
             static_cast<float>((current_rect.size.x - 2.0 * inset) * unit_size),
             static_cast<float>((current_rect.size.y - 2.0 * inset) * unit_size)
         }
     );
 
-    sf::Color outline_color = Settings::render.selector_color;
+    bb::Color outline_color = Settings::render.selector_color;
     outline_color.a = static_cast<std::uint8_t>(std::round(255.0f * std::clamp(current_opacity, 0.0f, 1.0f)));
 
-    shape.setFillColor(sf::Color::Transparent);
+    shape.setFillColor(bb::Color::Transparent);
     shape.setOutlineColor(outline_color);
     shape.setOutlineThickness(static_cast<float>(inset * unit_size));
 
@@ -1241,31 +1246,31 @@ void RenderBlockOutline(World& world, const sf::Vector2<double> camera, const sf
     window.draw(shape);
 }
 
-void RenderEntityHitboxes(World& world, const sf::Vector2<double> camera, sf::RenderWindow& window)
+void RenderEntityHitboxes(World& world, const bb::Vector2<double> camera, bb::RenderWindow& window)
 {
     const float unit_size = static_cast<float>(window.getSize().y) / static_cast<float>(WORLD_UNIT_SIZE_FACTOR);
     const float thickness = std::max(1.0f, unit_size / 16.0f);
 
-    sf::VertexArray lines(sf::PrimitiveType::Triangles);
+    bb::VertexArray lines(bb::PrimitiveType::Triangles);
 
-    auto pushLine = [&](sf::Vector2f a, sf::Vector2f b, sf::Color color)
+    auto pushLine = [&](bb::Vector2f a, bb::Vector2f b, bb::Color color)
     {
-        sf::Vector2f dir = b - a;
+        bb::Vector2f dir = b - a;
         float len = std::sqrt(dir.x * dir.x + dir.y * dir.y);
         if (len <= 0.0f) return;
-        sf::Vector2f n{-dir.y / len, dir.x / len};
-        sf::Vector2f off = n * (thickness * 0.5f);
+        bb::Vector2f n{-dir.y / len, dir.x / len};
+        bb::Vector2f off = n * (thickness * 0.5f);
 
-        sf::Vertex v0{a - off, color}; v0.texCoords = {0.f, 0.f};
-        sf::Vertex v1{b - off, color}; v1.texCoords = {0.f, 0.f};
-        sf::Vertex v2{b + off, color}; v2.texCoords = {0.f, 0.f};
-        sf::Vertex v3{a + off, color}; v3.texCoords = {0.f, 0.f};
+        bb::Vertex v0{a - off, color}; v0.texCoords = {0.f, 0.f};
+        bb::Vertex v1{b - off, color}; v1.texCoords = {0.f, 0.f};
+        bb::Vertex v2{b + off, color}; v2.texCoords = {0.f, 0.f};
+        bb::Vertex v3{a + off, color}; v3.texCoords = {0.f, 0.f};
 
         lines.append(v0); lines.append(v1); lines.append(v2);
         lines.append(v0); lines.append(v2); lines.append(v3);
     };
 
-    const sf::Color color(0, 255, 0);
+    const bb::Color color(0, 255, 0);
 
     for (auto& [id, entity] : world.getEntities())
     {
@@ -1286,7 +1291,7 @@ void RenderEntityHitboxes(World& world, const sf::Vector2<double> camera, sf::Re
     if (lines.getVertexCount() > 0) window.draw(lines);
 }
 
-void RenderPhysicsVectors(World& world, const sf::Vector2<double> camera, sf::RenderWindow& window)
+void RenderPhysicsVectors(World& world, const bb::Vector2<double> camera, bb::RenderWindow& window)
 {
     const float unit_size = static_cast<float>(window.getSize().y) / static_cast<float>(WORLD_UNIT_SIZE_FACTOR);
     const float thickness = std::max(1.0f, unit_size / 10.0f);
@@ -1299,32 +1304,32 @@ void RenderPhysicsVectors(World& world, const sf::Vector2<double> camera, sf::Re
 
     constexpr double MIN_DRAW_LENGTH = 1e-4;
 
-    sf::VertexArray triangles(sf::PrimitiveType::Triangles);
+    bb::VertexArray triangles(bb::PrimitiveType::Triangles);
 
-    auto pushLine = [&](sf::Vector2f a, sf::Vector2f b, sf::Color color)
+    auto pushLine = [&](bb::Vector2f a, bb::Vector2f b, bb::Color color)
     {
-        sf::Vector2f dir = b - a;
+        bb::Vector2f dir = b - a;
         float len = std::sqrt(dir.x * dir.x + dir.y * dir.y);
         if (len <= 0.0f) return;
-        sf::Vector2f n{-dir.y / len, dir.x / len};
-        sf::Vector2f off = n * (thickness * 0.5f);
+        bb::Vector2f n{-dir.y / len, dir.x / len};
+        bb::Vector2f off = n * (thickness * 0.5f);
 
-        sf::Vertex v0{a - off, color}; v0.texCoords = {0.f, 0.f};
-        sf::Vertex v1{b - off, color}; v1.texCoords = {0.f, 0.f};
-        sf::Vertex v2{b + off, color}; v2.texCoords = {0.f, 0.f};
-        sf::Vertex v3{a + off, color}; v3.texCoords = {0.f, 0.f};
+        bb::Vertex v0{a - off, color}; v0.texCoords = {0.f, 0.f};
+        bb::Vertex v1{b - off, color}; v1.texCoords = {0.f, 0.f};
+        bb::Vertex v2{b + off, color}; v2.texCoords = {0.f, 0.f};
+        bb::Vertex v3{a + off, color}; v3.texCoords = {0.f, 0.f};
 
         triangles.append(v0); triangles.append(v1); triangles.append(v2);
         triangles.append(v0); triangles.append(v2); triangles.append(v3);
     };
 
-    auto pushArrow = [&](sf::Vector2f origin_px, sf::Vector2<double> vec_world, double scale, sf::Color color)
+    auto pushArrow = [&](bb::Vector2f origin_px, bb::Vector2<double> vec_world, double scale, bb::Color color)
     {
-        sf::Vector2<double> scaled = vec_world * scale;
+        bb::Vector2<double> scaled = vec_world * scale;
         double mag = std::sqrt(scaled.x * scaled.x + scaled.y * scaled.y);
         if (mag < MIN_DRAW_LENGTH) return;
 
-        sf::Vector2f tip_px{
+        bb::Vector2f tip_px{
             origin_px.x + static_cast<float>(scaled.x) * unit_size,
             origin_px.y + static_cast<float>(scaled.y) * unit_size
         };
@@ -1333,20 +1338,20 @@ void RenderPhysicsVectors(World& world, const sf::Vector2<double> camera, sf::Re
         // Arrowhead: two short segments back from the tip, angled ±25° from the
         // reversed direction. Head length is clamped so short arrows do not get
         // engulfed by their own head.
-        sf::Vector2f dir_px = tip_px - origin_px;
+        bb::Vector2f dir_px = tip_px - origin_px;
         float dir_len = std::sqrt(dir_px.x * dir_px.x + dir_px.y * dir_px.y);
         if (dir_len <= 0.0f) return;
-        sf::Vector2f unit{dir_px.x / dir_len, dir_px.y / dir_len};
+        bb::Vector2f unit{dir_px.x / dir_len, dir_px.y / dir_len};
         float head_len = std::min(dir_len * 0.35f, unit_size * 0.4f);
         constexpr float ang = 0.4363f; // ~25° in radians
         const float cs = std::cos(ang);
         const float sn = std::sin(ang);
 
-        sf::Vector2f back_left {
+        bb::Vector2f back_left {
             tip_px.x - head_len * ( unit.x * cs + unit.y * sn),
             tip_px.y - head_len * (-unit.x * sn + unit.y * cs)
         };
-        sf::Vector2f back_right{
+        bb::Vector2f back_right{
             tip_px.x - head_len * ( unit.x * cs - unit.y * sn),
             tip_px.y - head_len * ( unit.x * sn + unit.y * cs)
         };
@@ -1354,9 +1359,9 @@ void RenderPhysicsVectors(World& world, const sf::Vector2<double> camera, sf::Re
         pushLine(tip_px, back_right, color);
     };
 
-    const sf::Color velocity_color     (0,   180, 255); // blue  — velocity
-    const sf::Color force_color        (255,  60,  60); // red   — resultant force
-    const sf::Color acceleration_color (255, 200,   0); // amber — acceleration
+    const bb::Color velocity_color     (0,   180, 255); // blue  — velocity
+    const bb::Color force_color        (255,  60,  60); // red   — resultant force
+    const bb::Color acceleration_color (255, 200,   0); // amber — acceleration
 
     for (auto& [id, entity] : world.getEntities())
     {
@@ -1366,8 +1371,8 @@ void RenderPhysicsVectors(World& world, const sf::Vector2<double> camera, sf::Re
         const auto& transform = entity.getComponent<TransformComponent>();
         const auto& physics   = entity.getComponent<PhysicsComponent>();
 
-        const sf::Vector2<double> center = transform.render_position + transform.size / 2.0;
-        sf::Vector2f origin_px{
+        const bb::Vector2<double> center = transform.render_position + transform.size / 2.0;
+        bb::Vector2f origin_px{
             static_cast<float>((center.x - camera.x)) * unit_size,
             static_cast<float>((center.y - camera.y)) * unit_size
         };
@@ -1380,13 +1385,13 @@ void RenderPhysicsVectors(World& world, const sf::Vector2<double> camera, sf::Re
     if (triangles.getVertexCount() > 0) window.draw(triangles);
 }
 
-void RenderBorder(const sf::Vector2<double> camera, float view_scale, sf::RenderWindow& window)
+void RenderBorder(const bb::Vector2<double> camera, float view_scale, bb::RenderWindow& window)
 {
     const float unit_size = static_cast<float>(window.getSize().y) / static_cast<float>(WORLD_UNIT_SIZE_FACTOR);
     const float half_w = static_cast<float>(window.getSize().x) * view_scale * 0.5f;
     const float half_h = static_cast<float>(window.getSize().y) * view_scale * 0.5f;
 
-    sf::Texture& tex = AssetManager::getUITexture(AssetManager::UITextureID::Border);
+    bb::Texture& tex = AssetManager::getUITexture(AssetManager::UITextureID::Border);
     const float tex_w = static_cast<float>(tex.getSize().x);
     const float tex_h = static_cast<float>(tex.getSize().y);
 
@@ -1400,18 +1405,18 @@ void RenderBorder(const sf::Vector2<double> camera, float view_scale, sf::Render
     {
         if (x_left >= x_right) return;
 
-        sf::VertexArray quad(sf::PrimitiveType::Triangles, 6);
-        sf::Vertex bl, br, tr, tl;
+        bb::VertexArray quad(bb::PrimitiveType::Triangles, 6);
+        bb::Vertex bl, br, tr, tl;
         bl.position = {x_left,  y_bottom};  bl.texCoords = {u_left,  v_max};
         br.position = {x_right, y_bottom};  br.texCoords = {u_right, v_max};
         tr.position = {x_right, y_top};     tr.texCoords = {u_right, 0.0f};
         tl.position = {x_left,  y_top};     tl.texCoords = {u_left,  0.0f};
-        bl.color = br.color = tr.color = tl.color = sf::Color(255, 255, 255, 60);
+        bl.color = br.color = tr.color = tl.color = bb::Color(255, 255, 255, 60);
 
         quad[0] = bl; quad[1] = br; quad[2] = tr;
         quad[3] = bl; quad[4] = tr; quad[5] = tl;
 
-        sf::RenderStates states;
+        bb::RenderStates states;
         states.texture = &tex;
         window.draw(quad, states);
     };
@@ -1443,34 +1448,34 @@ void RenderBorder(const sf::Vector2<double> camera, float view_scale, sf::Render
     }
 }
 
-void RenderChunkBorders(const sf::Vector2<double> camera, sf::RenderWindow& window)
+void RenderChunkBorders(const bb::Vector2<double> camera, bb::RenderWindow& window)
 {
     const float unit_size = static_cast<float>(window.getSize().y) / static_cast<float>(WORLD_UNIT_SIZE_FACTOR);
     const float thickness = std::max(1.0f, unit_size / 16.0f);
 
     const int centerChunk = static_cast<int>(std::floor(camera.x / static_cast<double>(CHUNK_WIDTH)));
 
-    sf::VertexArray lines(sf::PrimitiveType::Triangles);
+    bb::VertexArray lines(bb::PrimitiveType::Triangles);
 
-    auto pushLine = [&](sf::Vector2f a, sf::Vector2f b, sf::Color color)
+    auto pushLine = [&](bb::Vector2f a, bb::Vector2f b, bb::Color color)
     {
-        sf::Vector2f dir = b - a;
+        bb::Vector2f dir = b - a;
         float len = std::sqrt(dir.x * dir.x + dir.y * dir.y);
         if (len <= 0.0f) return;
-        sf::Vector2f n{-dir.y / len, dir.x / len};
-        sf::Vector2f off = n * (thickness * 0.5f);
+        bb::Vector2f n{-dir.y / len, dir.x / len};
+        bb::Vector2f off = n * (thickness * 0.5f);
 
-        sf::Vertex v0{a - off, color}; v0.texCoords = {0.f, 0.f};
-        sf::Vertex v1{b - off, color}; v1.texCoords = {0.f, 0.f};
-        sf::Vertex v2{b + off, color}; v2.texCoords = {0.f, 0.f};
-        sf::Vertex v3{a + off, color}; v3.texCoords = {0.f, 0.f};
+        bb::Vertex v0{a - off, color}; v0.texCoords = {0.f, 0.f};
+        bb::Vertex v1{b - off, color}; v1.texCoords = {0.f, 0.f};
+        bb::Vertex v2{b + off, color}; v2.texCoords = {0.f, 0.f};
+        bb::Vertex v3{a + off, color}; v3.texCoords = {0.f, 0.f};
 
         lines.append(v0); lines.append(v1); lines.append(v2);
         lines.append(v0); lines.append(v2); lines.append(v3);
     };
 
-    const sf::Color side_color(255, 255, 0);
-    const sf::Color cap_color(255, 128, 0);
+    const bb::Color side_color(255, 255, 0);
+    const bb::Color cap_color(255, 128, 0);
 
     const float y_bottom = static_cast<float>(0.0 - camera.y) * unit_size;
     const float y_top    = static_cast<float>(static_cast<double>(CHUNK_HEIGHT) - camera.y) * unit_size;
@@ -1501,7 +1506,7 @@ void RenderChunkBorders(const sf::Vector2<double> camera, sf::RenderWindow& wind
 // the overlay mirrors the block's state: the first stage appears as soon
 // as mining starts, and the final stage covers the whole block the frame
 // before it breaks.
-void RenderBlockDestruction(World& world, sf::Vector2<double> camera, sf::RenderWindow& window)
+void RenderBlockDestruction(World& world, bb::Vector2<double> camera, bb::RenderWindow& window)
 {
     static const PerlinNoise3D destruction_noise(0xB10CB17u);
 
@@ -1513,7 +1518,7 @@ void RenderBlockDestruction(World& world, sf::Vector2<double> camera, sf::Render
     const float unit_size = static_cast<float>(window.getSize().y) / static_cast<float>(WORLD_UNIT_SIZE_FACTOR);
     const double pixel_world = 1.0 / static_cast<double>(RES);
 
-    sf::VertexArray triangles(sf::PrimitiveType::Triangles);
+    bb::VertexArray triangles(bb::PrimitiveType::Triangles);
 
     for (auto& [id, entity] : world.getEntities())
     {
@@ -1522,7 +1527,7 @@ void RenderBlockDestruction(World& world, sf::Vector2<double> camera, sf::Render
         const auto& player = entity.getComponent<PlayerControlledComponent>();
         if (!player.mid_attack || player.mining_time <= 0.0f) continue;
 
-        const sf::Vector2i bp = player.mining_block;
+        const bb::Vector2i bp = player.mining_block;
         const Block block = world.getBlock(bp.x, bp.y);
         if (block.id == Blocks::Air) continue;
 
@@ -1538,9 +1543,9 @@ void RenderBlockDestruction(World& world, sf::Vector2<double> camera, sf::Render
         const float effective = static_cast<float>(stage) / static_cast<float>(STAGES);
 
         // Clip to the block's visible footprint (water, doors, …).
-        const sf::FloatRect bounds = bd.render.has_value()
+        const bb::FloatRect bounds = bd.render.has_value()
             ? bd.render->render_bounds(block)
-            : sf::FloatRect{{0.0f, 0.0f}, {1.0f, 1.0f}};
+            : bb::FloatRect{{0.0f, 0.0f}, {1.0f, 1.0f}};
         if (bounds.size.x <= 0.0f || bounds.size.y <= 0.0f) continue;
 
         for (int py = 0; py < RES; ++py)
@@ -1564,11 +1569,11 @@ void RenderBlockDestruction(World& world, sf::Vector2<double> camera, sf::Render
                 const float wy0 = static_cast<float>(static_cast<double>(bp.y) + ly                 - camera.y) * unit_size;
                 const float wy1 = static_cast<float>(static_cast<double>(bp.y) + ly + pixel_world   - camera.y) * unit_size;
 
-                const sf::Color c(0, 0, 0, 170);
-                const sf::Vertex v0{{wx0, wy0}, c};
-                const sf::Vertex v1{{wx1, wy0}, c};
-                const sf::Vertex v2{{wx1, wy1}, c};
-                const sf::Vertex v3{{wx0, wy1}, c};
+                const bb::Color c(0, 0, 0, 170);
+                const bb::Vertex v0{{wx0, wy0}, c};
+                const bb::Vertex v1{{wx1, wy0}, c};
+                const bb::Vertex v2{{wx1, wy1}, c};
+                const bb::Vertex v3{{wx0, wy1}, c};
                 triangles.append(v0); triangles.append(v1); triangles.append(v2);
                 triangles.append(v0); triangles.append(v2); triangles.append(v3);
             }
@@ -1590,7 +1595,7 @@ static float wrapToPi(float a)
 }
 
 
-static void buildLitTriangles(World& world, sf::Vector2f source, sf::Vector2f cameraCenter, float halfViewW, float halfViewH, float maxDistance, unsigned int unit_size, sf::VertexArray& out)
+static void buildLitTriangles(World& world, bb::Vector2f source, bb::Vector2f cameraCenter, float halfViewW, float halfViewH, float maxDistance, unsigned int unit_size, bb::VertexArray& out)
 {
     constexpr float PI = 3.14159265359f;
     constexpr float STEP_DEG = 0.02f;
@@ -1600,7 +1605,7 @@ static void buildLitTriangles(World& world, sf::Vector2f source, sf::Vector2f ca
 
     const float halfStepSin = std::sin(STEP_RAD * 0.5f);
 
-    sf::Vector2f corners[4] =
+    bb::Vector2f corners[4] =
     {
         {cameraCenter.x - halfViewW, cameraCenter.y - halfViewH},
         {cameraCenter.x + halfViewW, cameraCenter.y - halfViewH},
@@ -1679,19 +1684,19 @@ static void buildLitTriangles(World& world, sf::Vector2f source, sf::Vector2f ca
 
         constexpr float FADE_DISTANCE = 15.0f;
 
-        sf::Vector2f innerBase{source.x + dx * hit_t, source.y + dy * hit_t};
-        sf::Vector2f outerBase{source.x + dx * (hit_t + FADE_DISTANCE), source.y + dy * (hit_t + FADE_DISTANCE)};
+        bb::Vector2f innerBase{source.x + dx * hit_t, source.y + dy * hit_t};
+        bb::Vector2f outerBase{source.x + dx * (hit_t + FADE_DISTANCE), source.y + dy * (hit_t + FADE_DISTANCE)};
 
         float halfWidthInner = hit_t * halfStepSin;
         float halfWidthOuter = (hit_t + FADE_DISTANCE) * halfStepSin;
 
-        sf::Vector2f perpInner{-dy * halfWidthInner, dx * halfWidthInner};
-        sf::Vector2f perpOuter{-dy * halfWidthOuter, dx * halfWidthOuter};
+        bb::Vector2f perpInner{-dy * halfWidthInner, dx * halfWidthInner};
+        bb::Vector2f perpOuter{-dy * halfWidthOuter, dx * halfWidthOuter};
 
-        sf::Color fullClear{0, 0, 0, 0};
-        sf::Color noClear  {0, 0, 0, 215};
+        bb::Color fullClear{0, 0, 0, 0};
+        bb::Color noClear  {0, 0, 0, 215};
 
-        sf::Vertex v_apex, v_inL, v_inR, v_outL, v_outR;
+        bb::Vertex v_apex, v_inL, v_inR, v_outL, v_outR;
 
         v_apex.position = {source.x * unit_size, source.y * unit_size};
         v_inL.position  = {(innerBase.x + perpInner.x) * unit_size, (innerBase.y + perpInner.y) * unit_size};
@@ -1719,62 +1724,62 @@ static void buildLitTriangles(World& world, sf::Vector2f source, sf::Vector2f ca
     }
 }
 
-void RenderLightRays(World& world, sf::RenderWindow& window)
+void RenderLightRays(World& world, bb::RenderWindow& window)
 {
-    static std::unique_ptr<sf::RenderTexture> shadowMap;
-    static sf::Vector2u lastSize{0, 0};
+    static std::unique_ptr<bb::RenderTexture> shadowMap;
+    static bb::Vector2u lastSize{0, 0};
 
-    sf::Vector2u windowSize = window.getSize();
+    bb::Vector2u windowSize = window.getSize();
 
     if(!shadowMap || lastSize != windowSize)
     {
-        shadowMap = std::make_unique<sf::RenderTexture>(windowSize);
+        shadowMap = std::make_unique<bb::RenderTexture>(windowSize);
         lastSize = windowSize;
     }
 
     unsigned int unit_size = windowSize.y / WORLD_UNIT_SIZE_FACTOR;
 
-    sf::Vector2f cameraCenter
+    bb::Vector2f cameraCenter
     {
         window.getView().getCenter().x / static_cast<float>(unit_size),
         window.getView().getCenter().y / static_cast<float>(unit_size)
     };
 
-    sf::Vector2f viewSize = window.getView().getSize();
+    bb::Vector2f viewSize = window.getView().getSize();
     float halfViewW = std::abs(viewSize.x) * 0.5f / static_cast<float>(unit_size);
     float halfViewH = std::abs(viewSize.y) * 0.5f / static_cast<float>(unit_size);
 
-    sf::Vector2f sun = getSunWorldPosition(world, cameraCenter);
+    bb::Vector2f sun = getSunWorldPosition(world, cameraCenter);
 
-    shadowMap->clear(sf::Color(2, 4, 14, 215));
+    shadowMap->clear(bb::Color(2, 4, 14, 215));
     shadowMap->setView(window.getView());
 
-    sf::VertexArray litTriangles(sf::PrimitiveType::Triangles);
+    bb::VertexArray litTriangles(bb::PrimitiveType::Triangles);
     buildLitTriangles(world, sun, cameraCenter, halfViewW, halfViewH, 600.0f, unit_size, litTriangles);
 
-    sf::BlendMode minAlphaBlend(
-        sf::BlendMode::Factor::Zero, sf::BlendMode::Factor::One, sf::BlendMode::Equation::Add,
-        sf::BlendMode::Factor::One,  sf::BlendMode::Factor::One, sf::BlendMode::Equation::Min
+    bb::BlendMode minAlphaBlend(
+        bb::BlendMode::Factor::Zero, bb::BlendMode::Factor::One, bb::BlendMode::Equation::Add,
+        bb::BlendMode::Factor::One,  bb::BlendMode::Factor::One, bb::BlendMode::Equation::Min
     );
 
-    sf::RenderStates states;
+    bb::RenderStates states;
     states.blendMode = minAlphaBlend;
     shadowMap->draw(litTriangles, states);
 
     shadowMap->display();
 
-    sf::View savedView = window.getView();
-    window.setView(sf::View(sf::FloatRect({0.0f, 0.0f}, sf::Vector2f(windowSize))));
+    bb::View savedView = window.getView();
+    window.setView(bb::View(bb::FloatRect({0.0f, 0.0f}, bb::Vector2f(windowSize))));
 
-    sf::Sprite shadowSprite(shadowMap->getTexture());
+    bb::Sprite shadowSprite(shadowMap->getTexture());
     window.draw(shadowSprite);
 
     window.setView(savedView);
 }
 
-sf::Color lerpColor(sf::Color a, sf::Color b, float t)
+bb::Color lerpColor(bb::Color a, bb::Color b, float t)
 {
-    return sf::Color
+    return bb::Color
     (
         a.r + (b.r - a.r) * t,
         a.g + (b.g - a.g) * t,
@@ -1782,7 +1787,7 @@ sf::Color lerpColor(sf::Color a, sf::Color b, float t)
     );
 }
 
-sf::Texture generateBackground()
+bb::Texture generateBackground()
 {
     std::random_device rd;
     unsigned int seed = rd();
@@ -1902,13 +1907,15 @@ sf::Texture generateBackground()
         cameraY = bottomView + viewBlocksH * 0.5f;
     }
 
-    sf::RenderTexture rt(sf::Vector2u{OUT_W, OUT_H});
+    bb::RenderTexture rt(bb::Vector2u{OUT_W, OUT_H});
+    rt.setView(bb::View(bb::FloatRect({0.0f, 0.0f},
+                                      {static_cast<float>(OUT_W), static_cast<float>(OUT_H)})));
     rt.clear();
 
-    constexpr sf::Color skyTop   {80, 160, 240};
-    constexpr sf::Color skyBottom{170, 215, 255};
+    constexpr bb::Color skyTop   {80, 160, 240};
+    constexpr bb::Color skyBottom{170, 215, 255};
 
-    sf::VertexArray sky(sf::PrimitiveType::TriangleStrip, 4);
+    bb::VertexArray sky(bb::PrimitiveType::TriangleStrip, 4);
     sky[0].position = {0.0f, 0.0f};
     sky[1].position = {static_cast<float>(OUT_W), 0.0f};
     sky[2].position = {0.0f, static_cast<float>(OUT_H)};
@@ -1940,10 +1947,10 @@ sf::Texture generateBackground()
                 getBlock(wx,     wy - 1).id,
                 getBlock(wx - 1, wy    ).id
             };
-            const sf::IntRect uv = data.render->rect(block, neighbors);
+            const bb::IntRect uv = data.render->rect(block, neighbors);
             if (uv.size.x <= 0 || uv.size.y <= 0) continue;
 
-            sf::Sprite sprite(AssetManager::getGameTexture(data.render->texture));
+            bb::Sprite sprite(AssetManager::getGameTexture(data.render->texture));
             sprite.setTextureRect(uv);
 
             const float py = (cameraY + viewBlocksH * 0.5f - static_cast<float>(wy + 1)) * UNIT_SIZE;
@@ -1958,45 +1965,45 @@ sf::Texture generateBackground()
     }
 
     rt.display();
-    return sf::Texture(rt.getTexture());
+    return bb::Texture(rt.getTexture());
 }
 
-void renderUIBackground(sf::FloatRect bounds, sf::RenderTarget& target)
+void renderUIBackground(bb::FloatRect bounds, bb::RenderContext& target)
 {
         
 }
 
-sf::Vector2i getMouseBlockPosition(sf::Vector2<double> camera, const sf::RenderWindow& window)
+bb::Vector2i getMouseBlockPosition(bb::Vector2<double> camera, const bb::RenderWindow& window)
 {
     auto world_position = getMouseWorldPosition(camera, window);
 
     return {static_cast<int>(std::floor(world_position.x)), static_cast<int>(std::floor(world_position.y))};
 }
 
-sf::Vector2<double> getMouseWorldPosition(sf::Vector2<double> camera, const sf::RenderWindow& window)
+bb::Vector2<double> getMouseWorldPosition(bb::Vector2<double> camera, const bb::RenderWindow& window)
 {
     double unit_size = static_cast<double>(window.getSize().y) / static_cast<double>(WORLD_UNIT_SIZE_FACTOR);
 
-    sf::Vector2f mouseWorld = window.mapPixelToCoords(sf::Mouse::getPosition(window));
+    bb::Vector2f mouseWorld = window.mapPixelToCoords(bb::Mouse::getPosition(window));
 
-    return camera + sf::Vector2<double>{(mouseWorld.x / unit_size), (mouseWorld.y / unit_size)};
+    return camera + bb::Vector2<double>{(mouseWorld.x / unit_size), (mouseWorld.y / unit_size)};
 }
 
 
 struct Star
 {
-    sf::Vector2f position;
+    bb::Vector2f position;
     float size;
     float brightness;
     float twinkleSpeed;
     float twinklePhase;
 };
 
-void renderStars(float phase, sf::RenderWindow& window)
+void renderStars(float phase, bb::RenderWindow& window)
 {
     static std::vector<Star> stars;
-    static sf::Vector2u window_size_generated;
-    static sf::Clock twinkleClock;
+    static bb::Vector2u window_size_generated;
+    static bb::Clock twinkleClock;
 
     const float W = static_cast<float>(window.getSize().x);
     const float H = static_cast<float>(window.getSize().y);
@@ -2034,7 +2041,7 @@ void renderStars(float phase, sf::RenderWindow& window)
 
     float t = twinkleClock.getElapsedTime().asSeconds();
 
-    sf::VertexArray quads(sf::PrimitiveType::Triangles, stars.size() * 6);
+    bb::VertexArray quads(bb::PrimitiveType::Triangles, stars.size() * 6);
     std::size_t vi = 0;
 
     for (const Star& s : stars)
@@ -2046,7 +2053,7 @@ void renderStars(float phase, sf::RenderWindow& window)
         twinkle = std::clamp(twinkle, 0.0f, 1.0f);
 
         auto alpha = static_cast<std::uint8_t>(255.f * s.brightness * twinkle * nightFactor);
-        sf::Color c(255, 255, 255, alpha);
+        bb::Color c(255, 255, 255, alpha);
 
         float x0 = s.position.x;
         float y0 = s.position.y;
@@ -2063,11 +2070,11 @@ void renderStars(float phase, sf::RenderWindow& window)
         vi += 6;
     }
 
-    sf::View previous = window.getView();
-    window.setView(sf::View(sf::FloatRect({0.f, 0.f}, {W, H})));
+    bb::View previous = window.getView();
+    window.setView(bb::View(bb::FloatRect({0.f, 0.f}, {W, H})));
 
-    sf::RenderStates states;
-    states.blendMode = sf::BlendAdd;
+    bb::RenderStates states;
+    states.blendMode = bb::BlendAdd;
     window.draw(quads, states);
 
     window.setView(previous);
@@ -2147,7 +2154,7 @@ void NetworkInterpolationSystem(World& world, double render_tick)
                 const double raw_overshoot = render_tick - static_cast<double>(b.tick);
                 const double overshoot = std::min(raw_overshoot, MAX_EXTRAPOLATION_TICKS);
                 const double alpha = 1.0 + overshoot / span;
-                sf::Vector2<double> predicted = a.position + (b.position - a.position) * alpha;
+                bb::Vector2<double> predicted = a.position + (b.position - a.position) * alpha;
                 if (dir_clamp != 0.0)
                 {
                     const double delta_x = predicted.x - b.position.x;
@@ -2184,32 +2191,32 @@ void NetworkInterpolationSystem(World& world, double render_tick)
     }
 }
 
-sf::Color getRarityColor(ItemRarity rarity)
+bb::Color getRarityColor(ItemRarity rarity)
 {
     switch(rarity)
     {
     case ItemRarity::Common:
 
-        return sf::Color::White;
+        return bb::Color::White;
 
     case ItemRarity::Rare:
 
-        return sf::Color::Green;
+        return bb::Color::Green;
 
     case ItemRarity::Super_Rare:
 
-        return sf::Color::Blue;
+        return bb::Color::Blue;
 
     case ItemRarity::Epic:
 
-        return sf::Color(128, 0, 128);
+        return bb::Color(128, 0, 128);
 
     case ItemRarity::Mythic:
 
-        return sf::Color::Red;
+        return bb::Color::Red;
     }
 
-    return sf::Color::Black;
+    return bb::Color::Black;
 }
 
 
@@ -2242,14 +2249,14 @@ namespace
     }
 }
 
-void renderItemInfo(sf::Vector2f position, const ItemStack& item, sf::RenderTarget& target)
+void renderItemInfo(bb::Vector2f position, const ItemStack& item, bb::RenderContext& target)
 {
     const auto& item_data = itemDatabase[item.itemID];
 
     struct Line
     {
         std::string text;
-        sf::Color   color;
+        bb::Color   color;
     };
 
     std::vector<Line> lines;
@@ -2263,9 +2270,9 @@ void renderItemInfo(sf::Vector2f position, const ItemStack& item, sf::RenderTarg
         float ratio = max_dur == 0 ? 1.0f :
             static_cast<float>(cur_dur) / static_cast<float>(max_dur);
 
-        sf::Color bar_color = sf::Color::Green;
-        if (ratio < 0.33f)      bar_color = sf::Color::Red;
-        else if (ratio < 0.66f) bar_color = sf::Color(255, 165, 0);
+        bb::Color bar_color = bb::Color::Green;
+        if (ratio < 0.33f)      bar_color = bb::Color::Red;
+        else if (ratio < 0.66f) bar_color = bb::Color(255, 165, 0);
 
         lines.push_back({
             "Durability: " + std::to_string(cur_dur) + " / " + std::to_string(max_dur),
@@ -2284,7 +2291,7 @@ void renderItemInfo(sf::Vector2f position, const ItemStack& item, sf::RenderTarg
                     if (e.id == EnchantID::None) continue;
                     lines.push_back({
                         enchantName(e.id) + " " + romanNumeral(e.level),
-                        sf::Color(170, 170, 255)
+                        bb::Color(170, 170, 255)
                     });
                 }
             }
@@ -2308,7 +2315,7 @@ void renderItemInfo(sf::Vector2f position, const ItemStack& item, sf::RenderTarg
                     int seconds = static_cast<int>(bottle->duration + 0.5f);
                     lines.push_back({
                         std::to_string(seconds) + "s",
-                        sf::Color(200, 200, 200)
+                        bb::Color(200, 200, 200)
                     });
                 }
             }
@@ -2325,22 +2332,22 @@ void renderItemInfo(sf::Vector2f position, const ItemStack& item, sf::RenderTarg
         }
         lines.push_back({
             "Rubyness: " + letter,
-            sf::Color(220, 60, 90)
+            bb::Color(220, 60, 90)
         });
     }
 
     lines.push_back({
         "ID: " + item.itemID,
-        sf::Color(160, 160, 160)
+        bb::Color(160, 160, 160)
     });
 
     auto& font = AssetManager::getFont(AssetManager::FontID::PressStart2P);
 
-    std::vector<sf::Text> texts;
+    std::vector<bb::Text> texts;
     texts.reserve(lines.size());
     for (const Line& l : lines)
     {
-        sf::Text t(font, l.text, TEXT_SIZE);
+        bb::Text t(font, l.text, TEXT_SIZE);
         t.setFillColor(l.color);
         texts.push_back(std::move(t));
     }
@@ -2353,9 +2360,9 @@ void renderItemInfo(sf::Vector2f position, const ItemStack& item, sf::RenderTarg
     std::vector<float> line_heights;
     line_heights.reserve(texts.size());
 
-    for (const sf::Text& t : texts)
+    for (const bb::Text& t : texts)
     {
-        sf::FloatRect b = t.getLocalBounds();
+        bb::FloatRect b = t.getLocalBounds();
         max_width = std::max(max_width, b.size.x);
         line_heights.push_back(b.size.y);
         total_height += b.size.y;
@@ -2365,16 +2372,16 @@ void renderItemInfo(sf::Vector2f position, const ItemStack& item, sf::RenderTarg
     float frameWidth  = max_width + padding * 2.0f;
     float frameHeight = total_height + padding * 2.0f;
 
-    sf::Vector2f framePos = position + sf::Vector2f(15.0f, 15.0f);
-    sf::Vector2u windowSize = target.getSize();
+    bb::Vector2f framePos = position + bb::Vector2f(15.0f, 15.0f);
+    bb::Vector2u windowSize = target.getSize();
 
     if (framePos.x + frameWidth > windowSize.x)  framePos.x = windowSize.x - frameWidth;
     if (framePos.y + frameHeight > windowSize.y) framePos.y = windowSize.y - frameHeight;
 
-    sf::RectangleShape frame({frameWidth, frameHeight});
+    bb::RectangleShape frame({frameWidth, frameHeight});
     frame.setPosition(framePos);
-    frame.setFillColor(sf::Color(0, 0, 0, 200));
-    frame.setOutlineColor(sf::Color::White);
+    frame.setFillColor(bb::Color(0, 0, 0, 200));
+    frame.setOutlineColor(bb::Color::White);
     frame.setOutlineThickness(1.0f);
     target.draw(frame);
 
@@ -2387,11 +2394,11 @@ void renderItemInfo(sf::Vector2f position, const ItemStack& item, sf::RenderTarg
     }
 }
 
-void renderBar(int max, int value, sf::Color primary_color, sf::Color secondary_color, sf::FloatRect bounds, sf::RenderTarget& target)
+void renderBar(int max, int value, bb::Color primary_color, bb::Color secondary_color, bb::FloatRect bounds, bb::RenderContext& target)
 {
-    sf::RectangleShape background(bounds.size);
+    bb::RectangleShape background(bounds.size);
     background.setPosition(bounds.position);
-    background.setFillColor(sf::Color(72, 72, 72, 125));
+    background.setFillColor(bb::Color(72, 72, 72, 125));
 
     target.draw(background);
 
@@ -2400,7 +2407,7 @@ void renderBar(int max, int value, sf::Color primary_color, sf::Color secondary_
         : 0.0f;
 
     static const PerlinNoise3D bar_perlin(1337u);
-    static sf::Clock bar_clock;
+    static bb::Clock bar_clock;
     const float t = bar_clock.getElapsedTime().asSeconds();
 
     if (factor > 0.0f)
@@ -2417,7 +2424,7 @@ void renderBar(int max, int value, sf::Color primary_color, sf::Color secondary_
         };
 
         auto sample = [&](float u, float v) {
-            const sf::Color base = lerpColor(secondary_color, primary_color, u);
+            const bb::Color base = lerpColor(secondary_color, primary_color, u);
 
             const double n1 = bar_perlin.noise(u * 10.0, v * 6.0, t * 0.8);
             const double n2 = bar_perlin.noise(u * 24.0 + 11.3, v * 14.0, t * 1.8 + 7.7);
@@ -2429,7 +2436,7 @@ void renderBar(int max, int value, sf::Color primary_color, sf::Color secondary_
 
             const float brightness = 0.55f + n * 1.15f;
 
-            return sf::Color(
+            return bb::Color(
                 clip(base.r * brightness),
                 clip(base.g * brightness),
                 clip(base.b * brightness),
@@ -2442,7 +2449,7 @@ void renderBar(int max, int value, sf::Color primary_color, sf::Color secondary_
             const int cols = std::max(1, static_cast<int>(noise_width / cell_px));
             const int rows = std::max(2, static_cast<int>(bounds.size.y / cell_px));
 
-            sf::VertexArray cells(sf::PrimitiveType::Triangles, static_cast<std::size_t>(cols) * static_cast<std::size_t>(rows) * 6);
+            bb::VertexArray cells(bb::PrimitiveType::Triangles, static_cast<std::size_t>(cols) * static_cast<std::size_t>(rows) * 6);
 
             for (int row = 0; row < rows; ++row)
             {
@@ -2450,7 +2457,7 @@ void renderBar(int max, int value, sf::Color primary_color, sf::Color secondary_
                 {
                     const float u = (static_cast<float>(col) + 0.5f) / static_cast<float>(cols);
                     const float v = (static_cast<float>(row) + 0.5f) / static_cast<float>(rows);
-                    const sf::Color c = sample(u, v);
+                    const bb::Color c = sample(u, v);
 
                     const float x0 = bounds.position.x + noise_width * static_cast<float>(col)     / static_cast<float>(cols);
                     const float x1 = bounds.position.x + noise_width * static_cast<float>(col + 1) / static_cast<float>(cols);
@@ -2458,50 +2465,50 @@ void renderBar(int max, int value, sf::Color primary_color, sf::Color secondary_
                     const float y1 = bounds.position.y + bounds.size.y * static_cast<float>(row + 1) / static_cast<float>(rows);
 
                     const std::size_t i = (static_cast<std::size_t>(row) * static_cast<std::size_t>(cols) + static_cast<std::size_t>(col)) * 6;
-                    cells[i + 0] = sf::Vertex{{x0, y0}, c};
-                    cells[i + 1] = sf::Vertex{{x1, y0}, c};
-                    cells[i + 2] = sf::Vertex{{x1, y1}, c};
-                    cells[i + 3] = sf::Vertex{{x0, y0}, c};
-                    cells[i + 4] = sf::Vertex{{x1, y1}, c};
-                    cells[i + 5] = sf::Vertex{{x0, y1}, c};
+                    cells[i + 0] = bb::Vertex{{x0, y0}, c};
+                    cells[i + 1] = bb::Vertex{{x1, y0}, c};
+                    cells[i + 2] = bb::Vertex{{x1, y1}, c};
+                    cells[i + 3] = bb::Vertex{{x0, y0}, c};
+                    cells[i + 4] = bb::Vertex{{x1, y1}, c};
+                    cells[i + 5] = bb::Vertex{{x0, y1}, c};
                 }
             }
 
             target.draw(cells);
         }
 
-        sf::RectangleShape leading({leading_edge, bounds.size.y});
+        bb::RectangleShape leading({leading_edge, bounds.size.y});
         leading.setPosition({bounds.position.x + noise_width, bounds.position.y});
         leading.setFillColor(primary_color);
         target.draw(leading);
     }
 
     const float frame_thickness = std::max(1.0f, bounds.size.y * 0.06f);
-    sf::RectangleShape frame(bounds.size);
+    bb::RectangleShape frame(bounds.size);
     frame.setPosition(bounds.position);
-    frame.setFillColor(sf::Color::Transparent);
-    frame.setOutlineColor(sf::Color(0, 0, 0, 220));
+    frame.setFillColor(bb::Color::Transparent);
+    frame.setOutlineColor(bb::Color(0, 0, 0, 220));
     frame.setOutlineThickness(-frame_thickness);
     target.draw(frame);
 
     const unsigned int character_size = std::max(8u, static_cast<unsigned int>(bounds.size.y * 0.4f));
-    sf::Text value_text(AssetManager::getFont(AssetManager::FontID::PressStart2P),
+    bb::Text value_text(AssetManager::getFont(AssetManager::FontID::PressStart2P),
                         std::to_string(value),
                         character_size);
-    value_text.setFillColor(sf::Color::White);
+    value_text.setFillColor(bb::Color::White);
 
-    const sf::FloatRect text_bounds = value_text.getLocalBounds();
+    const bb::FloatRect text_bounds = value_text.getLocalBounds();
     value_text.setOrigin({text_bounds.position.x + text_bounds.size.x * 0.5f,
                           text_bounds.position.y + text_bounds.size.y * 0.5f});
     value_text.setPosition(bounds.position + bounds.size * 0.5f);
     target.draw(value_text);
 }
 
-void renderBars(const std::vector<BarData>& bars, sf::Vector2f position, sf::RenderTarget& target)
+void renderBars(const std::vector<BarData>& bars, bb::Vector2f position, bb::RenderContext& target)
 {
     if (bars.empty()) return;
 
-    const sf::Vector2u target_size = target.getSize();
+    const bb::Vector2u target_size = target.getSize();
     const float bar_width = static_cast<float>(target_size.x) * 0.1f;
     const float bar_height = static_cast<float>(target_size.x) * 0.025f;
     const float spacing = bar_height * 0.35f;
@@ -2510,19 +2517,19 @@ void renderBars(const std::vector<BarData>& bars, sf::Vector2f position, sf::Ren
     const float panel_height = padding * 2.0f
         + bar_height * static_cast<float>(bars.size())
         + spacing * static_cast<float>(bars.size() - 1);
-    const sf::Vector2f panel_position{
+    const bb::Vector2f panel_position{
         position.x - padding,
         position.y - static_cast<float>(bars.size() - 1) * (bar_height + spacing) - padding
     };
 
-    sf::RectangleShape background({panel_width, panel_height});
+    bb::RectangleShape background({panel_width, panel_height});
     background.setPosition(panel_position);
-    background.setFillColor(sf::Color(0, 0, 0, 160));
+    background.setFillColor(bb::Color(0, 0, 0, 160));
     target.draw(background);
 
     for (std::size_t i = 0; i < bars.size(); ++i)
     {
-        const sf::FloatRect bounds{
+        const bb::FloatRect bounds{
             {position.x,
              position.y - static_cast<float>(i) * (bar_height + spacing)},
             {bar_width, bar_height}
@@ -2532,12 +2539,12 @@ void renderBars(const std::vector<BarData>& bars, sf::Vector2f position, sf::Ren
     }
 }
 
-void renderHotbar(std::array<ItemStack, 9> items, uint8_t selected_slot, sf::RenderTarget& target)
+void renderHotbar(std::array<ItemStack, 9> items, uint8_t selected_slot, bb::RenderContext& target)
 {
-    sf::Vector2f size = {static_cast<float>(target.getSize().x) * 0.5f, static_cast<float>(target.getSize().x) * 0.5f * (13.0f / 101.0f)};
-    sf::Vector2f position = {(static_cast<float>(target.getSize().x) - size.x) / 2.f, static_cast<float>(target.getSize().y) * 0.8f};
+    bb::Vector2f size = {static_cast<float>(target.getSize().x) * 0.5f, static_cast<float>(target.getSize().x) * 0.5f * (13.0f / 101.0f)};
+    bb::Vector2f position = {(static_cast<float>(target.getSize().x) - size.x) / 2.f, static_cast<float>(target.getSize().y) * 0.8f};
 
-    sf::RectangleShape background(size);
+    bb::RectangleShape background(size);
     background.setPosition(position);
     background.setTexture(&AssetManager::getUITexture(AssetManager::UITextureID::Hotbar));
     target.draw(background);
@@ -2551,7 +2558,7 @@ void renderHotbar(std::array<ItemStack, 9> items, uint8_t selected_slot, sf::Ren
     {
         ItemStack& stack = items[i];
 
-        Slot slot(position + sf::Vector2f(slotStart + (slotWidth + slotSpacing) * i, verticalOffset), {slotWidth, slotWidth});
+        Slot slot(position + bb::Vector2f(slotStart + (slotWidth + slotSpacing) * i, verticalOffset), {slotWidth, slotWidth});
 
         slot.setItemStack(stack);
         slot.setHovered(i == selected_slot);
@@ -2559,7 +2566,7 @@ void renderHotbar(std::array<ItemStack, 9> items, uint8_t selected_slot, sf::Ren
     }
 }
 
-void RenderMinimap(ClientWorld& world, sf::Vector2<double> camera, sf::RenderTarget& target)
+void RenderMinimap(ClientWorld& world, bb::Vector2<double> camera, bb::RenderContext& target)
 {
     constexpr unsigned int MAX_MINIMAP_TEXTURE_WIDTH = 512;
 
@@ -2567,12 +2574,12 @@ void RenderMinimap(ClientWorld& world, sf::Vector2<double> camera, sf::RenderTar
     const float minimap_pixels = static_cast<float>(target.getSize().x) * minimap_scale;
 
     unsigned int tex_dim = std::min(static_cast<unsigned int>(std::max(minimap_pixels, 1.0f)), MAX_MINIMAP_TEXTURE_WIDTH);
-    sf::Vector2u texture_size = {tex_dim, tex_dim};
+    bb::Vector2u texture_size = {tex_dim, tex_dim};
 
-    sf::RenderTexture render_texture(texture_size);
-    render_texture.clear(sf::Color::Transparent);
+    bb::RenderTexture render_texture(texture_size);
+    render_texture.clear(bb::Color::Transparent);
 
-    sf::View view({0.0f, 0.0f}, {static_cast<float>(texture_size.x), static_cast<float>(texture_size.y)});
+    bb::View view({0.0f, 0.0f}, {static_cast<float>(texture_size.x), static_cast<float>(texture_size.y)});
     view.setSize({view.getSize().x, -(view.getSize().y)});
     render_texture.setView(view);
 
@@ -2598,13 +2605,13 @@ void RenderMinimap(ClientWorld& world, sf::Vector2<double> camera, sf::RenderTar
         float translate_x = static_cast<float>((static_cast<double>(i * CHUNK_WIDTH) - camera.x)) * unit_size;
         float translate_y = static_cast<float>(-camera.y) * unit_size;
 
-        sf::Transform block_transform;
+        bb::Transform block_transform;
         block_transform.translate({translate_x, translate_y});
         block_transform.scale({unit_size, unit_size});
 
         if(flat_colors)
         {
-            sf::VertexArray flat_vertices{sf::PrimitiveType::Triangles};
+            bb::VertexArray flat_vertices{bb::PrimitiveType::Triangles};
 
             for(int y = 0; y < CHUNK_HEIGHT; ++y)
             {
@@ -2615,7 +2622,7 @@ void RenderMinimap(ClientWorld& world, sf::Vector2<double> camera, sf::RenderTar
                     const auto& data = blockDatabase[b.id];
                     if(!data.render.has_value()) continue;
 
-                    sf::Color color = BlockAtlas::getAverageColor(data.render->texture);
+                    bb::Color color = BlockAtlas::getAverageColor(data.render->texture);
                     if(color.a == 0) continue;
                     color.a = 255;
 
@@ -2624,10 +2631,10 @@ void RenderMinimap(ClientWorld& world, sf::Vector2<double> camera, sf::RenderTar
                     float x1 = x0 + unit_size;
                     float y1 = y0 + unit_size;
 
-                    sf::Vertex v0; v0.position = {x0, y0}; v0.color = color;
-                    sf::Vertex v1; v1.position = {x1, y0}; v1.color = color;
-                    sf::Vertex v2; v2.position = {x1, y1}; v2.color = color;
-                    sf::Vertex v3; v3.position = {x0, y1}; v3.color = color;
+                    bb::Vertex v0; v0.position = {x0, y0}; v0.color = color;
+                    bb::Vertex v1; v1.position = {x1, y0}; v1.color = color;
+                    bb::Vertex v2; v2.position = {x1, y1}; v2.color = color;
+                    bb::Vertex v3; v3.position = {x0, y1}; v3.color = color;
 
                     flat_vertices.append(v0);
                     flat_vertices.append(v1);
@@ -2642,7 +2649,7 @@ void RenderMinimap(ClientWorld& world, sf::Vector2<double> camera, sf::RenderTar
         }
         else
         {
-            sf::RenderStates states;
+            bb::RenderStates states;
 
             states.texture   = &BlockAtlas::getTexture();
             states.transform = block_transform;
@@ -2653,7 +2660,7 @@ void RenderMinimap(ClientWorld& world, sf::Vector2<double> camera, sf::RenderTar
 
         if(Settings::minimap.render_shadows && chunk.light.initialized)
         {
-            sf::Texture& light_tex = ensureLightTexture(world, i);
+            bb::Texture& light_tex = ensureLightTexture(world, i);
             if (chunk.light.texture_dirty)
             {
                 auto pixels = packChunkLightmap(chunk.light);
@@ -2661,18 +2668,18 @@ void RenderMinimap(ClientWorld& world, sf::Vector2<double> camera, sf::RenderTar
                 chunk.light.texture_dirty = false;
             }
 
-            sf::Shader& lighting_shader = AssetManager::getShader(AssetManager::ShaderID::LightingOverlay);
-            lighting_shader.setUniform("texture", sf::Shader::CurrentTexture);
+            bb::Shader& lighting_shader = AssetManager::getShader(AssetManager::ShaderID::LightingOverlay);
+            lighting_shader.setUniform("texture", bb::Shader::CurrentTexture);
             lighting_shader.setUniform("u_day_factor",      day_factor);
             lighting_shader.setUniform("u_ambient_min",     ambient_min);
             lighting_shader.setUniform("u_night_sky_floor", night_sky_floor);
             lighting_shader.setUniform("u_effect_strength", effect_strength);
 
-            sf::RenderStates overlay_states;
+            bb::RenderStates overlay_states;
             overlay_states.shader    = &lighting_shader;
             overlay_states.texture   = &light_tex;
             overlay_states.transform = block_transform;
-            overlay_states.blendMode = sf::BlendMultiply;
+            overlay_states.blendMode = bb::BlendMultiply;
 
             render_texture.draw(mesh.lightmap_vertices, overlay_states);
         }
@@ -2681,47 +2688,47 @@ void RenderMinimap(ClientWorld& world, sf::Vector2<double> camera, sf::RenderTar
     render_texture.display();
 
 
-    sf::RectangleShape minimap({minimap_pixels, minimap_pixels});
+    bb::RectangleShape minimap({minimap_pixels, minimap_pixels});
 
     minimap.setTexture(&render_texture.getTexture());
 
     minimap.setPosition({Settings::minimap.offset_x, Settings::minimap.offset_y});
 
     minimap.setOutlineThickness(5.0f);
-    minimap.setOutlineColor(sf::Color(72, 72, 72));
+    minimap.setOutlineColor(bb::Color(72, 72, 72));
 
     target.draw(minimap);
 }
 
 
 
-void renderVector(sf::Vector2f beginning, sf::Vector2f end, float thickness, sf::Color color, sf::RenderTarget& target)
+void renderVector(bb::Vector2f beginning, bb::Vector2f end, float thickness, bb::Color color, bb::RenderContext& target)
 {
-    sf::Vector2f direction = end - beginning;
+    bb::Vector2f direction = end - beginning;
 
     float length = std::sqrt(direction.x * direction.x + direction.y * direction.y);
 
     if (length == 0.0f) return;
 
-    sf::Vector2f unit = direction / length;
-    sf::Vector2f normal{-unit.y, unit.x};
+    bb::Vector2f unit = direction / length;
+    bb::Vector2f normal{-unit.y, unit.x};
 
     float arrow_length = thickness * 4.0f;
     float arrow_width = thickness * 3.0f;
 
-    sf::Vector2f arrow_base = end - unit * arrow_length;
+    bb::Vector2f arrow_base = end - unit * arrow_length;
 
-    sf::Vector2f offset = normal * (thickness / 2.0f);
+    bb::Vector2f offset = normal * (thickness / 2.0f);
 
-    sf::Vector2f c1 = beginning + offset;
-    sf::Vector2f c2 = beginning - offset;
-    sf::Vector2f c3 = arrow_base - offset;
-    sf::Vector2f c4 = arrow_base + offset;
+    bb::Vector2f c1 = beginning + offset;
+    bb::Vector2f c2 = beginning - offset;
+    bb::Vector2f c3 = arrow_base - offset;
+    bb::Vector2f c4 = arrow_base + offset;
 
-    sf::Vector2f arrow_left = arrow_base + normal * (arrow_width / 2.0f);
-    sf::Vector2f arrow_right = arrow_base - normal * (arrow_width / 2.0f);
+    bb::Vector2f arrow_left = arrow_base + normal * (arrow_width / 2.0f);
+    bb::Vector2f arrow_right = arrow_base - normal * (arrow_width / 2.0f);
 
-    sf::VertexArray vertices(sf::PrimitiveType::Triangles, 9);
+    bb::VertexArray vertices(bb::PrimitiveType::Triangles, 9);
 
     vertices[0] = {c1, color};
     vertices[1] = {c2, color};

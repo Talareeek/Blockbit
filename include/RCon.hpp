@@ -1,7 +1,7 @@
 #ifndef RCON_HPP
 #define RCON_HPP
 
-#include <SFML/Graphics.hpp>
+#include "Platform.hpp"
 
 #include "../include/GameServer.hpp"
 
@@ -13,7 +13,7 @@ private:
 
 public:
 
-    void handleEvent(const sf::Event& event);
+    void handleEvent(const bb::Event& event);
     void performImGui(GameServer& server);
 
 };

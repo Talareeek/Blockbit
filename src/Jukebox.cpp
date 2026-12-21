@@ -1,6 +1,6 @@
 #include "../include/Jukebox.hpp"
 
-void Jukebox::setMusic(sf::Music& music)
+void Jukebox::setMusic(bb::Music& music)
 {
     stopMusic();
 
@@ -14,7 +14,7 @@ void Jukebox::setMusic(AssetManager::MusicID music_id)
     this->music = std::move(AssetManager::getMusic(music_id));
 }
 
-void Jukebox::playMusic(sf::Music& music)
+void Jukebox::playMusic(bb::Music& music)
 {
     stopMusic();
 
@@ -49,18 +49,18 @@ void Jukebox::stopMusic()
 
 bool Jukebox::playingMusic()
 {
-    return this->music->getStatus() == sf::SoundSource::Status::Playing;
+    return this->music->getStatus() == bb::SoundSource::Status::Playing;
 }
 
 void Jukebox::updateSounds()
 {
-    std::erase_if(sounds, [](sf::Sound& sound)
+    std::erase_if(sounds, [](bb::Sound& sound)
     {
-        return sound.getStatus() == sf::SoundSource::Status::Stopped;
+        return sound.getStatus() == bb::SoundSource::Status::Stopped;
     });
 }
 
-void Jukebox::playSound(sf::Sound sound)
+void Jukebox::playSound(bb::Sound sound)
 {
     sounds.push_back(sound);
 

@@ -186,13 +186,13 @@ void ChatUI::close()
     inputBuffer[0] = '\0';
 }
 
-void ChatUI::handleEvent(const sf::Event& event)
+void ChatUI::handleEvent(const bb::Event& event)
 {
     if(!active) return;
 
-    if(auto key = event.getIf<sf::Event::KeyPressed>())
+    if(auto key = event.getIf<bb::Event::KeyPressed>())
     {
-        if(key->code == sf::Keyboard::Key::Escape)
+        if(key->code == bb::Keyboard::Key::Escape)
         {
             close();
         }
@@ -218,7 +218,7 @@ void ChatUI::update(float dt)
     }
 }
 
-void ChatUI::render(sf::RenderWindow& window)
+void ChatUI::render(bb::RenderWindow& window)
 {
     if(!chat) return;
 

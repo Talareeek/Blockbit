@@ -29,7 +29,7 @@ public:
 
     uint32_t viewers = 0;
 
-    FurnaceBlockEntity(sf::Vector2i position);
+    FurnaceBlockEntity(bb::Vector2i position);
 
     BlockEntityID typeId() const override { return BlockEntityID::Furnace; }
 

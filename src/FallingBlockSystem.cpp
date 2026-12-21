@@ -31,7 +31,7 @@ void FallingBlockSystem(ServerWorld& world)
     struct LandingResolution
     {
         UUID         entity_id;
-        sf::Vector2i cell;
+        bb::Vector2i cell;
         BlockKey      block_id;
         uint16_t     metadata;
         bool         place_block;   // false → drop as item instead
@@ -56,7 +56,7 @@ void FallingBlockSystem(ServerWorld& world)
         // Entity is 1x1 and position is bottom-left (per TransformComponent
         // convention used by DroppedItem/Pig/Player). Resting cell is the
         // tile under the entity's bottom edge.
-        sf::Vector2i cell{
+        bb::Vector2i cell{
             ifloor(transform.position.x + transform.size.x * 0.5),
             ifloor(transform.position.y + 0.001)  // nudge so we don't pick the tile below the floor
         };
@@ -88,7 +88,7 @@ void FallingBlockSystem(ServerWorld& world)
             ItemKey drop_item = blockToItem(r.block_id);
             if (drop_item != Items::None)
             {
-                sf::Vector2<double> drop_pos{
+                bb::Vector2<double> drop_pos{
                     static_cast<double>(r.cell.x) + 0.25,
                     static_cast<double>(r.cell.y) + 0.25
                 };

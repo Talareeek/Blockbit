@@ -3,19 +3,19 @@
 
 #include "Component.hpp"
 
-#include <SFML/System/Vector2.hpp>
+#include "Platform.hpp"
 #include <string>
 #include <sstream>
 
 struct PhysicsComponent : public Component
 {
-    sf::Vector2<double> velocity;
-    sf::Vector2<double> force;
-    sf::Vector2<double> acceleration;
+    bb::Vector2<double> velocity;
+    bb::Vector2<double> force;
+    bb::Vector2<double> acceleration;
     // Force applied during the last physics step before the per-tick reset.
     // Kept so debug rendering can show a non-zero force arrow instead of the
     // zero `force` snapshot that survives past the end of the tick.
-    sf::Vector2<double> last_force;
+    bb::Vector2<double> last_force;
     float mass = 1.0f;
     bool onGround = false;
 
@@ -23,7 +23,7 @@ struct PhysicsComponent : public Component
     bool isStatic = false;
     bool isGravityActive = true;
 
-    PhysicsComponent(sf::Vector2<double> velocity = {}, sf::Vector2<double> force = {}, sf::Vector2<double> acceleration = {}, float mass = 1.0f, bool onGround = false, bool isSolid = true, bool isStatic = false, bool isGravityActive = true)
+    PhysicsComponent(bb::Vector2<double> velocity = {}, bb::Vector2<double> force = {}, bb::Vector2<double> acceleration = {}, float mass = 1.0f, bool onGround = false, bool isSolid = true, bool isStatic = false, bool isGravityActive = true)
         : velocity(velocity),
         force(force),
         acceleration(acceleration),
@@ -90,12 +90,12 @@ struct PhysicsComponent : public Component
     void deserializeFromStorage(const Tag& tag) override
     {
         const auto& compound = tag.get<TagCompound>();
-        velocity = tag["velocity"].get<sf::Vector2<double>>();
-        force = tag["force"].get<sf::Vector2<double>>();
+        velocity = tag["velocity"].get<bb::Vector2<double>>();
+        force = tag["force"].get<bb::Vector2<double>>();
         if (compound.count("acceleration"))
-            acceleration = tag["acceleration"].get<sf::Vector2<double>>();
+            acceleration = tag["acceleration"].get<bb::Vector2<double>>();
         if (compound.count("last_force"))
-            last_force = tag["last_force"].get<sf::Vector2<double>>();
+            last_force = tag["last_force"].get<bb::Vector2<double>>();
         mass = tag["mass"].get<float>();
         onGround = tag["on_ground"].get<bool>();
         isSolid = tag["is_solid"].get<bool>();
@@ -103,7 +103,7 @@ struct PhysicsComponent : public Component
         isGravityActive = tag["is_gravity_active"].get<bool>();
     }
 
-    constexpr static sf::Vector2<double> damping{6.0, 0.2};
+    constexpr static bb::Vector2<double> damping{6.0, 0.2};
 
     constexpr static double SAFE_FALL_VELOCITY{18.0};
     constexpr static double FALL_DAMAGE_MULTIPLIER{5.25};

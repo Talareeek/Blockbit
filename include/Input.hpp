@@ -3,7 +3,7 @@
 
 #include "UUID.hpp"
 
-#include <SFML/System.hpp>
+#include "Platform.hpp"
 
 #include <cstdint>
 #include <variant>
@@ -37,7 +37,7 @@ struct ChangeSlotData
 
 struct MoveData
 {
-    sf::Vector2<double> direction;
+    bb::Vector2<double> direction;
     bool sprint = false;
 };
 
@@ -45,11 +45,11 @@ struct Input
 {
     InputType type;
 
-    std::variant<std::monostate, sf::Vector2<double>, uint8_t, bool, ChangeSlotData, MoveData> value;
+    std::variant<std::monostate, bb::Vector2<double>, uint8_t, bool, ChangeSlotData, MoveData> value;
 };
 
-std::vector<Input> getInputs(const World& world, sf::Vector2<double> camera, const sf::RenderWindow& window);
-std::vector<Input> getInputsFromEvent(const sf::Event& event, sf::Vector2<double> camera, const sf::RenderWindow& window);
+std::vector<Input> getInputs(const World& world, bb::Vector2<double> camera, const bb::RenderWindow& window);
+std::vector<Input> getInputsFromEvent(const bb::Event& event, bb::Vector2<double> camera, const bb::RenderWindow& window);
 
 void processWorldInputs(World& world, std::vector<Input> inputs, UUID id);
 

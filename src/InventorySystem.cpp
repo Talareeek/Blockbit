@@ -44,9 +44,9 @@ void InventorySystem(ServerWorld& world)
                 auto& aTransform = a.getComponent<TransformComponent>();
                 auto& bTransform = b.getComponent<TransformComponent>();
 
-                sf::Vector2<double> aCenter = aTransform.center();
-                sf::Vector2<double> bCenter = bTransform.center();
-                sf::Vector2<double> diff = aCenter - bCenter;
+                bb::Vector2<double> aCenter = aTransform.center();
+                bb::Vector2<double> bCenter = bTransform.center();
+                bb::Vector2<double> diff = aCenter - bCenter;
                 double distSq = diff.x * diff.x + diff.y * diff.y;
                 if(distSq > MERGE_DISTANCE_SQ) continue;
 
@@ -56,7 +56,7 @@ void InventorySystem(ServerWorld& world)
                 aItem.item.quantity += move;
                 bItem.item.quantity -= move;
 
-                sf::Vector2<double> midCenter = (aCenter + bCenter) / 2.0;
+                bb::Vector2<double> midCenter = (aCenter + bCenter) / 2.0;
                 aTransform.teleport(midCenter - aTransform.size / 2.0);
 
                 aItem.dirty = true;

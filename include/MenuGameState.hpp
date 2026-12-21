@@ -24,7 +24,7 @@ class MenuGameState : public GameState
 {
 private:
 
-    sf::Texture blockbit_logo;
+    bb::Texture blockbit_logo;
 
     AccountWidget account;
     TextButton quit;
@@ -34,12 +34,12 @@ private:
     WorldList worldList;
 
     // Loaded on demand the first time the Packs window opens; indexed by
-    // pack id so ImGui::Image can bind the sf::Texture directly.
-    std::unordered_map<std::string, sf::Texture> pack_icon_cache;
+    // pack id so ImGui::Image can bind the bb::Texture directly.
+    std::unordered_map<std::string, bb::Texture> pack_icon_cache;
     bool show_pack_window = false;
 
-    sf::Vector2f accountSlotPosition;
-    sf::Vector2f accountSlotSize;
+    bb::Vector2f accountSlotPosition;
+    bb::Vector2f accountSlotSize;
 
     StatusResponsePacket statusPacket{};
     bool hasStatus = false;
@@ -61,7 +61,7 @@ private:
     std::shared_ptr<ProbeState> activeProbe;
     std::thread probeThread;
 
-    sf::Texture backgroundTexture;
+    bb::Texture backgroundTexture;
 
     bool show_exit_confirmation = false;
 
@@ -76,9 +76,9 @@ public:
     MenuGameState(Game* game);
     ~MenuGameState();
 
-    void handleEvent(const sf::Event& event) override;
+    void handleEvent(const bb::Event& event) override;
     void update(float dt) override;
-    void render(sf::RenderWindow& window) override;
+    void render(bb::RenderWindow& window) override;
 
     void onObscured() override;
     void onRevealed() override;

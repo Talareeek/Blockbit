@@ -17,7 +17,7 @@ struct PlayerControlledComponent : public Component
     PlayerIdentity identity;
     bool active = true;
 
-    sf::Vector2<double> cursor_position;
+    bb::Vector2<double> cursor_position;
 
     bool mid_attack = false;
     bool mid_usage = false;
@@ -29,7 +29,7 @@ struct PlayerControlledComponent : public Component
     bool drops = false;
     bool drops_full_stack = false;
 
-    sf::Vector2i mining_block;
+    bb::Vector2i mining_block;
     float mining_time = 0.0f;
 
     std::optional<ChangeSlotData> change_slot;
@@ -45,7 +45,7 @@ struct PlayerControlledComponent : public Component
     // to keep extrapolating (moving) or hold the last sample (stopped),
     // preventing the "slides past the stop point" artifact when snapshots
     // arrive late.
-    sf::Vector2<float> move_intent{0.0f, 0.0f};
+    bb::Vector2<float> move_intent{0.0f, 0.0f};
     bool move_sprint = false;
 
     bool noclip = false;
@@ -110,10 +110,10 @@ struct PlayerControlledComponent : public Component
             identity.id = hashDisplayName(identity.display_name);
 
         if (compound.count("mid_attack"))   mid_attack   = tag["mid_attack"].get<bool>();
-        if (compound.count("mining_block")) mining_block = tag["mining_block"].get<sf::Vector2i>();
+        if (compound.count("mining_block")) mining_block = tag["mining_block"].get<bb::Vector2i>();
         if (compound.count("mining_time"))  mining_time  = tag["mining_time"].get<float>();
         if (compound.count("noclip"))       noclip       = tag["noclip"].get<bool>();
-        if (compound.count("move_intent"))  move_intent  = tag["move_intent"].get<sf::Vector2f>();
+        if (compound.count("move_intent"))  move_intent  = tag["move_intent"].get<bb::Vector2f>();
         if (compound.count("move_sprint"))  move_sprint  = tag["move_sprint"].get<bool>();
     }
 

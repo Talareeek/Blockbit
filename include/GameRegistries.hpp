@@ -20,8 +20,8 @@ struct LoadedPackSummary
     std::string description;
     uint64_t    hash = 0;
     // Absolute path to <pack>/icon.png if present; empty when the pack
-    // didn't ship an icon. UI layers load sf::Texture lazily from this
-    // path — keeps the pack system free of SFML coupling.
+    // didn't ship an icon. UI layers load bb::Texture lazily from this
+    // path — keeps the pack system free of renderer coupling.
     std::string icon_path;
 };
 

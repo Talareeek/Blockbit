@@ -4,7 +4,7 @@
 #include "UIElement.hpp"
 #include "Account.hpp"
 
-#include <SFML/System/Vector2.hpp>
+#include "Platform.hpp"
 
 class AccountWidget
 {
@@ -16,7 +16,7 @@ private:
 
 public:
 
-    void performImGui(sf::Vector2f position, sf::Vector2f size);
+    void performImGui(bb::Vector2f position, bb::Vector2f size);
 };
 
 #endif // ACCOUNT_WIDGET_HPP

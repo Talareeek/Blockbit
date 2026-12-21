@@ -4,7 +4,7 @@
 #include "GameState.hpp"
 #include "FlatWorldGenerator.hpp"
 
-#include <SFML/Graphics/Texture.hpp>
+#include "Platform.hpp"
 
 #include <string>
 #include <unordered_map>
@@ -42,9 +42,9 @@ private:
 
     std::vector<FlatWorldLayer> flat_layers;
 
-    sf::Texture background_texture;
+    bb::Texture background_texture;
 
-    sf::Texture preview_texture;
+    bb::Texture preview_texture;
     bool preview_has_image = false;
     unsigned int preview_seed = 0;
 
@@ -65,9 +65,9 @@ public:
 
     CreateWorldState(Game* game);
 
-    void handleEvent(const sf::Event& event) override;
+    void handleEvent(const bb::Event& event) override;
     void update(float dt) override;
-    void render(sf::RenderWindow& window) override;
+    void render(bb::RenderWindow& window) override;
 };
 
 #endif // CREATE_WORLD_STATE_HPP

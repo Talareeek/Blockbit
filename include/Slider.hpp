@@ -22,12 +22,12 @@ private:
 public:
 
     Slider() = default;
-    Slider(sf::Vector2f position, sf::Vector2f size, float min, float max, float value, std::string label = "");
+    Slider(bb::Vector2f position, bb::Vector2f size, float min, float max, float value, std::string label = "");
     Slider(UIElement::ScreenRelative screen_relative, float min, float max, float value, std::string label = "");
 
-    void handleEvent(const sf::Event& event) override;
+    void handleEvent(const bb::Event& event) override;
     void update(float dt) override;
-    void render(sf::RenderWindow& window) override;
+    void render(bb::RenderWindow& window) override;
 
     float getValue() const;
     void setValue(float value);

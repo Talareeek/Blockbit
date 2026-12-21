@@ -4,7 +4,7 @@
 #include "Particle.hpp"
 #include "Block.hpp"
 
-#include <SFML/Graphics.hpp>
+#include "Platform.hpp"
 
 #include <vector>
 #include <random>
@@ -30,11 +30,11 @@ enum class ParticleEffect : uint16_t
 struct ParticleSpawnParams
 {
     ParticleEffect      effect = ParticleEffect::Smoke;
-    sf::Vector2<double> position{};
+    bb::Vector2<double> position{};
 
     uint16_t            count   = 1;
     float               spread  = 1.0f;  // velocity jitter magnitude (blocks/s)
-    sf::Vector2<double> base_velocity{}; // bias applied on top of jitter
+    bb::Vector2<double> base_velocity{}; // bias applied on top of jitter
 
     // For BlockDust: source block supplies the sprite. Ignored otherwise.
     BlockKey             block_id = Blocks::Air;
@@ -46,7 +46,7 @@ public:
 
     void spawn(const ParticleSpawnParams& params);
     void tick(float dt, ClientWorld& world);
-    void render(sf::RenderWindow& window, sf::Vector2<double> camera, const ClientWorld& world);
+    void render(bb::RenderWindow& window, bb::Vector2<double> camera, const ClientWorld& world);
 
     void clear() { particles.clear(); }
     std::size_t size() const { return particles.size(); }

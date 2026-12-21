@@ -15,26 +15,26 @@ bool BlockAtlas::build()
 
     for (RuntimeID id : textureIDs)
     {
-        const sf::Vector2u size = AssetManager::getGameTexture(id).getSize();
+        const bb::Vector2u size = AssetManager::getGameTexture(id).getSize();
 
         atlasWidth += size.x;
 
         if (size.y > atlasHeight) atlasHeight = size.y;
     }
 
-    sf::Image atlasImage({atlasWidth, atlasHeight}, sf::Color::Transparent);
+    bb::Image atlasImage({atlasWidth, atlasHeight}, bb::Color::Transparent);
 
     uint32_t x = 0;
 
     for (RuntimeID id : textureIDs)
     {
-        const sf::Texture& tex = AssetManager::getGameTexture(id);
+        const bb::Texture& tex = AssetManager::getGameTexture(id);
 
-        const sf::Vector2u size = tex.getSize();
+        const bb::Vector2u size = tex.getSize();
 
-        sf::Image img = tex.copyToImage();
+        bb::Image img = tex.copyToImage();
 
-        if (!atlasImage.copy(img, {x, 0}, sf::IntRect({0, 0}, {(int)size.x, (int)size.y})))
+        if (!atlasImage.copy(img, {x, 0}, bb::IntRect({0, 0}, {(int)size.x, (int)size.y})))
             return false;
 
         uvMap[id] = {{(int)x, 0}, {(int)size.x, (int)size.y}};
@@ -44,7 +44,7 @@ bool BlockAtlas::build()
         {
             for (std::uint32_t px = 0; px < size.x; ++px)
             {
-                sf::Color c = img.getPixel({px, py});
+                bb::Color c = img.getPixel({px, py});
                 if (c.a == 0) continue;
                 ar += c.r;
                 ag += c.g;
@@ -53,10 +53,10 @@ bool BlockAtlas::build()
             }
         }
         averageColors[id] = acount > 0
-            ? sf::Color(static_cast<std::uint8_t>(ar / acount),
+            ? bb::Color(static_cast<std::uint8_t>(ar / acount),
                         static_cast<std::uint8_t>(ag / acount),
                         static_cast<std::uint8_t>(ab / acount))
-            : sf::Color::Transparent;
+            : bb::Color::Transparent;
 
         x += size.x;
     }
@@ -70,19 +70,19 @@ bool BlockAtlas::build()
     return true;
 }
 
-const sf::Texture& BlockAtlas::getTexture()
+const bb::Texture& BlockAtlas::getTexture()
 {
     return *atlasTexture;
 }
 
-const sf::IntRect& BlockAtlas::getUV(RuntimeID textureID)
+const bb::IntRect& BlockAtlas::getUV(RuntimeID textureID)
 {
     return uvMap.at(textureID);
 }
 
-sf::Color BlockAtlas::getAverageColor(RuntimeID textureID)
+bb::Color BlockAtlas::getAverageColor(RuntimeID textureID)
 {
     auto it = averageColors.find(textureID);
-    if (it == averageColors.end()) return sf::Color::Transparent;
+    if (it == averageColors.end()) return bb::Color::Transparent;
     return it->second;
 }

@@ -1,6 +1,6 @@
 #include "../include/UIElement.hpp"
 
-sf::Vector2f UIElement::ScreenRelative::toAbsolutePosition(const sf::Vector2u& windowSize) const
+bb::Vector2f UIElement::ScreenRelative::toAbsolutePosition(const bb::Vector2u& windowSize) const
 {
     switch(mode)
     {
@@ -34,7 +34,7 @@ sf::Vector2f UIElement::ScreenRelative::toAbsolutePosition(const sf::Vector2u& w
     return {};
 }
 
-sf::Vector2f UIElement::ScreenRelative::toAbsoluteSize(const sf::Vector2u& windowSize) const
+bb::Vector2f UIElement::ScreenRelative::toAbsoluteSize(const bb::Vector2u& windowSize) const
 {
     switch(mode)
     {
@@ -60,7 +60,7 @@ sf::Vector2f UIElement::ScreenRelative::toAbsoluteSize(const sf::Vector2u& windo
     return {};
 }
 
-void UIElement::updateScreenRelative(const sf::Vector2u& windowSize)
+void UIElement::updateScreenRelative(const bb::Vector2u& windowSize)
 {
     if(screen_relative)
     {
@@ -69,8 +69,8 @@ void UIElement::updateScreenRelative(const sf::Vector2u& windowSize)
     }
 }
 
-void UIElement::updateToBounds(sf::FloatRect bounds)
+void UIElement::updateToBounds(bb::FloatRect bounds)
 {
     size = {bounds.size.x - 2 * padding, bounds.size.y - 2 * padding};
-    position = bounds.position + sf::Vector2f{padding, padding};
+    position = bounds.position + bb::Vector2f{padding, padding};
 }

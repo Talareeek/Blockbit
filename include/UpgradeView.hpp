@@ -38,7 +38,7 @@ class ServerUpgradeView : public ServerView
 {
 private:
 
-    sf::Vector2i table_position;
+    bb::Vector2i table_position;
     UUID inventory_owner;
 
     ItemStack input_stack{Items::None, 0};
@@ -64,7 +64,7 @@ private:
 
 public:
 
-    ServerUpgradeView(sf::Vector2i table_position, UUID inventory_owner);
+    ServerUpgradeView(bb::Vector2i table_position, UUID inventory_owner);
 
     ViewType type() const override { return ViewType::Upgrade; }
 
@@ -93,7 +93,7 @@ private:
     Slot slots[UPGRADE_VIEW_PLAYER_OFFSET + 36];
 
     void pushClick(uint16_t slot, UpgradeViewAction action, const ItemStack& stack);
-    void renderCursor(sf::RenderWindow& window);
+    void renderCursor(bb::RenderWindow& window);
 
 public:
 
@@ -101,9 +101,9 @@ public:
 
     ViewType type() const override { return ViewType::Upgrade; }
 
-    void handleEvent(const sf::Event& event) override;
+    void handleEvent(const bb::Event& event) override;
     void update(float dt) override;
-    void render(sf::RenderWindow& window) override;
+    void render(bb::RenderWindow& window) override;
 
     void handleContentUpdate(const SetContentData& set_content_data) override;
 

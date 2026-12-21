@@ -122,8 +122,8 @@ namespace
             // the physics engine ignores it anyway (no PhysicsComponent), but
             // this lets debug renderers draw something sensible.
             TransformComponent transform(
-                sf::Vector2<double>{static_cast<double>(wx), static_cast<double>(top_y + 1)},
-                sf::Vector2<double>{0.2, 1.0});
+                bb::Vector2<double>{static_cast<double>(wx), static_cast<double>(top_y + 1)},
+                bb::Vector2<double>{0.2, 1.0});
             bolt.addComponent<TransformComponent>(std::move(transform));
 
             LightningBoltComponent lightning;

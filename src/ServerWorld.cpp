@@ -157,11 +157,11 @@ void ServerWorld::setBlock(int wx, int wy, Block block, BlockUpdateFlags flags)
 
         if (block.id == Blocks::Chest)
         {
-            setBlockEntity(wx, wy, std::make_unique<ChestBlockEntity>(sf::Vector2i{wx, wy}));
+            setBlockEntity(wx, wy, std::make_unique<ChestBlockEntity>(bb::Vector2i{wx, wy}));
         }
         else if (block.id == Blocks::Furnace)
         {
-            setBlockEntity(wx, wy, std::make_unique<FurnaceBlockEntity>(sf::Vector2i{wx, wy}));
+            setBlockEntity(wx, wy, std::make_unique<FurnaceBlockEntity>(bb::Vector2i{wx, wy}));
         }
     }
 }
@@ -717,7 +717,7 @@ void ServerWorld::loadChunkBlockEntities(int chunk_position)
         auto data_it = entry.find("data");
         if (type_it == entry.end() || x_it == entry.end() || y_it == entry.end() || data_it == entry.end()) continue;
 
-        sf::Vector2i wpos{x_it->second.get<int32_t>(), y_it->second.get<int32_t>()};
+        bb::Vector2i wpos{x_it->second.get<int32_t>(), y_it->second.get<int32_t>()};
         auto entity = BlockEntity::create(static_cast<BlockEntityID>(type_it->second.get<uint32_t>()), wpos);
         if (!entity) continue;
 
@@ -1163,7 +1163,7 @@ void ServerWorld::loadOrCreateChunk(int chunk_position)
     }
 }
 
-sf::Vector2<double> ServerWorld::getSpawnPoint()
+bb::Vector2<double> ServerWorld::getSpawnPoint()
 {
     static std::mt19937 rng(std::random_device{}());
     std::uniform_int_distribution<int> dist_x(-16, 16);
@@ -1283,7 +1283,7 @@ void ServerWorld::placeStarterItemChestColumn()
     }
 }
 
-UUID ServerWorld::spawn(const RegistryKey& prefab_key, sf::Vector2<double> position)
+UUID ServerWorld::spawn(const RegistryKey& prefab_key, bb::Vector2<double> position)
 {
     const auto& prefabs = gameRegistries().prefabs;
     auto it = prefabs.find(prefab_key);

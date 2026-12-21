@@ -10,13 +10,12 @@
 #include "../include/World.hpp"
 #include "../include/GameRegistries.hpp"
 
-#include <SFML/Graphics/RectangleShape.hpp>
-#include <SFML/Graphics/Sprite.hpp>
-#include <SFML/Graphics/CircleShape.hpp>
-#include <SFML/Graphics/Text.hpp>
+#include "Platform.hpp"
+#include "Platform.hpp"
+#include "Platform.hpp"
+#include "Platform.hpp"
 
 #include <imgui.h>
-#include <imgui-SFML.h>
 
 #include <algorithm>
 #include <array>
@@ -168,16 +167,16 @@ namespace
         return getStructuresPath();
     }
 
-    const sf::Color SKIP_COLOR     {80, 80, 90, 255};   // charcoal — "pass through"
-    const sf::Color AIR_ONLY_TINT  {80, 180, 255, 60};  // blue overlay (Overwrite gets no tint)
-    const sf::Color GRID_COLOR     {40, 40, 50, 200};
-    const sf::Color ANCHOR_COLOR   {255, 200, 50, 220};
-    const sf::Color BE_COLOR       {200, 90, 220, 220};
-    const sf::Color SPAWN_COLOR    {90, 230, 120, 220};
-    const sf::Color JIGSAW_COLOR   {240, 180, 60, 230};
-    const sf::Color POOL_TINT      {180, 80, 230, 70};
-    const sf::Color HOVER_COLOR    {255, 255, 255, 60};
-    const sf::Color DRAG_COLOR     {255, 220, 100, 80};
+    const bb::Color SKIP_COLOR     {80, 80, 90, 255};   // charcoal — "pass through"
+    const bb::Color AIR_ONLY_TINT  {80, 180, 255, 60};  // blue overlay (Overwrite gets no tint)
+    const bb::Color GRID_COLOR     {40, 40, 50, 200};
+    const bb::Color ANCHOR_COLOR   {255, 200, 50, 220};
+    const bb::Color BE_COLOR       {200, 90, 220, 220};
+    const bb::Color SPAWN_COLOR    {90, 230, 120, 220};
+    const bb::Color JIGSAW_COLOR   {240, 180, 60, 230};
+    const bb::Color POOL_TINT      {180, 80, 230, 70};
+    const bb::Color HOVER_COLOR    {255, 255, 255, 60};
+    const bb::Color DRAG_COLOR     {255, 220, 100, 80};
 }
 
 StructureEditorGameState::StructureEditorGameState(Game* game) : GameState(game)
@@ -185,7 +184,7 @@ StructureEditorGameState::StructureEditorGameState(Game* game) : GameState(game)
     resetToBlank(16, 16);
     scanSavedFiles();
 
-    canvas = sf::RenderTexture(canvas_size);
+    canvas = bb::RenderTexture(canvas_size);
     refreshCanvas();
 }
 
@@ -366,7 +365,7 @@ void StructureEditorGameState::loadFile(const std::string& stem)
     }
 }
 
-void StructureEditorGameState::drawCellIntoCanvas(sf::RenderTexture& rt, int tx, int ty) const
+void StructureEditorGameState::drawCellIntoCanvas(bb::RenderTexture& rt, int tx, int ty) const
 {
     const StructureCell& cell = tmpl.cellAt(tx, ty);
 
@@ -374,15 +373,15 @@ void StructureEditorGameState::drawCellIntoCanvas(sf::RenderTexture& rt, int tx,
     const float px = static_cast<float>(tx) * cell_pixels + pan_x;
     const float py = static_cast<float>(tmpl.height - 1 - ty) * cell_pixels + pan_y;
 
-    const sf::Vector2f pos{px, py};
-    const sf::Vector2f sz {cell_pixels, cell_pixels};
+    const bb::Vector2f pos{px, py};
+    const bb::Vector2f sz {cell_pixels, cell_pixels};
 
     // Background: solid dark for Skip; for non-Skip we lay down the block
     // texture (if the block has one in blockDatabase), then overlay the mode
     // tint.
     if (cell.mode == StructurePlacementMode::Skip)
     {
-        sf::RectangleShape bg(sz);
+        bb::RectangleShape bg(sz);
         bg.setPosition(pos);
         bg.setFillColor(SKIP_COLOR);
         rt.draw(bg);
@@ -394,9 +393,9 @@ void StructureEditorGameState::drawCellIntoCanvas(sf::RenderTexture& rt, int tx,
         // from a Skip cell.
         if (cell.block.id == Blocks::Air)
         {
-            sf::RectangleShape bg(sz);
+            bb::RectangleShape bg(sz);
             bg.setPosition(pos);
-            bg.setFillColor(sf::Color(30, 40, 70, 255));
+            bg.setFillColor(bb::Color(30, 40, 70, 255));
             rt.draw(bg);
         }
         else
@@ -423,14 +422,14 @@ void StructureEditorGameState::drawCellIntoCanvas(sf::RenderTexture& rt, int tx,
                     id_at(tx - 1, ty),
                 };
 
-                const sf::IntRect atlas_uv  = BlockAtlas::getUV(render.texture);
-                const sf::IntRect block_rect = render.rect(cell.block, neighbors);
-                const sf::IntRect final_uv{
+                const bb::IntRect atlas_uv  = BlockAtlas::getUV(render.texture);
+                const bb::IntRect block_rect = render.rect(cell.block, neighbors);
+                const bb::IntRect final_uv{
                     atlas_uv.position + block_rect.position,
                     block_rect.size
                 };
 
-                const sf::FloatRect bounds = render.render_bounds(cell.block);
+                const bb::FloatRect bounds = render.render_bounds(cell.block);
 
                 // Game uses Y-up world coords with a Y-flipped view; the editor
                 // canvas is plain Y-down. Convert bounds.y=0 ("bottom of cell"
@@ -443,7 +442,7 @@ void StructureEditorGameState::drawCellIntoCanvas(sf::RenderTexture& rt, int tx,
 
                 if (final_uv.size.x > 0 && final_uv.size.y > 0 && draw_w > 0.0f && draw_h > 0.0f)
                 {
-                    sf::Sprite sprite(BlockAtlas::getTexture());
+                    bb::Sprite sprite(BlockAtlas::getTexture());
                     sprite.setTextureRect(final_uv);
                     sprite.setPosition({draw_x, draw_y});
                     sprite.setScale({
@@ -454,24 +453,24 @@ void StructureEditorGameState::drawCellIntoCanvas(sf::RenderTexture& rt, int tx,
                 }
                 else
                 {
-                    sf::RectangleShape bg(sz);
+                    bb::RectangleShape bg(sz);
                     bg.setPosition(pos);
-                    bg.setFillColor(sf::Color(120, 120, 140));
+                    bg.setFillColor(bb::Color(120, 120, 140));
                     rt.draw(bg);
                 }
             }
             else
             {
-                sf::RectangleShape bg(sz);
+                bb::RectangleShape bg(sz);
                 bg.setPosition(pos);
-                bg.setFillColor(sf::Color(120, 120, 140));
+                bg.setFillColor(bb::Color(120, 120, 140));
                 rt.draw(bg);
             }
         }
 
         if (cell.mode == StructurePlacementMode::AirOnly)
         {
-            sf::RectangleShape tint(sz);
+            bb::RectangleShape tint(sz);
             tint.setPosition(pos);
             tint.setFillColor(AIR_ONLY_TINT);
             rt.draw(tint);
@@ -479,7 +478,7 @@ void StructureEditorGameState::drawCellIntoCanvas(sf::RenderTexture& rt, int tx,
 
         if (cell.palette >= 0)
         {
-            sf::RectangleShape tint(sz);
+            bb::RectangleShape tint(sz);
             tint.setPosition(pos);
             tint.setFillColor(POOL_TINT);
             rt.draw(tint);
@@ -490,9 +489,9 @@ void StructureEditorGameState::drawCellIntoCanvas(sf::RenderTexture& rt, int tx,
             // Fade the whole cell to telegraph "may not stamp" without hiding
             // the painted block underneath — alpha scales inversely to prob.
             const uint8_t fade = static_cast<uint8_t>(180 - (cell.probability * 180 / 255));
-            sf::RectangleShape tint(sz);
+            bb::RectangleShape tint(sz);
             tint.setPosition(pos);
-            tint.setFillColor(sf::Color(0, 0, 0, fade));
+            tint.setFillColor(bb::Color(0, 0, 0, fade));
             rt.draw(tint);
         }
     }
@@ -500,12 +499,12 @@ void StructureEditorGameState::drawCellIntoCanvas(sf::RenderTexture& rt, int tx,
     // Grid line on the right + bottom of the cell. Drawing only two edges per
     // cell avoids double-drawn lines without needing a pass over the whole
     // canvas.
-    sf::RectangleShape right({1.0f, sz.y});
+    bb::RectangleShape right({1.0f, sz.y});
     right.setPosition({px + sz.x - 1.0f, py});
     right.setFillColor(GRID_COLOR);
     rt.draw(right);
 
-    sf::RectangleShape bottom({sz.x, 1.0f});
+    bb::RectangleShape bottom({sz.x, 1.0f});
     bottom.setPosition({px, py + sz.y - 1.0f});
     bottom.setFillColor(GRID_COLOR);
     rt.draw(bottom);
@@ -520,11 +519,11 @@ void StructureEditorGameState::refreshCanvas()
     const unsigned need_h = static_cast<unsigned>(std::max(canvas_display_size.y, 64.0f));
     if (canvas.getSize().x != need_w || canvas.getSize().y != need_h)
     {
-        canvas = sf::RenderTexture(sf::Vector2u(need_w, need_h));
+        canvas = bb::RenderTexture(bb::Vector2u(need_w, need_h));
         canvas_size = canvas.getSize();
     }
 
-    canvas.clear(sf::Color(22, 22, 28));
+    canvas.clear(bb::Color(22, 22, 28));
 
     // Backdrop beyond template bounds — leave the clear color visible so the
     // user can tell where the template ends. Just draw the cells plus overlays.
@@ -543,13 +542,13 @@ void StructureEditorGameState::refreshCanvas()
         const float cy = (tmpl.height - 1 - tmpl.anchor_y + 0.5f) * cell_pixels + pan_y;
 
         const float r = cell_pixels * 0.35f;
-        sf::RectangleShape h({r * 2.0f, 2.0f});
+        bb::RectangleShape h({r * 2.0f, 2.0f});
         h.setOrigin({r, 1.0f});
         h.setPosition({cx, cy});
         h.setFillColor(ANCHOR_COLOR);
         canvas.draw(h);
 
-        sf::RectangleShape v({2.0f, r * 2.0f});
+        bb::RectangleShape v({2.0f, r * 2.0f});
         v.setOrigin({1.0f, r});
         v.setPosition({cx, cy});
         v.setFillColor(ANCHOR_COLOR);
@@ -563,7 +562,7 @@ void StructureEditorGameState::refreshCanvas()
         const float cx = (be.rx + 0.5f) * cell_pixels + pan_x;
         const float cy = (tmpl.height - 1 - be.ry + 0.5f) * cell_pixels + pan_y;
         const float r = cell_pixels * 0.30f;
-        sf::CircleShape circle(r);
+        bb::CircleShape circle(r);
         circle.setOrigin({r, r});
         circle.setPosition({cx, cy});
         circle.setFillColor(BE_COLOR);
@@ -577,10 +576,10 @@ void StructureEditorGameState::refreshCanvas()
         const float cx = (sp.rx + 0.5f) * cell_pixels + pan_x;
         const float cy = (tmpl.height - 1 - sp.ry + 0.5f) * cell_pixels + pan_y;
         const float r = cell_pixels * 0.30f;
-        sf::CircleShape diamond(r, 4);
+        bb::CircleShape diamond(r, 4);
         diamond.setOrigin({r, r});
         diamond.setPosition({cx, cy});
-        diamond.setRotation(sf::degrees(45.0f));
+        diamond.setRotation(bb::degrees(45.0f));
         diamond.setFillColor(SPAWN_COLOR);
         canvas.draw(diamond);
     }
@@ -593,7 +592,7 @@ void StructureEditorGameState::refreshCanvas()
         const float cx = (jg.rx + 0.5f) * cell_pixels + pan_x;
         const float cy = (tmpl.height - 1 - jg.ry + 0.5f) * cell_pixels + pan_y;
         const float r = cell_pixels * 0.32f;
-        sf::CircleShape tri(r, 3);
+        bb::CircleShape tri(r, 3);
         tri.setOrigin({r, r});
         tri.setPosition({cx, cy});
         // Default triangle points "up" on screen (negative y); rotate to match
@@ -606,7 +605,7 @@ void StructureEditorGameState::refreshCanvas()
             case StructureJigsawFacing::Up:    deg = 180.0f; break; // screen-up == world-down after flip
             case StructureJigsawFacing::Down:  deg =   0.0f; break;
         }
-        tri.setRotation(sf::degrees(deg));
+        tri.setRotation(bb::degrees(deg));
         tri.setFillColor(JIGSAW_COLOR);
         canvas.draw(tri);
     }
@@ -616,7 +615,7 @@ void StructureEditorGameState::refreshCanvas()
     {
         const float px = static_cast<float>(hover_tx) * cell_pixels + pan_x;
         const float py = static_cast<float>(tmpl.height - 1 - hover_ty) * cell_pixels + pan_y;
-        sf::RectangleShape hl({cell_pixels, cell_pixels});
+        bb::RectangleShape hl({cell_pixels, cell_pixels});
         hl.setPosition({px, py});
         hl.setFillColor(HOVER_COLOR);
         canvas.draw(hl);
@@ -635,7 +634,7 @@ void StructureEditorGameState::refreshCanvas()
         const float w  = static_cast<float>(x1 - x0 + 1) * cell_pixels;
         const float h  = static_cast<float>(y1 - y0 + 1) * cell_pixels;
 
-        sf::RectangleShape rect({w, h});
+        bb::RectangleShape rect({w, h});
         rect.setPosition({px, py});
         rect.setFillColor(DRAG_COLOR);
         canvas.draw(rect);
@@ -1271,13 +1270,10 @@ void StructureEditorGameState::drawCanvasPanel()
     refreshCanvas();
 
     const ImVec2 cursor = ImGui::GetCursorScreenPos();
-    // Pass the RenderTexture itself (not .getTexture()) so imgui-sfml uses the
-    // overload that flips UVs — RenderTexture's backing texture is Y-inverted
-    // because of the OpenGL FBO, and the dedicated overload compensates. With
-    // the plain sf::Texture overload the image shows upside-down and the
-    // mouse→cell math picks the wrong row.
-    ImGui::Image(canvas,
-        sf::Vector2f(canvas_display_size.x, canvas_display_size.y));
+    // FBO textures are Y-inverted, so reverse the vertical UVs to display the
+    // canvas upright. The same orientation is used by the mouse-to-cell math.
+    ImGui::Image(static_cast<ImTextureID>(canvas.getTexture().getNativeHandle()),
+        ImVec2(canvas_display_size.x, canvas_display_size.y), ImVec2(0.0f, 1.0f), ImVec2(1.0f, 0.0f));
 
     // Hover + click detection in canvas-local coords. ImGui::IsItemHovered
     // tracks the just-drawn image. Mouse position comes from ImGuiIO; both are
@@ -1444,9 +1440,9 @@ void StructureEditorGameState::drawDiscardConfirmation()
     }
 }
 
-void StructureEditorGameState::handleEvent(const sf::Event& /*event*/)
+void StructureEditorGameState::handleEvent(const bb::Event& /*event*/)
 {
-    // ImGui-SFML intercepts input at the Game level; nothing to do here.
+    // ImGui's SDL backend intercepts input at the Game level; nothing to do here.
 }
 
 void StructureEditorGameState::update(float /*dt*/)
@@ -1457,7 +1453,7 @@ void StructureEditorGameState::update(float /*dt*/)
         return;
     }
 
-    if (InputManager::isLazyKeyPressed(sf::Keyboard::Key::Escape))
+    if (InputManager::isLazyKeyPressed(bb::Keyboard::Key::Escape))
     {
         if (dirty)
         {
@@ -1511,9 +1507,9 @@ void StructureEditorGameState::update(float /*dt*/)
     }
 }
 
-void StructureEditorGameState::render(sf::RenderWindow& window)
+void StructureEditorGameState::render(bb::RenderWindow& window)
 {
-    window.setView(sf::View(sf::FloatRect({0.0f, 0.0f},
+    window.setView(bb::View(bb::FloatRect({0.0f, 0.0f},
         {static_cast<float>(window.getSize().x), static_cast<float>(window.getSize().y)})));
-    window.clear(sf::Color(18, 18, 22));
+    window.clear(bb::Color(18, 18, 22));
 }

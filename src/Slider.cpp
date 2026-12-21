@@ -13,7 +13,7 @@ namespace
     constexpr float LABEL_AREA_RATIO  = 0.45f;
     constexpr float TRACK_AREA_RATIO  = 1.0f - LABEL_AREA_RATIO;
 
-    sf::FloatRect trackRect(const sf::Vector2f& pos, const sf::Vector2f& size)
+    bb::FloatRect trackRect(const bb::Vector2f& pos, const bb::Vector2f& size)
     {
         float track_w = size.x * TRACK_WIDTH_RATIO;
         float area_h  = size.y * TRACK_AREA_RATIO;
@@ -24,7 +24,7 @@ namespace
     }
 }
 
-Slider::Slider(sf::Vector2f position, sf::Vector2f size, float min, float max, float value, std::string label)
+Slider::Slider(bb::Vector2f position, bb::Vector2f size, float min, float max, float value, std::string label)
     : UIElement(position, size), label(std::move(label)), value(value), min(min), max(max) {}
 
 Slider::Slider(UIElement::ScreenRelative screen_relative, float min, float max, float value, std::string label)
@@ -60,7 +60,7 @@ unsigned Slider::getPrecision() const
     return precision;
 }
 
-void Slider::handleEvent(const sf::Event& event)
+void Slider::handleEvent(const bb::Event& event)
 {
     auto track = trackRect(position, size);
 
@@ -72,15 +72,15 @@ void Slider::handleEvent(const sf::Event& event)
         return min + t * (max - min);
     };
 
-    if (auto* m = event.getIf<sf::Event::MouseButtonPressed>())
+    if (auto* m = event.getIf<bb::Event::MouseButtonPressed>())
     {
-        if (m->button == sf::Mouse::Button::Left)
+        if (m->button == bb::Mouse::Button::Left)
         {
-            sf::Vector2f mp{ static_cast<float>(m->position.x), static_cast<float>(m->position.y) };
+            bb::Vector2f mp{ static_cast<float>(m->position.x), static_cast<float>(m->position.y) };
 
             float pad = size.x * KNOB_WIDTH_RATIO;
             float area_h = size.y * TRACK_AREA_RATIO;
-            sf::FloatRect grab{
+            bb::FloatRect grab{
                 { track.position.x - pad, position.y + size.y * LABEL_AREA_RATIO },
                 { track.size.x + 2.0f * pad, area_h }
             };
@@ -92,14 +92,14 @@ void Slider::handleEvent(const sf::Event& event)
             }
         }
     }
-    else if (auto* m = event.getIf<sf::Event::MouseButtonReleased>())
+    else if (auto* m = event.getIf<bb::Event::MouseButtonReleased>())
     {
-        if (m->button == sf::Mouse::Button::Left)
+        if (m->button == bb::Mouse::Button::Left)
         {
             dragging = false;
         }
     }
-    else if (auto* m = event.getIf<sf::Event::MouseMoved>())
+    else if (auto* m = event.getIf<bb::Event::MouseMoved>())
     {
         if (dragging)
         {
@@ -113,7 +113,7 @@ void Slider::update(float /*dt*/)
 
 }
 
-void Slider::render(sf::RenderWindow& window)
+void Slider::render(bb::RenderWindow& window)
 {
     auto track = trackRect(position, size);
 
@@ -126,10 +126,10 @@ void Slider::render(sf::RenderWindow& window)
         unsigned label_font_size = static_cast<unsigned>(size.y * LABEL_AREA_RATIO * 0.75f);
         if (label_font_size == 0) label_font_size = 1;
 
-        sf::Text label_text(AssetManager::getFont(AssetManager::FontID::PressStart2P), label, label_font_size);
-        label_text.setFillColor(sf::Color::White);
+        bb::Text label_text(AssetManager::getFont(AssetManager::FontID::PressStart2P), label, label_font_size);
+        label_text.setFillColor(bb::Color::White);
         label_text.setOutlineThickness(1.0f);
-        label_text.setOutlineColor(sf::Color::Black);
+        label_text.setOutlineColor(bb::Color::Black);
 
         auto bounds = label_text.getLocalBounds();
         label_text.setOrigin({ bounds.position.x, bounds.position.y });
@@ -138,16 +138,16 @@ void Slider::render(sf::RenderWindow& window)
         window.draw(label_text);
     }
 
-    sf::RectangleShape bg(track.size);
+    bb::RectangleShape bg(track.size);
     bg.setPosition(track.position);
-    bg.setFillColor(sf::Color(60, 60, 60));
+    bg.setFillColor(bb::Color(60, 60, 60));
     bg.setOutlineThickness(1.5f);
-    bg.setOutlineColor(sf::Color(20, 20, 20));
+    bg.setOutlineColor(bb::Color(20, 20, 20));
     window.draw(bg);
 
-    sf::RectangleShape fill({ track.size.x * t, track.size.y });
+    bb::RectangleShape fill({ track.size.x * t, track.size.y });
     fill.setPosition(track.position);
-    fill.setFillColor(sf::Color(120, 180, 240));
+    fill.setFillColor(bb::Color(120, 180, 240));
     window.draw(fill);
 
     float area_h = size.y * TRACK_AREA_RATIO;
@@ -156,11 +156,11 @@ void Slider::render(sf::RenderWindow& window)
     float knob_x = track.position.x + track.size.x * t - knob_w * 0.5f;
     float knob_y = position.y + size.y * LABEL_AREA_RATIO + (area_h - knob_h) * 0.5f;
 
-    sf::RectangleShape knob({ knob_w, knob_h });
+    bb::RectangleShape knob({ knob_w, knob_h });
     knob.setPosition({ knob_x, knob_y });
-    knob.setFillColor(dragging ? sf::Color(230, 230, 230) : sf::Color(200, 200, 200));
+    knob.setFillColor(dragging ? bb::Color(230, 230, 230) : bb::Color(200, 200, 200));
     knob.setOutlineThickness(1.5f);
-    knob.setOutlineColor(sf::Color(30, 30, 30));
+    knob.setOutlineColor(bb::Color(30, 30, 30));
     window.draw(knob);
 
     std::ostringstream ss;
@@ -169,10 +169,10 @@ void Slider::render(sf::RenderWindow& window)
     unsigned font_size = static_cast<unsigned>(area_h * 0.75f);
     if (font_size == 0) font_size = 1;
 
-    sf::Text text(AssetManager::getFont(AssetManager::FontID::PressStart2P), ss.str(), font_size);
-    text.setFillColor(sf::Color::White);
+    bb::Text text(AssetManager::getFont(AssetManager::FontID::PressStart2P), ss.str(), font_size);
+    text.setFillColor(bb::Color::White);
     text.setOutlineThickness(1.0f);
-    text.setOutlineColor(sf::Color::Black);
+    text.setOutlineColor(bb::Color::Black);
 
     auto bounds = text.getLocalBounds();
     text.setOrigin({ bounds.position.x, bounds.position.y + bounds.size.y * 0.5f });

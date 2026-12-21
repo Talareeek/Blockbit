@@ -75,8 +75,8 @@ namespace
     // know if any solid block sits on the line — this is cheap because mob
     // detection range is small (≤ ~16 blocks).
     bool hasLineOfSight(World& world,
-                        sf::Vector2<double> from,
-                        sf::Vector2<double> to)
+                        bb::Vector2<double> from,
+                        bb::Vector2<double> to)
     {
         const double dx = to.x - from.x;
         const double dy = to.y - from.y;
@@ -103,7 +103,7 @@ namespace
     struct PlayerTarget
     {
         Entity*             entity;
-        sf::Vector2<double> center;
+        bb::Vector2<double> center;
     };
 
     std::vector<PlayerTarget> collectValidPlayers(World& world)
@@ -127,7 +127,7 @@ namespace
     }
 
     PlayerTarget* pickNearest(std::vector<PlayerTarget>& players,
-                              sf::Vector2<double> from,
+                              bb::Vector2<double> from,
                               double& out_dist)
     {
         out_dist = std::numeric_limits<double>::infinity();
@@ -186,11 +186,11 @@ void AISystem(ServerWorld& world, float dt)
         double distToPlayer = std::numeric_limits<double>::infinity();
         PlayerTarget* target = pickNearest(players, transform.center(), distToPlayer);
 
-        sf::Vector2<double> toPlayer{0.0, 0.0};
+        bb::Vector2<double> toPlayer{0.0, 0.0};
         bool has_los = false;
         if (target != nullptr)
         {
-            sf::Vector2<double> diff = target->center - transform.center();
+            bb::Vector2<double> diff = target->center - transform.center();
             if (distToPlayer > 1e-4) toPlayer = diff / distToPlayer;
             has_los = hasLineOfSight(world, transform.center(), target->center);
         }

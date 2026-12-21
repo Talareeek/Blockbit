@@ -222,7 +222,7 @@ void World::setBlock(int wx, int wy, Block block)
     }
 }
 
-void World::setBlock(sf::Vector2i position, Block block)
+void World::setBlock(bb::Vector2i position, Block block)
 {
     setBlock(position.x, position.y, block);
 }

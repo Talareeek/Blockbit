@@ -19,20 +19,20 @@ TextButton::TextButton(const UIElement::ScreenRelative& screenRelative, const st
     this->onClick = std::move(onClick);
 }
 
-void TextButton::setColors(sf::Color idle, sf::Color hovered)
+void TextButton::setColors(bb::Color idle, bb::Color hovered)
 {
     idleColor = idle;
     hoverColor = hovered;
 }
 
-void TextButton::handleEvent(const sf::Event& event)
+void TextButton::handleEvent(const bb::Event& event)
 {
-    if(event.is<sf::Event::MouseButtonPressed>())
+    if(event.is<bb::Event::MouseButtonPressed>())
     {
-        if(event.getIf<sf::Event::MouseButtonPressed>()->button == sf::Mouse::Button::Left)
+        if(event.getIf<bb::Event::MouseButtonPressed>()->button == bb::Mouse::Button::Left)
         {
-            sf::IntRect rect({{static_cast<int>(position.x), static_cast<int>(position.y)}, {static_cast<int>(size.x), static_cast<int>(size.y)}});
-            sf::Vector2i mousePos = event.getIf<sf::Event::MouseButtonPressed>()->position;
+            bb::IntRect rect({{static_cast<int>(position.x), static_cast<int>(position.y)}, {static_cast<int>(size.x), static_cast<int>(size.y)}});
+            bb::Vector2i mousePos = event.getIf<bb::Event::MouseButtonPressed>()->position;
 
             if(rect.contains(mousePos))
             {
@@ -42,28 +42,28 @@ void TextButton::handleEvent(const sf::Event& event)
             }
         }
     }
-    else if (event.getIf<sf::Event::MouseMoved>())
+    else if (event.getIf<bb::Event::MouseMoved>())
     {
-        sf::IntRect rect({{static_cast<int>(position.x), static_cast<int>(position.y)}, {static_cast<int>(size.x), static_cast<int>(size.y)}});
-        sf::Vector2i mousePos = event.getIf<sf::Event::MouseMoved>()->position;
+        bb::IntRect rect({{static_cast<int>(position.x), static_cast<int>(position.y)}, {static_cast<int>(size.x), static_cast<int>(size.y)}});
+        bb::Vector2i mousePos = event.getIf<bb::Event::MouseMoved>()->position;
         hover = rect.contains(mousePos);
     }
-    else if(event.is<sf::Event::TouchBegan>())
+    else if(event.is<bb::Event::TouchBegan>())
     {
-        sf::IntRect rect({{static_cast<int>(position.x), static_cast<int>(position.y)}, {static_cast<int>(size.x), static_cast<int>(size.y)}});
-        sf::Vector2i touch_position = event.getIf<sf::Event::TouchBegan>()->position;
+        bb::IntRect rect({{static_cast<int>(position.x), static_cast<int>(position.y)}, {static_cast<int>(size.x), static_cast<int>(size.y)}});
+        bb::Vector2i touch_position = event.getIf<bb::Event::TouchBegan>()->position;
         hover = rect.contains(touch_position);
     }
-    else if(event.is<sf::Event::TouchMoved>())
+    else if(event.is<bb::Event::TouchMoved>())
     {
-        sf::IntRect rect({{static_cast<int>(position.x), static_cast<int>(position.y)}, {static_cast<int>(size.x), static_cast<int>(size.y)}});
-        sf::Vector2i touch_position = event.getIf<sf::Event::TouchMoved>()->position;
+        bb::IntRect rect({{static_cast<int>(position.x), static_cast<int>(position.y)}, {static_cast<int>(size.x), static_cast<int>(size.y)}});
+        bb::Vector2i touch_position = event.getIf<bb::Event::TouchMoved>()->position;
         if(!rect.contains(touch_position)) hover = false;
     }
-    else if(event.is<sf::Event::TouchEnded>())
+    else if(event.is<bb::Event::TouchEnded>())
     {
-        sf::IntRect rect({{static_cast<int>(position.x), static_cast<int>(position.y)}, {static_cast<int>(size.x), static_cast<int>(size.y)}});
-        sf::Vector2i touch_position = event.getIf<sf::Event::TouchEnded>()->position;
+        bb::IntRect rect({{static_cast<int>(position.x), static_cast<int>(position.y)}, {static_cast<int>(size.x), static_cast<int>(size.y)}});
+        bb::Vector2i touch_position = event.getIf<bb::Event::TouchEnded>()->position;
         if(rect.contains(touch_position))
         {
             sound.setVolume(100);
@@ -79,9 +79,9 @@ void TextButton::update(float dt)
     hoverT += (target - hoverT) * std::min(1.0f, dt * 12.0f);
 }
 
-void TextButton::render(sf::RenderWindow& window)
+void TextButton::render(bb::RenderWindow& window)
 {
-    sf::Color color
+    bb::Color color
     (
         static_cast<std::uint8_t>(idleColor.r + (hoverColor.r - idleColor.r) * hoverT),
         static_cast<std::uint8_t>(idleColor.g + (hoverColor.g - idleColor.g) * hoverT),
@@ -89,9 +89,9 @@ void TextButton::render(sf::RenderWindow& window)
     );
 
     unsigned int characterSize = static_cast<unsigned int>(size.y * 0.65f);
-    sf::Text textObj(AssetManager::getFont(AssetManager::FontID::PressStart2P), text, characterSize);
+    bb::Text textObj(AssetManager::getFont(AssetManager::FontID::PressStart2P), text, characterSize);
 
-    sf::FloatRect bounds = textObj.getLocalBounds();
+    bb::FloatRect bounds = textObj.getLocalBounds();
     float textScale = 1.0f;
 
     if(bounds.size.x > 0 && bounds.size.y > 0)
@@ -108,7 +108,7 @@ void TextButton::render(sf::RenderWindow& window)
     textObj.setScale({textScale, textScale});
     textObj.setFillColor(color);
     textObj.setOutlineThickness(1.0f);
-    textObj.setOutlineColor(sf::Color(0, 0, 0, 180));
+    textObj.setOutlineColor(bb::Color(0, 0, 0, 180));
 
     window.draw(textObj);
 }

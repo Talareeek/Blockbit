@@ -6,10 +6,10 @@
 
 ---
 
-A 2D sandbox game written in **C++20** with **SFML**, inspired by classic block-based games. Dig, build, craft, fight — survive your own world, or share it with friends over the network.
+A 2D sandbox game written in **C++20** with **SDL2** and **OpenGL 3.3**, inspired by classic block-based games. Dig, build, craft, fight — survive your own world, or share it with friends over the network.
 
 ![C++](https://img.shields.io/badge/C++20-00599C?logo=cplusplus&logoColor=white)
-![SFML](https://img.shields.io/badge/SFML-3.x-green?logo=sfml)
+![SDL2](https://img.shields.io/badge/SDL2-2.x-green?logo=sdl)
 ![License](https://img.shields.io/badge/license-MIT-brightgreen)
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-lightgrey)
 
@@ -94,7 +94,7 @@ Worlds are saved to `~/Blockbit/saves/<name>/` on Linux and `%APPDATA%/Blockbit/
 
 ### Build
 
-Requirements: C++20 compiler, CMake ≥ 3.24, Ninja, SFML 3.1.x, OpenSSL and Protobuf development packages. Dear ImGui, imgui-sfml, nlohmann/json, zstd, tinyxml2, and Valve GameNetworkingSockets are fetched by CMake. Multiplayer uses GameNetworkingSockets; single-player uses the in-process loopback transport.
+Requirements: C++20 compiler, CMake ≥ 3.24, Ninja, SDL2, OpenGL, PNG, OpenSSL and Protobuf development packages. GLM, glad, stb_image, miniaudio, Dear ImGui, nlohmann/json, zstd, tinyxml2, and Valve GameNetworkingSockets are fetched by CMake when not available locally. Multiplayer uses GameNetworkingSockets; single-player uses the in-process loopback transport.
 
 ```bash
 ./build.sh                    # Debug build (clang/clang++ by default)
@@ -108,7 +108,7 @@ Binary ends up at `build/bin/Blockbit`. On Windows use `build-windows.bat`.
 
 ### Headless server
 
-A separate, graphics-free binary (`BlockbitServer`) is available for running a dedicated server. It links no SFML Graphics / Window / Audio and skips all client-only sources.
+A separate, graphics-free binary (`BlockbitServer`) is available for running a dedicated server. It skips all client-only sources.
 
 ```bash
 ./build-headless.sh                           # Release build, stripped

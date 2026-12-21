@@ -19,8 +19,8 @@
 #include "../include/InventoryView.hpp"
 #include "../include/EffectsComponent.hpp"
 
-#include <SFML/Graphics.hpp>
-#include <SFML/Window/Event.hpp>
+#include "Platform.hpp"
+#include "Platform.hpp"
 
 #include <iostream>
 #include <cmath>
@@ -46,87 +46,87 @@ namespace
     }
 }
 
-std::vector<Input> getInputs(const World& world, sf::Vector2<double> camera, const sf::RenderWindow& window)
+std::vector<Input> getInputs(const World& world, bb::Vector2<double> camera, const bb::RenderWindow& window)
 {
     std::vector<Input> inputs;
 
-    const bool sprint = sf::Keyboard::isKeyPressed(sf::Keyboard::Key::LControl)
-                     || sf::Keyboard::isKeyPressed(sf::Keyboard::Key::RControl);
+    const bool sprint = bb::Keyboard::isKeyPressed(bb::Keyboard::Key::LControl)
+                     || bb::Keyboard::isKeyPressed(bb::Keyboard::Key::RControl);
 
-    if(sf::Keyboard::isKeyPressed(sf::Keyboard::Key::A))
+    if(bb::Keyboard::isKeyPressed(bb::Keyboard::Key::A))
     {
         inputs.push_back({InputType::MOVE, MoveData{{-1.0, 0.0}, sprint}});
     }
 
-    if(sf::Keyboard::isKeyPressed(sf::Keyboard::Key::D))
+    if(bb::Keyboard::isKeyPressed(bb::Keyboard::Key::D))
     {
         inputs.push_back({InputType::MOVE, MoveData{{1.0, 0.0}, sprint}});
     }
 
-    if(sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Space))
+    if(bb::Keyboard::isKeyPressed(bb::Keyboard::Key::Space))
     {
         inputs.push_back({InputType::JUMP});
     }
     
 
-    if(sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Q))
+    if(bb::Keyboard::isKeyPressed(bb::Keyboard::Key::Q))
     {
-        inputs.push_back({InputType::DROP, sf::Keyboard::isKeyPressed(sf::Keyboard::Key::LShift)});
+        inputs.push_back({InputType::DROP, bb::Keyboard::isKeyPressed(bb::Keyboard::Key::LShift)});
     }
 
     return inputs;
 }
 
-std::vector<Input> getInputsFromEvent(const sf::Event& event, sf::Vector2<double> camera, const sf::RenderWindow& window)
+std::vector<Input> getInputsFromEvent(const bb::Event& event, bb::Vector2<double> camera, const bb::RenderWindow& window)
 {
     std::vector<Input> inputs;
 
-    if(event.is<sf::Event::MouseButtonPressed>())
+    if(event.is<bb::Event::MouseButtonPressed>())
     {
-        auto mouse = event.getIf<sf::Event::MouseButtonPressed>();
+        auto mouse = event.getIf<bb::Event::MouseButtonPressed>();
 
-        if(mouse->button == sf::Mouse::Button::Left)
+        if(mouse->button == bb::Mouse::Button::Left)
         {
             inputs.push_back({InputType::ATTACK_START});
         }
-        else if(mouse->button == sf::Mouse::Button::Right)
+        else if(mouse->button == bb::Mouse::Button::Right)
         {
             inputs.push_back({InputType::USE_START});
         }
     }
-    else if(event.is<sf::Event::MouseButtonReleased>())
+    else if(event.is<bb::Event::MouseButtonReleased>())
     {
-        auto mouse = event.getIf<sf::Event::MouseButtonReleased>();
+        auto mouse = event.getIf<bb::Event::MouseButtonReleased>();
 
-        if(mouse->button == sf::Mouse::Button::Left)
+        if(mouse->button == bb::Mouse::Button::Left)
         {
             inputs.push_back({InputType::ATTACK_STOP});
         }
-        else if(mouse->button == sf::Mouse::Button::Right)
+        else if(mouse->button == bb::Mouse::Button::Right)
         {
             inputs.push_back({InputType::USE_STOP});
         }
     }
 
-    else if(event.is<sf::Event::MouseWheelScrolled>())
+    else if(event.is<bb::Event::MouseWheelScrolled>())
     {
-        auto wheel = event.getIf<sf::Event::MouseWheelScrolled>();
+        auto wheel = event.getIf<bb::Event::MouseWheelScrolled>();
         int delta = -(static_cast<int>(wheel->delta));
 
         inputs.push_back({InputType::CHANGE_SLOT, ChangeSlotData{true, static_cast<int8_t>(delta)}});
     }
 
     
-    else if(event.is<sf::Event::KeyPressed>())
+    else if(event.is<bb::Event::KeyPressed>())
     {
-        auto key = event.getIf<sf::Event::KeyPressed>();
+        auto key = event.getIf<bb::Event::KeyPressed>();
 
-        if(key->code >= sf::Keyboard::Key::Num1 && key->code <= sf::Keyboard::Key::Num9)
+        if(key->code >= bb::Keyboard::Key::Num1 && key->code <= bb::Keyboard::Key::Num9)
         {
-            uint8_t slot = static_cast<uint8_t>(static_cast<int>(key->code) - static_cast<int>(sf::Keyboard::Key::Num1));
+            uint8_t slot = static_cast<uint8_t>(static_cast<int>(key->code) - static_cast<int>(bb::Keyboard::Key::Num1));
             inputs.push_back({InputType::CHANGE_SLOT, ChangeSlotData{false, static_cast<int8_t>(slot)}});
         }
-        else if(key->code == sf::Keyboard::Key::E)
+        else if(key->code == bb::Keyboard::Key::E)
         {
             inputs.push_back({InputType::OPEN_INVENTORY});
         }
@@ -317,7 +317,7 @@ void processWorldInputs(World& world, std::vector<Input> inputs, UUID id)
                 found_move = true;
             }
         }
-        sf::Vector2<float> new_intent{0.0f, 0.0f};
+        bb::Vector2<float> new_intent{0.0f, 0.0f};
         bool new_sprint = false;
         if(found_move)
         {
@@ -379,7 +379,7 @@ void processWorldInputs(World& world, std::vector<Input> inputs, UUID id)
                 if(player.since_last_attack < held_data.attack_delay) break;
                 player.pending_exhaustion += HungerComponent::ATTACK_EXHAUSTION;
 
-                const sf::Vector2<double> cursor = player.cursor_position;
+                const bb::Vector2<double> cursor = player.cursor_position;
 
                 UUID best_id{};
                 bool has_best = false;
@@ -446,10 +446,10 @@ void processWorldInputs(World& world, std::vector<Input> inputs, UUID id)
                     {
                         auto& target_physics = target_entity.getComponent<PhysicsComponent>();
 
-                        const sf::Vector2<double> player_center = transform.center();
-                        const sf::Vector2<double> target_center = target_transform.center();
+                        const bb::Vector2<double> player_center = transform.center();
+                        const bb::Vector2<double> target_center = target_transform.center();
 
-                        sf::Vector2<double> direction = target_center - player_center;
+                        bb::Vector2<double> direction = target_center - player_center;
                         const double length = std::sqrt(direction.x * direction.x + direction.y * direction.y);
 
                         if(length > 1e-6)

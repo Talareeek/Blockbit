@@ -4,7 +4,7 @@
 #include "UIElement.hpp"
 #include "AssetManager.hpp"
 
-#include <SFML/Audio.hpp>
+#include "Platform.hpp"
 
 #include <filesystem>
 #include <string>
@@ -20,11 +20,11 @@ private:
     bool host_requested   = false;
     bool delete_requested = false;
 
-    sf::Sound click_sound{AssetManager::getSound(AssetManager::SoundID::Click)};
+    bb::Sound click_sound{AssetManager::getSound(AssetManager::SoundID::Click)};
 
 public:
 
-    sf::FloatRect clip_rect{{0.0f, 0.0f}, {0.0f, 0.0f}};
+    bb::FloatRect clip_rect{{0.0f, 0.0f}, {0.0f, 0.0f}};
 
     WorldEntry() = default;
     WorldEntry(const std::string& name, const std::filesystem::path& path);
@@ -37,11 +37,11 @@ public:
     bool wasDeleteRequested() const;
     void clearRequests();
 
-    void handleEvent(const sf::Event& event) override;
+    void handleEvent(const bb::Event& event) override;
     void update(float dt) override;
-    void render(sf::RenderWindow& window) override;
+    void render(bb::RenderWindow& window) override;
 };
 
-extern void drawFitText(sf::RenderWindow& window, const std::string& str, const sf::FloatRect& box, bool center, sf::Color fill, float outline_thickness, sf::Color outline);
+extern void drawFitText(bb::RenderWindow& window, const std::string& str, const bb::FloatRect& box, bool center, bb::Color fill, float outline_thickness, bb::Color outline);
 
 #endif // WORLD_ENTRY_HPP

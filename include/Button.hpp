@@ -7,18 +7,18 @@
 #include "UIElement.hpp"
 #include "AssetManager.hpp"
 
-#include <SFML/Audio.hpp>
+#include "Platform.hpp"
 
 class Button : public UIElement
 {
 private:
     std::string text;
-    sf::Color color;
+    bb::Color color;
     std::function<void()> onClick;
 
     bool Clicked = false;
 
-    sf::Sound sound{AssetManager::getSound(AssetManager::SoundID::Click)};
+    bb::Sound sound{AssetManager::getSound(AssetManager::SoundID::Click)};
 
     bool hover = false;
 
@@ -27,12 +27,12 @@ private:
 public:
 
     Button();
-    Button(const sf::Vector2f& position, const sf::Vector2f& size, sf::Color color, const std::string& text, std::function<void()> onClick = [](){});
-    Button(const UIElement::ScreenRelative& screenRelative, sf::Color color, const std::string& text, std::function<void()> onClick = [](){});
+    Button(const bb::Vector2f& position, const bb::Vector2f& size, bb::Color color, const std::string& text, std::function<void()> onClick = [](){});
+    Button(const UIElement::ScreenRelative& screenRelative, bb::Color color, const std::string& text, std::function<void()> onClick = [](){});
 
-    void handleEvent(const sf::Event& event) override;
+    void handleEvent(const bb::Event& event) override;
     void update(float dt) override;
-    void render(sf::RenderWindow& window) override;
+    void render(bb::RenderWindow& window) override;
 
     void setText(std::string text);
 

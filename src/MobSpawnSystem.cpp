@@ -123,7 +123,7 @@ namespace
         return out;
     }
 
-    double distanceToNearestPlayer(World& world, sf::Vector2<double> pos,
+    double distanceToNearestPlayer(World& world, bb::Vector2<double> pos,
                                    const std::vector<UUID>& players)
     {
         double best = std::numeric_limits<double>::infinity();
@@ -131,7 +131,7 @@ namespace
         {
             if (!world.doesEntityExist(id)) continue;
             const auto& t = world.getEntity(id).getComponent<TransformComponent>();
-            sf::Vector2<double> c = t.center();
+            bb::Vector2<double> c = t.center();
             double dx = c.x - pos.x;
             double dy = c.y - pos.y;
             double d = std::sqrt(dx * dx + dy * dy);
@@ -161,10 +161,10 @@ namespace
     }
 
     bool collidesWithEntity(World& world,
-                            sf::Vector2<double> pos,
-                            sf::Vector2<double> size)
+                            bb::Vector2<double> pos,
+                            bb::Vector2<double> size)
     {
-        sf::Rect<double> candidate(pos, size);
+        bb::Rect<double> candidate(pos, size);
         for (const auto& [id, entity] : world.getEntities())
         {
             if (!entity.hasComponent<TransformComponent>()) continue;
@@ -172,7 +172,7 @@ namespace
             if (!entity.getComponent<PhysicsComponent>().isSolid) continue;
 
             const auto& t = entity.getComponent<TransformComponent>();
-            sf::Rect<double> other(t.position, t.size);
+            bb::Rect<double> other(t.position, t.size);
             if (candidate.findIntersection(other).has_value()) return true;
         }
         return false;
@@ -239,7 +239,7 @@ namespace
             if (total > entry.max_total_light) return false;
         }
 
-        sf::Vector2<double> pos{
+        bb::Vector2<double> pos{
             static_cast<double>(wx) + 0.5 - entry.entity_size.x / 2.0,
             static_cast<double>(wy)
         };
@@ -281,7 +281,7 @@ namespace
             float radius = rule_it->second.despawn_radius;
             if (radius <= 0.0f) continue;
 
-            sf::Vector2<double> center =
+            bb::Vector2<double> center =
                 entity.getComponent<TransformComponent>().center();
 
             double d = distanceToNearestPlayer(world, center, players);
@@ -301,7 +301,7 @@ namespace
         if (!world.doesEntityExist(player_id)) return;
         const auto& player_t =
             world.getEntity(player_id).getComponent<TransformComponent>();
-        sf::Vector2<double> player_center = player_t.center();
+        bb::Vector2<double> player_center = player_t.center();
 
         for (int attempt = 0; attempt < rule.attempts_per_cycle; ++attempt)
         {
@@ -345,7 +345,7 @@ namespace
 
                 if (!canSpawnHere(world, *picked, wx, surface_y, isDaytime(world))) continue;
 
-                sf::Vector2<double> pos{
+                bb::Vector2<double> pos{
                     static_cast<double>(wx) + 0.5 - picked->entity_size.x / 2.0,
                     static_cast<double>(surface_y)
                 };

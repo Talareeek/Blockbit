@@ -24,7 +24,7 @@ namespace blockbit_callbacks
 
     // Pulls `fall_delay_ticks` out of the block's GravityBlock behavior if
     // one is attached; otherwise falls back to the historical 2-tick delay.
-    uint32_t falling_delay_for(BlockUpdateContext& ctx, sf::Vector2i pos)
+    uint32_t falling_delay_for(BlockUpdateContext& ctx, bb::Vector2i pos)
     {
         const auto block = ctx.world.getBlock(pos.x, pos.y);
         if (auto it = blockDatabase.find(block.id); it != blockDatabase.end())
@@ -37,19 +37,19 @@ namespace blockbit_callbacks
         return 2;
     }
 
-    void falling_try_schedule_fall(BlockUpdateContext& ctx, sf::Vector2i pos)
+    void falling_try_schedule_fall(BlockUpdateContext& ctx, bb::Vector2i pos)
     {
         Block below = ctx.world.getBlock(pos.x, pos.y - 1);
         if (!falling_block_can_leave_into(below)) return;
         ctx.pipeline.scheduleTick(pos, static_cast<int>(falling_delay_for(ctx, pos)));
     }
 
-    void falling_on_place(BlockUpdateContext& ctx, sf::Vector2i pos)
+    void falling_on_place(BlockUpdateContext& ctx, bb::Vector2i pos)
     {
         falling_try_schedule_fall(ctx, pos);
     }
 
-    void falling_on_post_placement(BlockUpdateContext& ctx, sf::Vector2i pos, uint8_t /*from_direction*/)
+    void falling_on_post_placement(BlockUpdateContext& ctx, bb::Vector2i pos, uint8_t /*from_direction*/)
     {
         // A neighbour change may have opened a hole below us. Only reschedule
         // if we're still a falling block and we don't already have a pending tick.
@@ -58,7 +58,7 @@ namespace blockbit_callbacks
         falling_try_schedule_fall(ctx, pos);
     }
 
-    void falling_on_scheduled_tick(BlockUpdateContext& ctx, sf::Vector2i pos)
+    void falling_on_scheduled_tick(BlockUpdateContext& ctx, bb::Vector2i pos)
     {
         Block self = ctx.world.getBlock(pos.x, pos.y);
         if (!is_falling_block(self.id)) return;
@@ -89,7 +89,7 @@ namespace blockbit_callbacks
     // Reads tick_delay_ticks from a CascadeFluid behavior attached to the
     // block at `pos`. Returns `fallback` for non-fluid blocks or when the
     // behavior leaves the field at zero.
-    int cascade_delay_for(BlockUpdateContext& ctx, sf::Vector2i pos, int fallback)
+    int cascade_delay_for(BlockUpdateContext& ctx, bb::Vector2i pos, int fallback)
     {
         const auto block = ctx.world.getBlock(pos.x, pos.y);
         if (auto it = blockDatabase.find(block.id); it != blockDatabase.end())
@@ -110,7 +110,7 @@ namespace blockbit_callbacks
     // A non-source cell survives only if something is actively supplying it:
     // water directly above (vertical column), or a stronger neighbour sideways.
     // Without that, it evaporates — same decay rule the old sweep used.
-    bool water_is_fed(World& world, sf::Vector2i pos, uint8_t level)
+    bool water_is_fed(World& world, bb::Vector2i pos, uint8_t level)
     {
         if (level == WaterState::SOURCE) return true;
 
@@ -123,24 +123,24 @@ namespace blockbit_callbacks
         return false;
     }
 
-    void water_schedule_self(BlockUpdateContext& ctx, sf::Vector2i pos)
+    void water_schedule_self(BlockUpdateContext& ctx, bb::Vector2i pos)
     {
         if (ctx.world.getBlock(pos.x, pos.y).id != Blocks::Water) return;
         if (ctx.pipeline.hasScheduledTick(pos)) return;
         ctx.pipeline.scheduleTick(pos, cascade_delay_for(ctx, pos, WATER_TICK_DELAY));
     }
 
-    void water_on_place(BlockUpdateContext& ctx, sf::Vector2i pos)
+    void water_on_place(BlockUpdateContext& ctx, bb::Vector2i pos)
     {
         water_schedule_self(ctx, pos);
     }
 
-    void water_on_neighbor_changed(BlockUpdateContext& ctx, sf::Vector2i pos, sf::Vector2i /*neighbor*/)
+    void water_on_neighbor_changed(BlockUpdateContext& ctx, bb::Vector2i pos, bb::Vector2i /*neighbor*/)
     {
         water_schedule_self(ctx, pos);
     }
 
-    void water_on_scheduled_tick(BlockUpdateContext& ctx, sf::Vector2i pos)
+    void water_on_scheduled_tick(BlockUpdateContext& ctx, bb::Vector2i pos)
     {
         Block self = ctx.world.getBlock(pos.x, pos.y);
         if (self.id != Blocks::Water) return;
@@ -202,7 +202,7 @@ namespace blockbit_callbacks
 
     constexpr int CACTUS_MAX_HEIGHT = 3;
 
-    void cactus_on_post_placement(BlockUpdateContext& ctx, sf::Vector2i pos, uint8_t /*from_direction*/)
+    void cactus_on_post_placement(BlockUpdateContext& ctx, bb::Vector2i pos, uint8_t /*from_direction*/)
     {
         Block self = ctx.world.getBlock(pos.x, pos.y);
         if (self.id != Blocks::Cactus) return;
@@ -218,7 +218,7 @@ namespace blockbit_callbacks
         }
     }
 
-    void cactus_on_random_tick(BlockUpdateContext& ctx, sf::Vector2i pos)
+    void cactus_on_random_tick(BlockUpdateContext& ctx, bb::Vector2i pos)
     {
         Block self = ctx.world.getBlock(pos.x, pos.y);
         if (self.id != Blocks::Cactus) return;
@@ -261,7 +261,7 @@ namespace blockbit_callbacks
         ctx.pipeline.setBlockSuppressNC({pos.x, pos.y + 1}, {grown, CactusState{true}.pack()});
     }
 
-    void sapling_on_random_tick(BlockUpdateContext& ctx, sf::Vector2i pos)
+    void sapling_on_random_tick(BlockUpdateContext& ctx, bb::Vector2i pos)
     {
         const BlockKey sapling = ctx.world.getBlock(pos.x, pos.y).id;
         BlockKey log, leaves;
@@ -285,7 +285,7 @@ namespace blockbit_callbacks
 
     // Leaves stay alive while a matching trunk is within four blocks. Random
     // ticks make detached canopies decay over time without a separate sweep.
-    void leaves_on_random_tick(BlockUpdateContext& ctx, sf::Vector2i pos)
+    void leaves_on_random_tick(BlockUpdateContext& ctx, bb::Vector2i pos)
     {
         const BlockKey leaf = ctx.world.getBlock(pos.x, pos.y).id;
         BlockKey log = Blocks::Air;
@@ -323,7 +323,7 @@ namespace blockbit_callbacks
         return b.id == Blocks::Air || b.id == Blocks::Lava;
     }
 
-    bool lava_is_fed(World& world, sf::Vector2i pos, uint8_t level)
+    bool lava_is_fed(World& world, bb::Vector2i pos, uint8_t level)
     {
         if (level == LavaState::SOURCE) return true;
 
@@ -336,24 +336,24 @@ namespace blockbit_callbacks
         return false;
     }
 
-    void lava_schedule_self(BlockUpdateContext& ctx, sf::Vector2i pos)
+    void lava_schedule_self(BlockUpdateContext& ctx, bb::Vector2i pos)
     {
         if (ctx.world.getBlock(pos.x, pos.y).id != Blocks::Lava) return;
         if (ctx.pipeline.hasScheduledTick(pos)) return;
         ctx.pipeline.scheduleTick(pos, cascade_delay_for(ctx, pos, LAVA_TICK_DELAY));
     }
 
-    void lava_on_place(BlockUpdateContext& ctx, sf::Vector2i pos)
+    void lava_on_place(BlockUpdateContext& ctx, bb::Vector2i pos)
     {
         lava_schedule_self(ctx, pos);
     }
 
-    void lava_on_neighbor_changed(BlockUpdateContext& ctx, sf::Vector2i pos, sf::Vector2i /*neighbor*/)
+    void lava_on_neighbor_changed(BlockUpdateContext& ctx, bb::Vector2i pos, bb::Vector2i /*neighbor*/)
     {
         lava_schedule_self(ctx, pos);
     }
 
-    void lava_on_scheduled_tick(BlockUpdateContext& ctx, sf::Vector2i pos)
+    void lava_on_scheduled_tick(BlockUpdateContext& ctx, bb::Vector2i pos)
     {
         Block self = ctx.world.getBlock(pos.x, pos.y);
         if (self.id != Blocks::Lava) return;
@@ -394,7 +394,7 @@ namespace blockbit_callbacks
         try_flow(pos.x + 1, pos.y);
     }
 
-    void lava_on_post_placement(BlockUpdateContext& ctx, sf::Vector2i pos, uint8_t /*from_direction*/)
+    void lava_on_post_placement(BlockUpdateContext& ctx, bb::Vector2i pos, uint8_t /*from_direction*/)
     {
         Block self = ctx.world.getBlock(pos.x, pos.y);
         if (self.id != Blocks::Lava) return;
@@ -409,12 +409,12 @@ namespace blockbit_callbacks
         if(top.id == Blocks::Water || left.id == Blocks::Water || right.id == Blocks::Water) ctx.world.setBlock(pos.x, pos.y, Block{(source) ? Blocks::Obsidian : Blocks::Cobblestone});
     }
 
-    void water_on_post_placement(BlockUpdateContext& ctx, sf::Vector2i pos, uint8_t /*from_direction*/)
+    void water_on_post_placement(BlockUpdateContext& ctx, bb::Vector2i pos, uint8_t /*from_direction*/)
     {
-        constexpr sf::Vector2i offsets[] = {{0, 1}, {0, -1}, {-1, 0}, {1, 0}};
-        for (const sf::Vector2i offset : offsets)
+        constexpr bb::Vector2i offsets[] = {{0, 1}, {0, -1}, {-1, 0}, {1, 0}};
+        for (const bb::Vector2i offset : offsets)
         {
-            const sf::Vector2i lava_pos = pos + offset;
+            const bb::Vector2i lava_pos = pos + offset;
             const Block lava = ctx.world.getBlock(lava_pos.x, lava_pos.y);
             if (lava.id != Blocks::Lava) continue;
 
@@ -459,7 +459,7 @@ ItemKey blockToItem(BlockKey block)
     return itemDatabase.contains(block) ? block : Items::None;
 }
 
-bool canPlaceBlock(World& world, BlockKey id, sf::Vector2i position)
+bool canPlaceBlock(World& world, BlockKey id, bb::Vector2i position)
 {
     auto it = blockDatabase.find(id);
     if (it == blockDatabase.end()) return true;

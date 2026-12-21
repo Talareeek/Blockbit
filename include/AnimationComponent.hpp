@@ -8,7 +8,7 @@
 #include <string>
 #include <sstream>
 
-#include <SFML/System/Vector2.hpp>
+#include "Platform.hpp"
 
 struct AnimationClip
 {
@@ -44,7 +44,7 @@ struct AnimationComponent : public Component
     float timer = 0;
     uint32_t currentFrame = 0;
 
-    sf::Vector2i frameSize; 
+    bb::Vector2i frameSize;
 
     std::string serialize()
     {

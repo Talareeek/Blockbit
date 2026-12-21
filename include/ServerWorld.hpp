@@ -53,7 +53,7 @@ public:
     // active area without entity cost.
     static constexpr int LAZY_DISTANCE = SIMULATION_DISTANCE + 1;
 
-    std::vector<sf::Vector2i> pending_block_updates;
+    std::vector<bb::Vector2i> pending_block_updates;
 
     // One-shot particle events queued this tick. GameServer drains this into
     // ParticleBurstPacket broadcasts right after broadcastSnapshot and clears.
@@ -82,9 +82,9 @@ public:
     // Spawn by RegistryKey — resolves against gameRegistries().prefabs
     // (which includes vanilla prefabs under "blockbit:<name>" plus any
     // modpack prefabs). Returns UUID{} when the key is not registered.
-    UUID spawn(const RegistryKey& prefab_key, sf::Vector2<double> position);
+    UUID spawn(const RegistryKey& prefab_key, bb::Vector2<double> position);
 
-    sf::Vector2<double> getSpawnPoint();
+    bb::Vector2<double> getSpawnPoint();
     void generateWorldSpawn();
     void placeStarterItemChestColumn();
 

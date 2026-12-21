@@ -106,7 +106,7 @@ private:
     bool hide_ui = false;
 
     bool free_camera = false;
-    sf::Vector2<double> free_camera_position{};
+    bb::Vector2<double> free_camera_position{};
     static constexpr double FREE_CAMERA_SPEED = 20.0;
 
     int fps = 0;
@@ -165,7 +165,7 @@ private:
 
     float furnace_animation_timer = 0.0f;
 
-    sf::Vector2<double> camera;
+    bb::Vector2<double> camera;
     float view_scale = 1.0f;
 
     // Pure visual effects layer. Not an entity, not snapshotted — driven by
@@ -207,7 +207,7 @@ private:
     static constexpr double FOOTSTEP_STRIDE = 0.8;
 
     // Virtual on-screen controls. Alive on every platform but only receives
-    // sf::Event::TouchXxx events on Android; renders nothing on desktop.
+    // bb::Event::TouchXxx events on Android; renders nothing on desktop.
     TouchInputOverlay touch_overlay;
 
     // Gamepad polling + cursor renderer. Appends to the same inputs vector
@@ -223,12 +223,12 @@ private:
     void processIncoming();
     void sendTickInputs();
     void applySnapshot(const SnapshotPacket& snapshot);
-    void saveScreenshot(sf::RenderWindow& window);
+    void saveScreenshot(bb::RenderWindow& window);
 
     void updateAmbientParticles(float dt);
     void updateFootstepParticles(float dt);
     void observeDamageParticles();
-    void renderNotifications(sf::RenderWindow& window) const;
+    void renderNotifications(bb::RenderWindow& window) const;
 
     void onTick(float tick_step);
 
@@ -250,9 +250,9 @@ public:
 
     ~ClientGameState() override;
 
-    void handleEvent(const sf::Event& event) override;
+    void handleEvent(const bb::Event& event) override;
     void update(float dt) override;
-    void render(sf::RenderWindow& window) override;
+    void render(bb::RenderWindow& window) override;
 
     bool alwaysUpdated() const override;
 

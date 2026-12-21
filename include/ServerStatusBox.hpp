@@ -3,7 +3,7 @@
 
 #include "Packet.hpp"
 
-#include <SFML/Graphics.hpp>
+#include "Platform.hpp"
 
 class ServerStatusBox
 {
@@ -16,7 +16,7 @@ public:
 
     void setValues(const StatusResponsePacket& packet, const uint16_t latency);
 
-    void performImGui(sf::RenderTarget& target);
+    void performImGui(bb::RenderContext& target);
 
 };
 

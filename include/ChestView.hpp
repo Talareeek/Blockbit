@@ -38,7 +38,7 @@ class ServerChestView : public BaseChestView, public ServerView
 {
 private:
 
-    sf::Vector2i chest_position;
+    bb::Vector2i chest_position;
     UUID inventory_owner;
 
     ItemStack cursor_stack{Items::None, 0};
@@ -56,7 +56,7 @@ private:
 
 public:
 
-    ServerChestView(sf::Vector2i chest_position, UUID inventory_owner);
+    ServerChestView(bb::Vector2i chest_position, UUID inventory_owner);
 
     ViewType type() const override { return ViewType::Chest; }
 
@@ -81,7 +81,7 @@ private:
     Slot slots[CHEST_VIEW_CHEST_OFFSET + 36 + 36];
 
     void pushClick(uint16_t slot, ChestViewAction action, const ItemStack& stack);
-    void renderCursor(sf::RenderWindow& window);
+    void renderCursor(bb::RenderWindow& window);
 
 public:
 
@@ -89,9 +89,9 @@ public:
 
     ViewType type() const override { return ViewType::Chest; }
 
-    void handleEvent(const sf::Event& event) override;
+    void handleEvent(const bb::Event& event) override;
     void update(float dt) override;
-    void render(sf::RenderWindow& window) override;
+    void render(bb::RenderWindow& window) override;
 
     void handleContentUpdate(const SetContentData& set_content_data) override;
 

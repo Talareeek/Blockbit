@@ -4,7 +4,7 @@
 #include <cstdint>
 #include <string>
 
-#include <SFML/Graphics/Color.hpp>
+#include "Platform.hpp"
 
 class Settings
 {
@@ -46,14 +46,14 @@ public:
     {
         bool reach_zoom_enabled = true;
         float reach_zoom_scale = 0.15f;
-        sf::Color selector_color{0, 0, 0};
+        bb::Color selector_color{0, 0, 0};
         float selector_air_fade = 0.65f; // 0 = outline fully visible on air, 1 = fully invisible
         bool show_player_names = true;
     };
 
     struct UI
     {
-        sf::Color main_color{255, 190, 60};
+        bb::Color main_color{255, 190, 60};
     };
 
     struct Minimap
@@ -86,7 +86,7 @@ public:
         bool enabled = true;
         Mode mode = Mode::Shape;
         Shape shape = Shape::Arrow;
-        sf::Color color{255, 190, 60};
+        bb::Color color{255, 190, 60};
         uint32_t size = 32;   // pixel edge of the cursor image
 
         // Full namespaced item key used when mode == Item.
@@ -120,7 +120,7 @@ public:
         bool enabled = true;
         std::uint32_t joystick_id = 0;
 
-        // SFML axis positions are already in [-100, 100] — deadzones are in
+        // Platform axis positions are normalized to [-100, 100] — deadzones are in
         // the same scale.
         float stick_deadzone = 15.0f;
 
@@ -135,7 +135,7 @@ public:
         // Render a cursor sprite at the gamepad cursor position.
         bool show_cursor = true;
         std::uint32_t cursor_size = 32;
-        sf::Color cursor_color{255, 190, 60};
+        bb::Color cursor_color{255, 190, 60};
 
         int buttons[static_cast<std::size_t>(Action::Count)] = {
             0,  // Jump          — A

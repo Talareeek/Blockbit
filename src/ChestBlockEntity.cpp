@@ -1,7 +1,7 @@
 #include "../include/ChestBlockEntity.hpp"
 #include "../include/ItemUtils.hpp"
 
-ChestBlockEntity::ChestBlockEntity(sf::Vector2i position) : BlockEntity(position)
+ChestBlockEntity::ChestBlockEntity(bb::Vector2i position) : BlockEntity(position)
 {
     for (auto& stack : stacks) stack = {Items::None, 0};
 }

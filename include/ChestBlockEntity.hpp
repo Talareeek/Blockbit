@@ -16,7 +16,7 @@ public:
 
     uint32_t viewers = 0;
 
-    ChestBlockEntity(sf::Vector2i position);
+    ChestBlockEntity(bb::Vector2i position);
 
     BlockEntityID typeId() const override { return BlockEntityID::Chest; }
 

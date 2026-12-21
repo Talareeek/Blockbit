@@ -1,7 +1,7 @@
 #ifndef ITEM_BEHAVIOR_HPP
 #define ITEM_BEHAVIOR_HPP
 
-#include <SFML/System/Vector2.hpp>
+#include "Platform.hpp"
 
 #include "UUID.hpp"
 
@@ -15,7 +15,7 @@ struct ItemBehavior;
 // legacy onUse lambda for one more release cycle.
 bool dispatchItemUse(const ItemBehavior& behavior,
                      World& world,
-                     sf::Vector2<double> mouse,
+                     bb::Vector2<double> mouse,
                      UUID user,
                      const ItemStack& stack);
 

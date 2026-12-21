@@ -7,7 +7,7 @@ namespace
     constexpr float BOX_PADDING_RATIO = 0.1f;
 }
 
-Checkbox::Checkbox(sf::Vector2f position, sf::Vector2f size, bool value, std::string label)
+Checkbox::Checkbox(bb::Vector2f position, bb::Vector2f size, bool value, std::string label)
     : UIElement(position, size), label(std::move(label)), value(value) {}
 
 Checkbox::Checkbox(UIElement::ScreenRelative screen_relative, bool value, std::string label)
@@ -33,18 +33,18 @@ const std::string& Checkbox::getLabel() const
     return label;
 }
 
-void Checkbox::handleEvent(const sf::Event& event)
+void Checkbox::handleEvent(const bb::Event& event)
 {
-    if (auto* m = event.getIf<sf::Event::MouseButtonPressed>())
+    if (auto* m = event.getIf<bb::Event::MouseButtonPressed>())
     {
-        if (m->button == sf::Mouse::Button::Left)
+        if (m->button == bb::Mouse::Button::Left)
         {
             float box_side = size.y * BOX_SIZE_RATIO;
             float box_y = position.y + (size.y - box_side) * 0.5f;
 
-            sf::FloatRect box_rect({ position.x, box_y }, { box_side, box_side });
+            bb::FloatRect box_rect({ position.x, box_y }, { box_side, box_side });
 
-            sf::Vector2f mp{ static_cast<float>(m->position.x), static_cast<float>(m->position.y) };
+            bb::Vector2f mp{ static_cast<float>(m->position.x), static_cast<float>(m->position.y) };
 
             if (box_rect.contains(mp))
             {
@@ -59,24 +59,24 @@ void Checkbox::update(float /*dt*/)
 
 }
 
-void Checkbox::render(sf::RenderWindow& window)
+void Checkbox::render(bb::RenderWindow& window)
 {
     float box_side = size.y * BOX_SIZE_RATIO;
     float box_y = position.y + (size.y - box_side) * 0.5f;
 
-    sf::RectangleShape box({ box_side, box_side });
+    bb::RectangleShape box({ box_side, box_side });
     box.setPosition({ position.x, box_y });
-    box.setFillColor(sf::Color(60, 60, 60));
+    box.setFillColor(bb::Color(60, 60, 60));
     box.setOutlineThickness(1.5f);
-    box.setOutlineColor(sf::Color(20, 20, 20));
+    box.setOutlineColor(bb::Color(20, 20, 20));
     window.draw(box);
 
     if (value)
     {
         float pad = box_side * BOX_PADDING_RATIO;
-        sf::RectangleShape check({ box_side - 2.0f * pad, box_side - 2.0f * pad });
+        bb::RectangleShape check({ box_side - 2.0f * pad, box_side - 2.0f * pad });
         check.setPosition({ position.x + pad, box_y + pad });
-        check.setFillColor(sf::Color(120, 180, 240));
+        check.setFillColor(bb::Color(120, 180, 240));
         window.draw(check);
     }
 
@@ -85,10 +85,10 @@ void Checkbox::render(sf::RenderWindow& window)
         unsigned font_size = static_cast<unsigned>(box_side * 0.75f);
         if (font_size == 0) font_size = 1;
 
-        sf::Text label_text(AssetManager::getFont(AssetManager::FontID::PressStart2P), label, font_size);
-        label_text.setFillColor(sf::Color::White);
+        bb::Text label_text(AssetManager::getFont(AssetManager::FontID::PressStart2P), label, font_size);
+        label_text.setFillColor(bb::Color::White);
         label_text.setOutlineThickness(1.0f);
-        label_text.setOutlineColor(sf::Color::Black);
+        label_text.setOutlineColor(bb::Color::Black);
 
         auto bounds = label_text.getLocalBounds();
         label_text.setOrigin({ bounds.position.x, bounds.position.y + bounds.size.y * 0.5f });

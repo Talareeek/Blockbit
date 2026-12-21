@@ -7,7 +7,7 @@
 #include "GameRegistries.hpp"
 
 #include <cstdint>
-#include <SFML/Graphics/Rect.hpp>
+#include "Platform.hpp"
 #include <string>
 #include <sstream>
 #include <stdexcept>
@@ -15,8 +15,8 @@
 struct RenderComponent : public Component
 {
     std::string texture_id;
-    sf::IntRect uv;
-    sf::Vector2f size;
+    bb::IntRect uv;
+    bb::Vector2f size;
 
     uint16_t runtime_texture_id;
 
@@ -27,12 +27,12 @@ struct RenderComponent : public Component
     // entities, glowing orbs.
     bool affected_by_lighting = true;
 
-    RenderComponent(uint16_t runtime_texture_id = 0, sf::IntRect uv = {}, sf::Vector2f size = {}, bool affected_by_lighting = true) : texture_id(gameRegistries().textures.keyOf(runtime_texture_id)), uv(uv), size(size), runtime_texture_id(runtime_texture_id), affected_by_lighting(affected_by_lighting)
+    RenderComponent(uint16_t runtime_texture_id = 0, bb::IntRect uv = {}, bb::Vector2f size = {}, bool affected_by_lighting = true) : texture_id(gameRegistries().textures.keyOf(runtime_texture_id)), uv(uv), size(size), runtime_texture_id(runtime_texture_id), affected_by_lighting(affected_by_lighting)
     {
 
     }
 
-    RenderComponent(std::string texture_id, sf::IntRect uv = {}, sf::Vector2f size = {}, bool affected_by_lighting = true) : texture_id(texture_id), uv(uv), size(size), runtime_texture_id(gameRegistries().textures.find(texture_id).value()), affected_by_lighting(affected_by_lighting)
+    RenderComponent(std::string texture_id, bb::IntRect uv = {}, bb::Vector2f size = {}, bool affected_by_lighting = true) : texture_id(texture_id), uv(uv), size(size), runtime_texture_id(gameRegistries().textures.find(texture_id).value()), affected_by_lighting(affected_by_lighting)
     {
 
     }

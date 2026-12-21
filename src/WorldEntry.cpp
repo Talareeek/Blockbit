@@ -7,11 +7,11 @@
 #include <cstdio>
 #include <string>
 
-void drawFitText(sf::RenderWindow& window, const std::string& str, const sf::FloatRect& box, bool center, sf::Color fill, float outline_thickness, sf::Color outline)
+void drawFitText(bb::RenderWindow& window, const std::string& str, const bb::FloatRect& box, bool center, bb::Color fill, float outline_thickness, bb::Color outline)
 {
     if(str.empty() || box.size.x <= 0.0f || box.size.y <= 0.0f) return;
 
-    sf::Text txt(AssetManager::getFont(AssetManager::FontID::PressStart2P), str, static_cast<unsigned int>(std::max(1.0f, box.size.y * 0.7f)));
+    bb::Text txt(AssetManager::getFont(AssetManager::FontID::PressStart2P), str, static_cast<unsigned int>(std::max(1.0f, box.size.y * 0.7f)));
 
     auto bounds = txt.getLocalBounds();
     if(bounds.size.x <= 0.0f || bounds.size.y <= 0.0f) return;
@@ -62,17 +62,17 @@ void WorldEntry::clearRequests()
     delete_requested = false;
 }
 
-void WorldEntry::handleEvent(const sf::Event&) {}
+void WorldEntry::handleEvent(const bb::Event&) {}
 void WorldEntry::update(float) {}
 
-void WorldEntry::render(sf::RenderWindow& window)
+void WorldEntry::render(bb::RenderWindow& window)
 {
     (void)window;
 
     if(size.x <= 0.0f || size.y <= 0.0f) return;
 
-    sf::FloatRect entry_rect{position, size};
-    sf::FloatRect vis = entry_rect;
+    bb::FloatRect entry_rect{position, size};
+    bb::FloatRect vis = entry_rect;
     if(clip_rect.size.x > 0.0f && clip_rect.size.y > 0.0f)
     {
         auto inter = entry_rect.findIntersection(clip_rect);

@@ -5,7 +5,7 @@ HealthBar::HealthBar(HealthComponent* health) : UIElement({0.0f, 0.0f}, {0.0f, 0
 
 }
 
-void HealthBar::handleEvent(const sf::Event& event)
+void HealthBar::handleEvent(const bb::Event& event)
 {
 
 }
@@ -15,7 +15,7 @@ void HealthBar::update(float dt)
     
 }
 
-void HealthBar::render(sf::RenderWindow& window)
+void HealthBar::render(bb::RenderWindow& window)
 {
     if(!health) return;
 
@@ -39,24 +39,24 @@ void HealthBar::render(sf::RenderWindow& window)
 
     float padding = size.y * 0.05f;
 
-    sf::RectangleShape background(size);
+    bb::RectangleShape background(size);
     background.setPosition(position);
-    background.setFillColor(sf::Color(72, 72, 72, 128));
-    background.setOutlineColor(sf::Color(72, 72, 72));
+    background.setFillColor(bb::Color(72, 72, 72, 128));
+    background.setOutlineColor(bb::Color(72, 72, 72));
     background.setOutlineThickness(padding);
     window.draw(background);
 
-    sf::Vector2f innerSize = {
+    bb::Vector2f innerSize = {
         size.x - 2.f * padding,
         size.y - 2.f * padding
     };
 
-    sf::RectangleShape bar(innerSize);
-    bar.setPosition(position + sf::Vector2f(padding, padding));
+    bb::RectangleShape bar(innerSize);
+    bar.setPosition(position + bb::Vector2f(padding, padding));
 
     bar.setSize({ innerSize.x * ratio, innerSize.y });
 
-    bar.setFillColor(sf::Color::Red);
+    bar.setFillColor(bb::Color::Red);
     window.draw(bar);
 }
 

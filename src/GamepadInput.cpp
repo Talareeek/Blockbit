@@ -3,10 +3,10 @@
 #include "../include/GameCommon.hpp"
 #include "../include/Settings.hpp"
 
-#include <SFML/Graphics/Image.hpp>
-#include <SFML/Graphics/Sprite.hpp>
-#include <SFML/Window/Joystick.hpp>
-#include <SFML/Window/Mouse.hpp>
+#include "Platform.hpp"
+#include "Platform.hpp"
+#include "Platform.hpp"
+#include "Platform.hpp"
 
 #include <algorithm>
 #include <cmath>
@@ -30,9 +30,9 @@ namespace
     // Hands the Image an anti-aliased crosshair. Simple enough to not need a
     // texture asset; stays visible against bright and dark backgrounds thanks
     // to the 1px outline added at the end.
-    void buildCrosshairImage(sf::Image& img, sf::Color fill)
+    void buildCrosshairImage(bb::Image& img, bb::Color fill)
     {
-        const sf::Vector2u size = img.getSize();
+        const bb::Vector2u size = img.getSize();
         if(size.x == 0 || size.y == 0) return;
 
         const int s = static_cast<int>(size.x);
@@ -42,7 +42,7 @@ namespace
         const int inner_gap = std::max(2, s / 6);
         const int thickness = std::max(1, s / 16);
 
-        auto plot = [&](int x, int y, sf::Color c)
+        auto plot = [&](int x, int y, bb::Color c)
         {
             if(x < 0 || y < 0 || x >= s || y >= s) return;
             img.setPixel({static_cast<std::uint32_t>(x),
@@ -70,11 +70,11 @@ namespace
         }
 
         // 1px dark outline so the cursor pops on light surfaces.
-        const sf::Color outline(0, 0, 0, 220);
+        const bb::Color outline(0, 0, 0, 220);
         for(int y = 0; y < s; ++y)
         for(int x = 0; x < s; ++x)
         {
-            const sf::Color here = img.getPixel({static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y)});
+            const bb::Color here = img.getPixel({static_cast<std::uint32_t>(x), static_cast<std::uint32_t>(y)});
             if(here.a != 0) continue;
 
             bool adjacent = false;
@@ -101,7 +101,7 @@ GamepadInput::GamepadInput() = default;
 bool GamepadInput::isConnected() const
 {
     return Settings::gamepad.enabled &&
-           sf::Joystick::isConnected(Settings::gamepad.joystick_id);
+           bb::Joystick::isConnected(Settings::gamepad.joystick_id);
 }
 
 void GamepadInput::reset()
@@ -111,7 +111,7 @@ void GamepadInput::reset()
     prev_mouse_sampled = false;
 }
 
-void GamepadInput::update(float dt, const sf::RenderWindow& window)
+void GamepadInput::update(float dt, const bb::RenderWindow& window)
 {
     if(!Settings::gamepad.enabled)
     {
@@ -119,9 +119,9 @@ void GamepadInput::update(float dt, const sf::RenderWindow& window)
         return;
     }
 
-    sf::Joystick::update();
+    bb::Joystick::update();
 
-    if(!sf::Joystick::isConnected(Settings::gamepad.joystick_id))
+    if(!bb::Joystick::isConnected(Settings::gamepad.joystick_id))
     {
         cursor_active = false;
         return;
@@ -130,15 +130,15 @@ void GamepadInput::update(float dt, const sf::RenderWindow& window)
     const std::uint32_t joy = Settings::gamepad.joystick_id;
     const float deadzone = Settings::gamepad.stick_deadzone;
 
-    // Right stick lives on SFML's U/V axes for the common XInput mapping;
+    // Right stick lives on SDL's U/V axes for the common XInput mapping;
     // some drivers expose it as R/Z instead, so fall back if U/V aren't
     // reported.
     float rx_raw = 0.0f;
     float ry_raw = 0.0f;
-    if(sf::Joystick::hasAxis(joy, sf::Joystick::Axis::U))      rx_raw = sf::Joystick::getAxisPosition(joy, sf::Joystick::Axis::U);
-    else if(sf::Joystick::hasAxis(joy, sf::Joystick::Axis::Z)) rx_raw = sf::Joystick::getAxisPosition(joy, sf::Joystick::Axis::Z);
-    if(sf::Joystick::hasAxis(joy, sf::Joystick::Axis::V))      ry_raw = sf::Joystick::getAxisPosition(joy, sf::Joystick::Axis::V);
-    else if(sf::Joystick::hasAxis(joy, sf::Joystick::Axis::R)) ry_raw = sf::Joystick::getAxisPosition(joy, sf::Joystick::Axis::R);
+    if(bb::Joystick::hasAxis(joy, bb::Joystick::Axis::U))      rx_raw = bb::Joystick::getAxisPosition(joy, bb::Joystick::Axis::U);
+    else if(bb::Joystick::hasAxis(joy, bb::Joystick::Axis::Z)) rx_raw = bb::Joystick::getAxisPosition(joy, bb::Joystick::Axis::Z);
+    if(bb::Joystick::hasAxis(joy, bb::Joystick::Axis::V))      ry_raw = bb::Joystick::getAxisPosition(joy, bb::Joystick::Axis::V);
+    else if(bb::Joystick::hasAxis(joy, bb::Joystick::Axis::R)) ry_raw = bb::Joystick::getAxisPosition(joy, bb::Joystick::Axis::R);
 
     const float rx = normalizeAxis(rx_raw, deadzone);
     const float ry = normalizeAxis(ry_raw, deadzone);
@@ -150,7 +150,7 @@ void GamepadInput::update(float dt, const sf::RenderWindow& window)
         // World units per second at full stick deflection.
         const double speed = static_cast<double>(Settings::gamepad.cursor_speed);
         cursor_offset.x += static_cast<double>(rx) * speed * static_cast<double>(dt);
-        // World-space Y increases downward on screen, but with SFML's flipped
+        // World-space Y increases downward on screen, but with the flipped
         // view (set in ClientGameState) +Y on the right stick should move the
         // cursor down in world units. The view orientation is already
         // handled; keep this as raw up-for-negative to match the mouse.
@@ -169,7 +169,7 @@ void GamepadInput::update(float dt, const sf::RenderWindow& window)
 
     // Source switching: if the mouse was moved since last sample, demote the
     // gamepad back to the inactive state so the familiar mouse cursor wins.
-    sf::Vector2i mouse_now = sf::Mouse::getPosition(window);
+    bb::Vector2i mouse_now = bb::Mouse::getPosition(window);
     if(prev_mouse_sampled)
     {
         const int dx = mouse_now.x - prev_mouse_pixel.x;
@@ -186,21 +186,21 @@ void GamepadInput::update(float dt, const sf::RenderWindow& window)
     prev_mouse_sampled = true;
 }
 
-sf::Vector2<double> GamepadInput::cursorWorldPosition(sf::Vector2<double> camera,
-                                                      std::optional<sf::Vector2<double>> player_center) const
+bb::Vector2<double> GamepadInput::cursorWorldPosition(bb::Vector2<double> camera,
+                                                      std::optional<bb::Vector2<double>> player_center) const
 {
-    sf::Vector2<double> origin = player_center.value_or(camera);
+    bb::Vector2<double> origin = player_center.value_or(camera);
     return origin + cursor_offset;
 }
 
 int GamepadInput::pollAnyPressedButton() const
 {
-    if(!sf::Joystick::isConnected(Settings::gamepad.joystick_id)) return -1;
+    if(!bb::Joystick::isConnected(Settings::gamepad.joystick_id)) return -1;
 
-    const unsigned int count = sf::Joystick::getButtonCount(Settings::gamepad.joystick_id);
+    const unsigned int count = bb::Joystick::getButtonCount(Settings::gamepad.joystick_id);
     for(unsigned int i = 0; i < count && i < 32; ++i)
     {
-        if(sf::Joystick::isButtonPressed(Settings::gamepad.joystick_id, i)) return static_cast<int>(i);
+        if(bb::Joystick::isButtonPressed(Settings::gamepad.joystick_id, i)) return static_cast<int>(i);
     }
     return -1;
 }
@@ -210,15 +210,15 @@ std::vector<Input> GamepadInput::collectTickInputs()
     std::vector<Input> out;
 
     if(!Settings::gamepad.enabled) return out;
-    if(!sf::Joystick::isConnected(Settings::gamepad.joystick_id)) return out;
+    if(!bb::Joystick::isConnected(Settings::gamepad.joystick_id)) return out;
 
     const std::uint32_t joy = Settings::gamepad.joystick_id;
     const float deadzone = Settings::gamepad.stick_deadzone;
 
     // Left stick → MOVE. Horizontal only — existing MOVE handling is 1D.
     float lx_raw = 0.0f;
-    if(sf::Joystick::hasAxis(joy, sf::Joystick::Axis::X))
-        lx_raw = sf::Joystick::getAxisPosition(joy, sf::Joystick::Axis::X);
+    if(bb::Joystick::hasAxis(joy, bb::Joystick::Axis::X))
+        lx_raw = bb::Joystick::getAxisPosition(joy, bb::Joystick::Axis::X);
     const float lx = normalizeAxis(lx_raw, deadzone);
     if(lx != 0.0f)
     {
@@ -227,10 +227,10 @@ std::vector<Input> GamepadInput::collectTickInputs()
 
     // Button edge detection.
     std::bitset<32> curr_buttons;
-    const unsigned int button_count = sf::Joystick::getButtonCount(joy);
+    const unsigned int button_count = bb::Joystick::getButtonCount(joy);
     for(unsigned int i = 0; i < button_count && i < 32; ++i)
     {
-        if(sf::Joystick::isButtonPressed(joy, i)) curr_buttons.set(i);
+        if(bb::Joystick::isButtonPressed(joy, i)) curr_buttons.set(i);
     }
 
     auto isPressed = [&](int button_idx) -> bool
@@ -278,12 +278,12 @@ std::vector<Input> GamepadInput::collectTickInputs()
     if(justPressed(b_prev)) out.push_back({InputType::CHANGE_SLOT, ChangeSlotData{true, -1}});
     if(justPressed(b_next)) out.push_back({InputType::CHANGE_SLOT, ChangeSlotData{true,  1}});
 
-    // D-Pad X (PovX) → one-shot slot change on direction change. SFML
+    // D-Pad X (PovX) -> one-shot slot change on direction change. SDL
     // reports PovX as -100 / 0 / +100.
     int pov_step = 0;
-    if(sf::Joystick::hasAxis(joy, sf::Joystick::Axis::PovX))
+    if(bb::Joystick::hasAxis(joy, bb::Joystick::Axis::PovX))
     {
-        const float raw = sf::Joystick::getAxisPosition(joy, sf::Joystick::Axis::PovX);
+        const float raw = bb::Joystick::getAxisPosition(joy, bb::Joystick::Axis::PovX);
         if(raw > 50.0f)       pov_step = 1;
         else if(raw < -50.0f) pov_step = -1;
     }
@@ -301,12 +301,12 @@ std::vector<Input> GamepadInput::collectTickInputs()
 void GamepadInput::rebuildCursorTextureIfNeeded()
 {
     const std::uint32_t size = std::clamp<std::uint32_t>(Settings::gamepad.cursor_size, 8, 128);
-    sf::Color color = Settings::gamepad.cursor_color;
+    bb::Color color = Settings::gamepad.cursor_color;
     color.a = 255;
 
     if(texture_ready && cached_size == size && cached_color == color) return;
 
-    sf::Image img({size, size}, sf::Color(0, 0, 0, 0));
+    bb::Image img({size, size}, bb::Color(0, 0, 0, 0));
     buildCrosshairImage(img, color);
 
     if(cursor_texture.loadFromImage(img))
@@ -318,9 +318,9 @@ void GamepadInput::rebuildCursorTextureIfNeeded()
     }
 }
 
-void GamepadInput::render(sf::RenderWindow& window,
-                          sf::Vector2<double> camera,
-                          std::optional<sf::Vector2<double>> player_center)
+void GamepadInput::render(bb::RenderWindow& window,
+                          bb::Vector2<double> camera,
+                          std::optional<bb::Vector2<double>> player_center)
 {
     if(!Settings::gamepad.enabled)     return;
     if(!Settings::gamepad.show_cursor) return;
@@ -329,12 +329,12 @@ void GamepadInput::render(sf::RenderWindow& window,
     rebuildCursorTextureIfNeeded();
     if(!texture_ready) return;
 
-    const sf::Vector2<double> world = cursorWorldPosition(camera, player_center);
+    const bb::Vector2<double> world = cursorWorldPosition(camera, player_center);
 
     // Convert world → window pixels. Matches getMouseWorldPosition's inverse:
     // unit_size is window.height / WORLD_UNIT_SIZE_FACTOR, and the game view
     // is y-flipped (negative height), so world-Y maps straight through.
-    const sf::Vector2u win = window.getSize();
+    const bb::Vector2u win = window.getSize();
     if(win.x == 0 || win.y == 0) return;
 
     const double unit = static_cast<double>(win.y) / static_cast<double>(WORLD_UNIT_SIZE_FACTOR);
@@ -342,8 +342,8 @@ void GamepadInput::render(sf::RenderWindow& window,
     const double sx = (world.x - camera.x) * unit + static_cast<double>(win.x) * 0.5;
     const double sy = static_cast<double>(win.y) * 0.5 - (world.y - camera.y) * unit;
 
-    sf::Sprite sprite(cursor_texture);
-    const sf::Vector2u tsize = cursor_texture.getSize();
+    bb::Sprite sprite(cursor_texture);
+    const bb::Vector2u tsize = cursor_texture.getSize();
     sprite.setOrigin({static_cast<float>(tsize.x) * 0.5f,
                       static_cast<float>(tsize.y) * 0.5f});
     sprite.setPosition({static_cast<float>(sx), static_cast<float>(sy)});

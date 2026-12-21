@@ -3,7 +3,7 @@
 
 #include "AdminSession.hpp"
 
-#include <SFML/Window/Event.hpp>
+#include "Platform.hpp"
 
 #include <memory>
 #include <optional>
@@ -67,7 +67,7 @@ public:
     void toggle();
     bool isOpen() const { return open; }
 
-    void handleEvent(const sf::Event& event);
+    void handleEvent(const bb::Event& event);
     void performImGui();
 
     // Called by ClientGameState when a PacketType::AdminResponse arrives so

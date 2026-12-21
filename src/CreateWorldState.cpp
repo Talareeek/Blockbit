@@ -22,12 +22,11 @@
 #include "../include/NoodleWorldGenerator.hpp"
 #include "../include/LegacyWorldGenerator.hpp"
 
-#include <SFML/Graphics/Image.hpp>
-#include <SFML/Graphics/RenderTexture.hpp>
-#include <SFML/Graphics/View.hpp>
+#include "Platform.hpp"
+#include "Platform.hpp"
+#include "Platform.hpp"
 
 #include <imgui.h>
-#include <imgui-SFML.h>
 
 #include <algorithm>
 #include <cstdio>
@@ -62,7 +61,7 @@ namespace
     constexpr unsigned PREVIEW_TEXTURE_H    = 320;
     constexpr float    PREVIEW_UNIT_SIZE    = static_cast<float>(PREVIEW_TEXTURE_W) /
                                               static_cast<float>((PREVIEW_CHUNK_RADIUS * 2 + 1) * CHUNK_WIDTH);
-    constexpr sf::Color PREVIEW_SKY { 135, 206, 235 };
+    constexpr bb::Color PREVIEW_SKY { 135, 206, 235 };
 }
 
 CreateWorldState::CreateWorldState(Game* game) : GameState(game)
@@ -185,10 +184,10 @@ void CreateWorldState::rebuildPreview()
     }
     const double cam_x = static_cast<double>(CHUNK_WIDTH) * 0.5;
 
-    sf::RenderTexture rt(sf::Vector2u(PREVIEW_TEXTURE_W, PREVIEW_TEXTURE_H));
+    bb::RenderTexture rt(bb::Vector2u(PREVIEW_TEXTURE_W, PREVIEW_TEXTURE_H));
     rt.clear(PREVIEW_SKY);
 
-    sf::View view({0.0f, 0.0f},
+    bb::View view({0.0f, 0.0f},
                   {static_cast<float>(PREVIEW_TEXTURE_W), -static_cast<float>(PREVIEW_TEXTURE_H)});
     rt.setView(view);
 
@@ -200,7 +199,7 @@ void CreateWorldState::rebuildPreview()
         const float tx = static_cast<float>(static_cast<double>(cp * CHUNK_WIDTH) - cam_x) * PREVIEW_UNIT_SIZE;
         const float ty = static_cast<float>(-cam_y) * PREVIEW_UNIT_SIZE;
 
-        sf::RenderStates states;
+        bb::RenderStates states;
         states.texture = &BlockAtlas::getTexture();
         states.transform.translate({tx, ty});
         states.transform.scale({PREVIEW_UNIT_SIZE, PREVIEW_UNIT_SIZE});
@@ -210,11 +209,9 @@ void CreateWorldState::rebuildPreview()
 
     rt.display();
 
-    const sf::Image image = rt.getTexture().copyToImage();
+    const bb::Image image = rt.copyToImage();
     if (preview_texture.loadFromImage(image))
-    {
         preview_has_image = true;
-    }
 }
 
 void CreateWorldState::createWorld()
@@ -284,7 +281,7 @@ void CreateWorldState::createWorld()
     this->game->pushState(this, std::make_unique<ClientGameState>(this->game, world_name, seed_value, properties, 0, Account::username));
 }
 
-void CreateWorldState::handleEvent(const sf::Event& event)
+void CreateWorldState::handleEvent(const bb::Event& event)
 {
     (void)event;
 }
@@ -299,7 +296,7 @@ void CreateWorldState::update(float dt)
         return;
     }
 
-    if (InputManager::isLazyKeyPressed(sf::Keyboard::Key::Escape))
+    if (InputManager::isLazyKeyPressed(bb::Keyboard::Key::Escape))
     {
         game->popState(this);
         return;
@@ -493,7 +490,7 @@ void CreateWorldState::update(float dt)
         ImGui::Text("Spawn preview (seed: %u)", preview_seed);
         if (preview_has_image && preview_texture.getSize().x > 0 && preview_texture.getSize().y > 0)
         {
-            const sf::Vector2u ts = preview_texture.getSize();
+            const bb::Vector2u ts = preview_texture.getSize();
             const float aspect = static_cast<float>(ts.y) / static_cast<float>(ts.x);
             const float avail_w = ImGui::GetContentRegionAvail().x;
             float pw = avail_w;
@@ -504,7 +501,7 @@ void CreateWorldState::update(float dt)
                 ph = max_h;
                 pw = ph / aspect;
             }
-            ImGui::Image(preview_texture, sf::Vector2f(pw, ph));
+            ImGui::Image(static_cast<ImTextureID>(preview_texture.getNativeHandle()), ImVec2(pw, ph));
         }
         else
         {
@@ -563,17 +560,17 @@ void CreateWorldState::update(float dt)
     if (!open) should_close = true;
 }
 
-void CreateWorldState::render(sf::RenderWindow& window)
+void CreateWorldState::render(bb::RenderWindow& window)
 {
-    window.setView(sf::View(sf::FloatRect({0.0f, 0.0f},
+    window.setView(bb::View(bb::FloatRect({0.0f, 0.0f},
         {static_cast<float>(window.getSize().x), static_cast<float>(window.getSize().y)})));
 
-    sf::Sprite background(background_texture);
+    bb::Sprite background(background_texture);
     background.setPosition({0.0f, 0.0f});
     background.setScale(
         {
-            static_cast<float>(window.getSize().x) / background.getTexture().getSize().x,
-            static_cast<float>(window.getSize().y) / background.getTexture().getSize().y
+            static_cast<float>(window.getSize().x) / background.getTexture()->getSize().x,
+            static_cast<float>(window.getSize().y) / background.getTexture()->getSize().y
         }
     );
     window.draw(background);

@@ -32,9 +32,9 @@ WorldList::WorldList(std::filesystem::path path, Game* game) : game{game}, path(
     loadEntries();
 
     ipField      = InputField(InputField({0.0f, 0.0f}, {0.0f, 0.0f}), "", "Server IP");
-    connectButton = Button({0.0f, 0.0f}, {0.0f, 0.0f}, sf::Color(55, 90, 130), "Connect");
+    connectButton = Button({0.0f, 0.0f}, {0.0f, 0.0f}, bb::Color(55, 90, 130), "Connect");
 
-    createButton = Button({0.0f, 0.0f}, {0.0f, 0.0f}, sf::Color(60, 140, 70), "Create World");
+    createButton = Button({0.0f, 0.0f}, {0.0f, 0.0f}, bb::Color(60, 140, 70), "Create World");
 
 #ifdef __ANDROID__
     mode = Mode::VISIBLE;
@@ -85,14 +85,14 @@ void WorldList::refresh()
     scroll_offset = 0.0f;
 }
 
-sf::FloatRect WorldList::getTabBarArea() const
+bb::FloatRect WorldList::getTabBarArea() const
 {
     float strip_w = size.x * STRIP_WIDTH_FACTOR;
     float bar_h   = size.y * TAB_BAR_HEIGHT_FACTOR;
-    return sf::FloatRect({position.x + strip_w, position.y}, {size.x - strip_w, bar_h});
+    return bb::FloatRect({position.x + strip_w, position.y}, {size.x - strip_w, bar_h});
 }
 
-sf::FloatRect WorldList::getListArea() const
+bb::FloatRect WorldList::getListArea() const
 {
     float strip_w   = size.x * STRIP_WIDTH_FACTOR;
     float bar_h     = size.y * TAB_BAR_HEIGHT_FACTOR;
@@ -101,22 +101,22 @@ sf::FloatRect WorldList::getListArea() const
     float create_g  = size.y * CREATE_BUTTON_GAP_FACTOR;
     float top       = position.y + bar_h + header_h + create_h + create_g;
     float padding   = size.x * HORIZONTAL_PADDING_FACTOR;
-    return sf::FloatRect({position.x + strip_w + padding, top}, {size.x - strip_w - 2.0f * padding, position.y + size.y - top - padding});
+    return bb::FloatRect({position.x + strip_w + padding, top}, {size.x - strip_w - 2.0f * padding, position.y + size.y - top - padding});
 }
 
-sf::FloatRect WorldList::getCreateButtonArea() const
+bb::FloatRect WorldList::getCreateButtonArea() const
 {
     float strip_w  = size.x * STRIP_WIDTH_FACTOR;
     float bar_h    = size.y * TAB_BAR_HEIGHT_FACTOR;
     float header_h = size.y * HEADER_HEIGHT_FACTOR;
     float create_h = size.y * CREATE_BUTTON_HEIGHT_FACTOR;
     float padding  = size.x * HORIZONTAL_PADDING_FACTOR;
-    return sf::FloatRect({position.x + strip_w + padding, position.y + bar_h + header_h}, {size.x - strip_w - 2.0f * padding, create_h});
+    return bb::FloatRect({position.x + strip_w + padding, position.y + bar_h + header_h}, {size.x - strip_w - 2.0f * padding, create_h});
 }
 
-sf::FloatRect WorldList::getServerPreviewArea() const
+bb::FloatRect WorldList::getServerPreviewArea() const
 {
-    sf::FloatRect list_area = getListArea();
+    bb::FloatRect list_area = getListArea();
 
     float strip_w = size.x * STRIP_WIDTH_FACTOR;
     float content_w = size.x - strip_w;
@@ -131,19 +131,19 @@ sf::FloatRect WorldList::getServerPreviewArea() const
     float bottom = position.y + size.y - size.y * 0.04f;
     float height = std::max(0.0f, bottom - top);
 
-    return sf::FloatRect({field_x, top}, {field_w, height});
+    return bb::FloatRect({field_x, top}, {field_w, height});
 }
 
-void WorldList::handleEvent(const sf::Event& event)
+void WorldList::handleEvent(const bb::Event& event)
 {
-    if(event.is<sf::Event::MouseMoved>())
+    if(event.is<bb::Event::MouseMoved>())
     {
-        auto mouse = event.getIf<sf::Event::MouseMoved>();
-        sf::Vector2f mouse_pos{static_cast<float>(mouse->position.x), static_cast<float>(mouse->position.y)};
+        auto mouse = event.getIf<bb::Event::MouseMoved>();
+        bb::Vector2f mouse_pos{static_cast<float>(mouse->position.x), static_cast<float>(mouse->position.y)};
 
         if(mode == Mode::HIDDEN)
         {
-            sf::FloatRect sidebar{{position.x + size.x - size.x / 10.0f, 0.0f}, {size.x / 10.0f, size.y}};
+            bb::FloatRect sidebar{{position.x + size.x - size.x / 10.0f, 0.0f}, {size.x / 10.0f, size.y}};
             if(sidebar.contains(mouse_pos))
             {
                 mode = Mode::ANIMATION;
@@ -152,7 +152,7 @@ void WorldList::handleEvent(const sf::Event& event)
         }
         else if(mode == Mode::VISIBLE)
         {
-            sf::FloatRect sidebar{position, size};
+            bb::FloatRect sidebar{position, size};
             if(!sidebar.contains(mouse_pos))
             {
                 mode = Mode::ANIMATION;
@@ -163,13 +163,13 @@ void WorldList::handleEvent(const sf::Event& event)
 
     if(mode != Mode::VISIBLE) return;
 
-    if(event.is<sf::Event::MouseButtonPressed>())
+    if(event.is<bb::Event::MouseButtonPressed>())
     {
-        auto mouse = event.getIf<sf::Event::MouseButtonPressed>();
-        if(mouse->button == sf::Mouse::Button::Left)
+        auto mouse = event.getIf<bb::Event::MouseButtonPressed>();
+        if(mouse->button == bb::Mouse::Button::Left)
         {
-            sf::FloatRect tab_bar = getTabBarArea();
-            sf::Vector2f mouse_pos{static_cast<float>(mouse->position.x), static_cast<float>(mouse->position.y)};
+            bb::FloatRect tab_bar = getTabBarArea();
+            bb::Vector2f mouse_pos{static_cast<float>(mouse->position.x), static_cast<float>(mouse->position.y)};
 
             if(tab_bar.contains(mouse_pos))
             {
@@ -186,12 +186,12 @@ void WorldList::handleEvent(const sf::Event& event)
 
     if(selection == Selection::SINGLEPLAYER)
     {
-        if(event.is<sf::Event::MouseWheelScrolled>())
+        if(event.is<bb::Event::MouseWheelScrolled>())
         {
-            auto wheel = event.getIf<sf::Event::MouseWheelScrolled>();
-            sf::Vector2f mouse_pos{static_cast<float>(wheel->position.x), static_cast<float>(wheel->position.y)};
+            auto wheel = event.getIf<bb::Event::MouseWheelScrolled>();
+            bb::Vector2f mouse_pos{static_cast<float>(wheel->position.x), static_cast<float>(wheel->position.y)};
 
-            sf::FloatRect list_area = getListArea();
+            bb::FloatRect list_area = getListArea();
             if(list_area.contains(mouse_pos))
             {
                 scroll_offset -= wheel->delta * SCROLL_STEP;
@@ -229,9 +229,9 @@ void WorldList::update(float dt)
         }
     }
 
-    sf::FloatRect list_area = getListArea();
+    bb::FloatRect list_area = getListArea();
 
-    sf::FloatRect create_area = getCreateButtonArea();
+    bb::FloatRect create_area = getCreateButtonArea();
     createButton.position = create_area.position;
     createButton.size = create_area.size;
 
@@ -382,27 +382,27 @@ void WorldList::update(float dt)
     connectButton.update(dt);
 }
 
-void WorldList::render(sf::RenderWindow& window)
+void WorldList::render(bb::RenderWindow& window)
 {
-    sf::Texture& background_texture = AssetManager::getUITexture(AssetManager::UITextureID::UIBackground);
+    bb::Texture& background_texture = AssetManager::getUITexture(AssetManager::UITextureID::UIBackground);
     background_texture.setRepeated(true);
 
-    sf::Vector2u texSize = background_texture.getSize();
+    bb::Vector2u texSize = background_texture.getSize();
 
-    auto makeTexRect = [&](sf::Vector2f areaSize)
+    auto makeTexRect = [&](bb::Vector2f areaSize)
     {
-        return sf::IntRect({0, 0}, {static_cast<int>(areaSize.x / texSize.x * texSize.x), static_cast<int>(areaSize.y / texSize.y * texSize.y)});
+        return bb::IntRect({0, 0}, {static_cast<int>(areaSize.x / texSize.x * texSize.x), static_cast<int>(areaSize.y / texSize.y * texSize.y)});
     };
 
-    auto drawTexturedPanel = [&](sf::Vector2f pos, sf::Vector2f sz, sf::Color overlay)
+    auto drawTexturedPanel = [&](bb::Vector2f pos, bb::Vector2f sz, bb::Color overlay)
     {
-        sf::RectangleShape bg(sz);
+        bb::RectangleShape bg(sz);
         bg.setPosition(pos);
         bg.setTexture(&background_texture);
         bg.setTextureRect(makeTexRect(sz));
         window.draw(bg);
 
-        sf::RectangleShape ov(sz);
+        bb::RectangleShape ov(sz);
         ov.setPosition(pos);
         ov.setFillColor(overlay);
         window.draw(ov);
@@ -410,14 +410,14 @@ void WorldList::render(sf::RenderWindow& window)
 
     if(mode == Mode::HIDDEN)
     {
-        sf::Vector2f sidebar_size{size.x / 10.0f, size.y};
-        sf::Vector2f sidebar_pos{position.x + size.x - sidebar_size.x, 0.0f};
+        bb::Vector2f sidebar_size{size.x / 10.0f, size.y};
+        bb::Vector2f sidebar_pos{position.x + size.x - sidebar_size.x, 0.0f};
 
-        drawTexturedPanel(sidebar_pos, sidebar_size, sf::Color(0, 0, 0, 150));
+        drawTexturedPanel(sidebar_pos, sidebar_size, bb::Color(0, 0, 0, 150));
 
-        sf::FloatRect arrow_box{sidebar_pos, {sidebar_size.x, sidebar_size.x}};
+        bb::FloatRect arrow_box{sidebar_pos, {sidebar_size.x, sidebar_size.x}};
         arrow_box.position.y = sidebar_pos.y + (sidebar_size.y - arrow_box.size.y) * 0.5f;
-        drawFitText(window, "<", arrow_box, true, sf::Color(230, 230, 230), 1.0f, sf::Color::Black);
+        drawFitText(window, "<", arrow_box, true, bb::Color(230, 230, 230), 1.0f, bb::Color::Black);
         return;
     }
 
@@ -428,34 +428,34 @@ void WorldList::render(sf::RenderWindow& window)
                       ? size.x / 10.0f + t * (size.x * 0.9f)
                       : size.x - t * (size.x * 0.9f);
 
-        sf::Vector2f anim_size{width, size.y};
-        sf::Vector2f anim_pos{position.x + size.x - width, 0.0f};
+        bb::Vector2f anim_size{width, size.y};
+        bb::Vector2f anim_pos{position.x + size.x - width, 0.0f};
 
-        drawTexturedPanel(anim_pos, anim_size, sf::Color(0, 0, 0, 150));
+        drawTexturedPanel(anim_pos, anim_size, bb::Color(0, 0, 0, 150));
         return;
     }
 
-    drawTexturedPanel(position, size, sf::Color(0, 0, 0, 120));
+    drawTexturedPanel(position, size, bb::Color(0, 0, 0, 120));
 
-    sf::FloatRect tab_bar = getTabBarArea();
+    bb::FloatRect tab_bar = getTabBarArea();
     float half_w = tab_bar.size.x * 0.5f;
 
-    auto drawTab = [&](sf::Vector2f tab_pos, sf::Vector2f tab_size, const std::string& label, bool active)
+    auto drawTab = [&](bb::Vector2f tab_pos, bb::Vector2f tab_size, const std::string& label, bool active)
     {
-        sf::RectangleShape tab(tab_size);
+        bb::RectangleShape tab(tab_size);
         tab.setPosition(tab_pos);
-        tab.setFillColor(active ? sf::Color(0, 0, 0, 60) : sf::Color(0, 0, 0, 160));
+        tab.setFillColor(active ? bb::Color(0, 0, 0, 60) : bb::Color(0, 0, 0, 160));
         window.draw(tab);
 
-        drawFitText(window, label, sf::FloatRect(tab_pos, tab_size), true,
-                    active ? sf::Color(255, 255, 255) : sf::Color(200, 200, 200),
-                    1.0f, sf::Color::Black);
+        drawFitText(window, label, bb::FloatRect(tab_pos, tab_size), true,
+                    active ? bb::Color(255, 255, 255) : bb::Color(200, 200, 200),
+                    1.0f, bb::Color::Black);
 
         if(active)
         {
-            sf::RectangleShape underline({tab_size.x * 0.6f, tab_size.y * 0.07f});
+            bb::RectangleShape underline({tab_size.x * 0.6f, tab_size.y * 0.07f});
             underline.setPosition({tab_pos.x + tab_size.x * 0.2f, tab_pos.y + tab_size.y - underline.getSize().y});
-            underline.setFillColor(sf::Color(120, 200, 255));
+            underline.setFillColor(bb::Color(120, 200, 255));
             window.draw(underline);
         }
     };
@@ -463,33 +463,33 @@ void WorldList::render(sf::RenderWindow& window)
     drawTab({tab_bar.position.x, tab_bar.position.y}, {half_w, tab_bar.size.y}, "Worlds",      selection == Selection::SINGLEPLAYER);
     drawTab({tab_bar.position.x + half_w, tab_bar.position.y}, {half_w, tab_bar.size.y}, "Multiplayer", selection == Selection::MULTIPLAYER);
 
-    sf::RectangleShape separator({tab_bar.size.x, 2.0f});
+    bb::RectangleShape separator({tab_bar.size.x, 2.0f});
     separator.setPosition({tab_bar.position.x, tab_bar.position.y + tab_bar.size.y});
-    separator.setFillColor(sf::Color(255, 255, 255, 60));
+    separator.setFillColor(bb::Color(255, 255, 255, 60));
     window.draw(separator);
 
     float strip_w_local = size.x * STRIP_WIDTH_FACTOR;
-    sf::FloatRect header_box{
+    bb::FloatRect header_box{
         {position.x + strip_w_local, position.y + tab_bar.size.y},
         {size.x - strip_w_local, size.y * HEADER_HEIGHT_FACTOR}
     };
 
     if(selection == Selection::SINGLEPLAYER)
     {
-        sf::FloatRect list_area = getListArea();
+        bb::FloatRect list_area = getListArea();
 
         std::string header_text = entries.empty() ? "No worlds yet" : "Select a world";
-        drawFitText(window, header_text, header_box, true, sf::Color(220, 220, 220), 1.0f, sf::Color::Black);
+        drawFitText(window, header_text, header_box, true, bb::Color(220, 220, 220), 1.0f, bb::Color::Black);
 
         createButton.render(window);
 
         if(!entries.empty())
         {
-            sf::Vector2u win_size = window.getSize();
-            sf::View saved_view = window.getView();
+            bb::Vector2u win_size = window.getSize();
+            bb::View saved_view = window.getView();
 
-            sf::View clip_view(sf::FloatRect({list_area.position.x, list_area.position.y}, {list_area.size.x, list_area.size.y}));
-            clip_view.setViewport(sf::FloatRect(
+            bb::View clip_view(bb::FloatRect({list_area.position.x, list_area.position.y}, {list_area.size.x, list_area.size.y}));
+            clip_view.setViewport(bb::FloatRect(
                 {list_area.position.x / win_size.x, list_area.position.y / win_size.y},
                 {list_area.size.x / win_size.x, list_area.size.y / win_size.y}
             ));
@@ -497,7 +497,7 @@ void WorldList::render(sf::RenderWindow& window)
 
             for(auto& entry : entries)
             {
-                sf::FloatRect ebounds{entry.position, entry.size};
+                bb::FloatRect ebounds{entry.position, entry.size};
                 if(ebounds.findIntersection(list_area))
                 {
                     entry.render(window);
@@ -511,36 +511,36 @@ void WorldList::render(sf::RenderWindow& window)
                 float track_w = 4.0f;
                 float track_x = list_area.position.x + list_area.size.x - track_w;
 
-                sf::RectangleShape track({track_w, list_area.size.y});
+                bb::RectangleShape track({track_w, list_area.size.y});
                 track.setPosition({track_x, list_area.position.y});
-                track.setFillColor(sf::Color(0, 0, 0, 80));
+                track.setFillColor(bb::Color(0, 0, 0, 80));
                 window.draw(track);
 
                 float thumb_h = list_area.size.y * (list_area.size.y / content_height);
                 float thumb_y = list_area.position.y + (scroll_offset / content_height) * list_area.size.y;
 
-                sf::RectangleShape thumb({track_w, thumb_h});
+                bb::RectangleShape thumb({track_w, thumb_h});
                 thumb.setPosition({track_x, thumb_y});
-                thumb.setFillColor(sf::Color(200, 200, 200, 180));
+                thumb.setFillColor(bb::Color(200, 200, 200, 180));
                 window.draw(thumb);
             }
         }
     }
     else
     {
-        drawFitText(window, "Connect to server", header_box, true, sf::Color(220, 220, 220), 1.0f, sf::Color::Black);
+        drawFitText(window, "Connect to server", header_box, true, bb::Color(220, 220, 220), 1.0f, bb::Color::Black);
 
         float label_h = ipField.size.y * 0.6f;
-        sf::FloatRect label_box{
+        bb::FloatRect label_box{
             {ipField.position.x, ipField.position.y - label_h - 4.0f},
             {ipField.size.x, label_h}
         };
-        drawFitText(window, "Server IP", label_box, false, sf::Color(220, 220, 220), 1.0f, sf::Color::Black);
+        drawFitText(window, "Server IP", label_box, false, bb::Color(220, 220, 220), 1.0f, bb::Color::Black);
 
-        sf::RectangleShape field_bg(ipField.size);
+        bb::RectangleShape field_bg(ipField.size);
         field_bg.setPosition(ipField.position);
-        field_bg.setFillColor(sf::Color(20, 20, 20, 200));
-        field_bg.setOutlineColor(sf::Color(120, 200, 255, 180));
+        field_bg.setFillColor(bb::Color(20, 20, 20, 200));
+        field_bg.setOutlineColor(bb::Color(120, 200, 255, 180));
         field_bg.setOutlineThickness(1.5f);
         window.draw(field_bg);
 
@@ -550,26 +550,26 @@ void WorldList::render(sf::RenderWindow& window)
         if(ipField.getText().empty())
         {
             drawFitText(window, "e.g. 127.0.0.1:34500",
-                        sf::FloatRect(ipField.position, ipField.size),
-                        false, sf::Color(180, 180, 180, 140), 0.0f, sf::Color::Transparent);
+                        bb::FloatRect(ipField.position, ipField.size),
+                        false, bb::Color(180, 180, 180, 140), 0.0f, bb::Color::Transparent);
         }
     }
 
     float strip_w = size.x * STRIP_WIDTH_FACTOR;
 
-    sf::RectangleShape collapse_strip({strip_w, size.y});
+    bb::RectangleShape collapse_strip({strip_w, size.y});
     collapse_strip.setPosition({position.x, 0.0f});
-    collapse_strip.setFillColor(sf::Color(0, 0, 0, 110));
+    collapse_strip.setFillColor(bb::Color(0, 0, 0, 110));
     window.draw(collapse_strip);
 
-    sf::RectangleShape divider({2.0f, size.y});
+    bb::RectangleShape divider({2.0f, size.y});
     divider.setPosition({position.x + strip_w, 0.0f});
-    divider.setFillColor(sf::Color(255, 255, 255, 35));
+    divider.setFillColor(bb::Color(255, 255, 255, 35));
     window.draw(divider);
 
-    sf::FloatRect arrow_box{
+    bb::FloatRect arrow_box{
         {position.x, position.y + (size.y - strip_w) * 0.5f},
         {strip_w, strip_w}
     };
-    drawFitText(window, ">", arrow_box, true, sf::Color(230, 230, 230), 1.0f, sf::Color::Black);
+    drawFitText(window, ">", arrow_box, true, bb::Color(230, 230, 230), 1.0f, bb::Color::Black);
 }

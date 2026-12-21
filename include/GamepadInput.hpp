@@ -3,17 +3,17 @@
 
 #include "Input.hpp"
 
-#include <SFML/Graphics/RenderWindow.hpp>
-#include <SFML/Graphics/Sprite.hpp>
-#include <SFML/Graphics/Texture.hpp>
-#include <SFML/System/Vector2.hpp>
+#include "Platform.hpp"
+#include "Platform.hpp"
+#include "Platform.hpp"
+#include "Platform.hpp"
 
 #include <bitset>
 #include <cstdint>
 #include <optional>
 #include <vector>
 
-// Gamepad controller on top of SFML's sf::Joystick. Produces the same Input
+// Gamepad controller on top of SDL's bb::Joystick. Produces the same Input
 // stream the rest of the pipeline consumes:
 //   - Left stick      → MOVE (held each frame while past the deadzone)
 //   - Right stick     → steers a floating world-space cursor (the server's
@@ -35,7 +35,7 @@ public:
     // stick and resolves "is the gamepad the active input source" based on
     // whether the sticks moved past the deadzone this frame or whether the
     // mouse was moved since the last tick.
-    void update(float dt, const sf::RenderWindow& window);
+    void update(float dt, const bb::RenderWindow& window);
 
     // Called when a tick fires. Returns the Input list to merge into the
     // outgoing InputPacket. Consumes edge state (so a single press produces
@@ -45,8 +45,8 @@ public:
     // Where the gamepad cursor sits in world coordinates. Derived from the
     // tracked player's center position + cursor_offset. Falls back to the
     // camera if the player isn't available.
-    sf::Vector2<double> cursorWorldPosition(sf::Vector2<double> camera,
-                                            std::optional<sf::Vector2<double>> player_center) const;
+    bb::Vector2<double> cursorWorldPosition(bb::Vector2<double> camera,
+                                            std::optional<bb::Vector2<double>> player_center) const;
 
     // True while the user is actively driving aim with the right stick. The
     // ClientGameState uses this to decide whether to send gamepad cursor
@@ -59,11 +59,11 @@ public:
     // the Settings window rebinder.
     int pollAnyPressedButton() const;
 
-    void render(sf::RenderWindow& window,
-                sf::Vector2<double> camera,
-                std::optional<sf::Vector2<double>> player_center);
+    void render(bb::RenderWindow& window,
+                bb::Vector2<double> camera,
+                std::optional<bb::Vector2<double>> player_center);
 
-    // Returns true when SFML reports the configured joystick is connected
+    // Returns true when SDL reports the configured joystick is connected
     // AND the setting is enabled. Settings window / debug can display this.
     bool isConnected() const;
 
@@ -75,10 +75,10 @@ public:
 private:
     // Right-stick-driven cursor offset, in world units, from the player
     // (or camera) origin.
-    sf::Vector2<double> cursor_offset{0.0, 0.0};
+    bb::Vector2<double> cursor_offset{0.0, 0.0};
 
     // Previous button-pressed snapshot — buttons[i] ↔ bit i. Up to 32
-    // buttons, matching sf::Joystick::ButtonCount.
+    // buttons, matching bb::Joystick::ButtonCount.
     std::bitset<32> prev_buttons;
 
     // Edge-tracked D-Pad step state. -1/0/+1, prev frame's value.
@@ -86,16 +86,16 @@ private:
 
     // Previous mouse pixel, used to detect mouse movement that should
     // flip the active input source back to mouse.
-    sf::Vector2i prev_mouse_pixel{};
+    bb::Vector2i prev_mouse_pixel{};
     bool prev_mouse_sampled = false;
 
     bool cursor_active = false;
 
     // Render-cache for the cursor sprite. Rebuilt when any of the inputs
     // that shape it (size, color) change.
-    sf::Texture cursor_texture;
+    bb::Texture cursor_texture;
     std::uint32_t cached_size = 0;
-    sf::Color cached_color{0, 0, 0, 0};
+    bb::Color cached_color{0, 0, 0, 0};
     bool texture_ready = false;
 
     void rebuildCursorTextureIfNeeded();

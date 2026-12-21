@@ -5,7 +5,7 @@
 #include <string>
 #include <unordered_map>
 
-#include <SFML/Graphics/Color.hpp>
+#include "Platform.hpp"
 
 class World;
 class Game;
@@ -21,7 +21,7 @@ public:
     virtual ~CommandContext() = default;
 
     virtual void reply(const std::wstring& line) = 0;
-    virtual void reply(const std::wstring& line, sf::Color color) = 0;
+    virtual void reply(const std::wstring& line, bb::Color color) = 0;
 
     // Nullable: present on client (Listen/local), always null on headless/dedicated.
     virtual Game* game() { return nullptr; }

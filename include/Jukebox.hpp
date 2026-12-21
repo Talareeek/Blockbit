@@ -1,7 +1,7 @@
 #ifndef JUKEBOX_HPP
 #define JUKEBOX_HPP
 
-#include <SFML/Audio.hpp>
+#include "Platform.hpp"
 
 #include <vector>
 
@@ -11,17 +11,17 @@ class Jukebox
 {
 private:
 
-    std::optional<sf::Music> music;
-    std::vector<sf::Sound> sounds;
+    std::optional<bb::Music> music;
+    std::vector<bb::Sound> sounds;
 
     void updateSounds();
 
 public:
 
-    void setMusic(sf::Music& music);
+    void setMusic(bb::Music& music);
     void setMusic(AssetManager::MusicID music_id);
 
-    void playMusic(sf::Music& music);
+    void playMusic(bb::Music& music);
     void playMusic(AssetManager::MusicID music_id);
 
     void playMusic();
@@ -30,7 +30,7 @@ public:
 
     bool playingMusic();
     
-    void playSound(sf::Sound sound);
+    void playSound(bb::Sound sound);
     void playSound(AssetManager::SoundID sound_id);
 
     void setMusicVolume(float volume);

@@ -16,7 +16,7 @@ void HealthSystem(ServerWorld& world, float dt)
 
     struct PendingDrop
     {
-        sf::Vector2<double> position;
+        bb::Vector2<double> position;
         ItemStack stack;
     };
     std::vector<PendingDrop> pending_drops;

@@ -45,13 +45,13 @@ std::string readFile(const std::filesystem::path& p)
 
 bool addTransform(Entity& e, const json& j)
 {
-    sf::Vector2<double> size{1.0, 1.0};
+    bb::Vector2<double> size{1.0, 1.0};
     if (j.contains("size") && j["size"].is_array() && j["size"].size() == 2)
     {
         size.x = j["size"][0].get<double>();
         size.y = j["size"][1].get<double>();
     }
-    e.addComponent(TransformComponent{{0.0, 0.0}, size, sf::degrees(0.0f)});
+    e.addComponent(TransformComponent{{0.0, 0.0}, size, bb::degrees(0.0f)});
     return true;
 }
 
@@ -74,14 +74,14 @@ bool addRender(Entity& e, const json& j, std::string& err)
         tex_id = *tex;
     }
 
-    sf::IntRect rect{{0, 0}, {16, 16}};
+    bb::IntRect rect{{0, 0}, {16, 16}};
     if (j.contains("rect") && j["rect"].is_array() && j["rect"].size() == 4)
     {
-        rect = sf::IntRect{{j["rect"][0].get<int>(), j["rect"][1].get<int>()},
+        rect = bb::IntRect{{j["rect"][0].get<int>(), j["rect"][1].get<int>()},
                            {j["rect"][2].get<int>(), j["rect"][3].get<int>()}};
     }
 
-    sf::Vector2f sprite_size{1.0f, 1.0f};
+    bb::Vector2f sprite_size{1.0f, 1.0f};
     if (j.contains("size") && j["size"].is_array() && j["size"].size() == 2)
     {
         sprite_size.x = j["size"][0].get<float>();

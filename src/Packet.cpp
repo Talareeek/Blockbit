@@ -433,7 +433,7 @@ static Input readInput(PacketReader& r)
         case InputType::MOVE:
         {
             MoveData move;
-            move.direction = r.read<sf::Vector2<double>>();
+            move.direction = r.read<bb::Vector2<double>>();
             move.sprint = r.read<bool>();
             in.value = move;
             break;
@@ -886,7 +886,7 @@ std::vector<char> serializePacket(const ParticleBurstPacket& p)
 ParticleBurstPacket deserializeParticleBurst(PacketReader& r)
 {
     ParticleBurstPacket p;
-    p.position = r.read<sf::Vector2<double>>();
+    p.position = r.read<bb::Vector2<double>>();
     p.effect   = r.read<uint16_t>();
     p.count    = r.read<uint16_t>();
     p.spread   = r.read<float>();

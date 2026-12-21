@@ -9,19 +9,19 @@ namespace
     constexpr float kButtonSize    = 180.0f;
     constexpr float kMargin        = 60.0f;
 
-    sf::Vector2f toVec2f(sf::Vector2i v)
+    bb::Vector2f toVec2f(bb::Vector2i v)
     {
         return {static_cast<float>(v.x), static_cast<float>(v.y)};
     }
 
-    bool rectContains(sf::FloatRect r, sf::Vector2f p)
+    bool rectContains(bb::FloatRect r, bb::Vector2f p)
     {
         return p.x >= r.position.x && p.x <= r.position.x + r.size.x &&
                p.y >= r.position.y && p.y <= r.position.y + r.size.y;
     }
 }
 
-void TouchInputOverlay::relayout(sf::Vector2u window_size)
+void TouchInputOverlay::relayout(bb::Vector2u window_size)
 {
     last_window_size = window_size;
 
@@ -47,9 +47,9 @@ void TouchInputOverlay::relayout(sf::Vector2u window_size)
                   {kButtonSize, kButtonSize}};
 }
 
-TouchInputOverlay::ButtonId TouchInputOverlay::buttonAt(sf::Vector2i screen_pos) const
+TouchInputOverlay::ButtonId TouchInputOverlay::buttonAt(bb::Vector2i screen_pos) const
 {
-    const sf::Vector2f p = toVec2f(screen_pos);
+    const bb::Vector2f p = toVec2f(screen_pos);
     for (std::size_t i = 0; i < buttons.size(); ++i)
     {
         if (rectContains(buttons[i].bounds, p))
@@ -58,21 +58,21 @@ TouchInputOverlay::ButtonId TouchInputOverlay::buttonAt(sf::Vector2i screen_pos)
     return ButtonId::Count;
 }
 
-bool TouchInputOverlay::joystickHits(sf::Vector2i screen_pos) const
+bool TouchInputOverlay::joystickHits(bb::Vector2i screen_pos) const
 {
-    const sf::Vector2f d = toVec2f(screen_pos) - joystick_anchor;
+    const bb::Vector2f d = toVec2f(screen_pos) - joystick_anchor;
     // Allow a generous grab region (1.6x the ring) so the user doesn't have
     // to land dead on the circle.
     const float grab_r = joystick_radius * 1.6f;
     return (d.x * d.x + d.y * d.y) <= (grab_r * grab_r);
 }
 
-void TouchInputOverlay::handleEvent(const sf::Event& event, const sf::RenderWindow& window)
+void TouchInputOverlay::handleEvent(const bb::Event& event, const bb::RenderWindow& window)
 {
     if (window.getSize() != last_window_size)
         relayout(window.getSize());
 
-    if (const auto* began = event.getIf<sf::Event::TouchBegan>())
+    if (const auto* began = event.getIf<bb::Event::TouchBegan>())
     {
         const auto id    = began->finger;
         const auto pos   = began->position;
@@ -118,7 +118,7 @@ void TouchInputOverlay::handleEvent(const sf::Event& event, const sf::RenderWind
             world_touch_latched_attack = false;
         }
     }
-    else if (const auto* moved = event.getIf<sf::Event::TouchMoved>())
+    else if (const auto* moved = event.getIf<bb::Event::TouchMoved>())
     {
         if (joystick_finger && *joystick_finger == moved->finger)
         {
@@ -136,7 +136,7 @@ void TouchInputOverlay::handleEvent(const sf::Event& event, const sf::RenderWind
         if (world_finger && *world_finger == moved->finger)
             world_touch_screen = moved->position;
     }
-    else if (const auto* ended = event.getIf<sf::Event::TouchEnded>())
+    else if (const auto* ended = event.getIf<bb::Event::TouchEnded>())
     {
         if (joystick_finger && *joystick_finger == ended->finger)
         {
@@ -198,7 +198,7 @@ std::vector<Input> TouchInputOverlay::collectFrameInputs()
     }
 
     // Held JUMP while the Jump button is pressed — same cadence as
-    // sf::Keyboard::isKeyPressed(Space) on desktop.
+    // bb::Keyboard::isKeyPressed(Space) on desktop.
     if (buttons[static_cast<std::size_t>(ButtonId::Jump)].finger_id)
         out.push_back({InputType::JUMP});
 
@@ -228,8 +228,8 @@ std::vector<Input> TouchInputOverlay::collectFrameInputs()
     return out;
 }
 
-std::optional<sf::Vector2<double>> TouchInputOverlay::currentTouchWorldPos(
-    const sf::RenderWindow& window, sf::Vector2<double> camera) const
+std::optional<bb::Vector2<double>> TouchInputOverlay::currentTouchWorldPos(
+    const bb::RenderWindow& window, bb::Vector2<double> camera) const
 {
     if (!world_finger) return std::nullopt;
 
@@ -240,13 +240,13 @@ std::optional<sf::Vector2<double>> TouchInputOverlay::currentTouchWorldPos(
                              static_cast<double>(WORLD_UNIT_SIZE_FACTOR);
     if (unit_size <= 0.0) return std::nullopt;
 
-    const sf::Vector2f view_coords = window.mapPixelToCoords(world_touch_screen);
-    return camera + sf::Vector2<double>{
+    const bb::Vector2f view_coords = window.mapPixelToCoords(world_touch_screen);
+    return camera + bb::Vector2<double>{
         static_cast<double>(view_coords.x) / unit_size,
         static_cast<double>(view_coords.y) / unit_size};
 }
 
-void TouchInputOverlay::render(sf::RenderWindow& window)
+void TouchInputOverlay::render(bb::RenderWindow& window)
 {
     if (window.getSize() != last_window_size)
         relayout(window.getSize());
@@ -255,15 +255,15 @@ void TouchInputOverlay::render(sf::RenderWindow& window)
     // view that existed at window creation and doesn't track resizes, so
     // build a fresh identity view for the current size.
     const auto previous_view = window.getView();
-    const sf::Vector2f sz(window.getSize());
-    window.setView(sf::View(sf::FloatRect({0.0f, 0.0f}, sz)));
+    const bb::Vector2f sz(window.getSize());
+    window.setView(bb::View(bb::FloatRect({0.0f, 0.0f}, sz)));
 
-    const sf::Color translucent_fill(255, 255, 255, 60);
-    const sf::Color border(255, 255, 255, 160);
-    const sf::Color highlight(255, 255, 255, 200);
+    const bb::Color translucent_fill(255, 255, 255, 60);
+    const bb::Color border(255, 255, 255, 160);
+    const bb::Color highlight(255, 255, 255, 200);
 
     // Joystick base ring.
-    sf::CircleShape ring(joystick_radius);
+    bb::CircleShape ring(joystick_radius);
     ring.setOrigin({joystick_radius, joystick_radius});
     ring.setPosition(joystick_anchor);
     ring.setFillColor(translucent_fill);
@@ -272,7 +272,7 @@ void TouchInputOverlay::render(sf::RenderWindow& window)
     window.draw(ring);
 
     // Joystick knob.
-    sf::CircleShape knob(joystick_knob_radius);
+    bb::CircleShape knob(joystick_knob_radius);
     knob.setOrigin({joystick_knob_radius, joystick_knob_radius});
     knob.setPosition(joystick_anchor + joystick_knob_offset);
     knob.setFillColor(joystick_finger ? highlight : border);
@@ -285,7 +285,7 @@ void TouchInputOverlay::render(sf::RenderWindow& window)
     for (std::size_t i = 0; i < buttons.size(); ++i)
     {
         const auto& btn = buttons[i];
-        sf::RectangleShape rect(btn.bounds.size);
+        bb::RectangleShape rect(btn.bounds.size);
         rect.setPosition(btn.bounds.position);
         rect.setFillColor(btn.finger_id ? highlight : translucent_fill);
         rect.setOutlineColor(border);

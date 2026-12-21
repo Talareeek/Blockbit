@@ -3,13 +3,13 @@
 
 #include "Input.hpp"
 
-#include <SFML/Graphics/CircleShape.hpp>
-#include <SFML/Graphics/RectangleShape.hpp>
-#include <SFML/Graphics/RenderWindow.hpp>
-#include <SFML/Graphics/Text.hpp>
-#include <SFML/System/Clock.hpp>
-#include <SFML/System/Vector2.hpp>
-#include <SFML/Window/Event.hpp>
+#include "Platform.hpp"
+#include "Platform.hpp"
+#include "Platform.hpp"
+#include "Platform.hpp"
+#include "Platform.hpp"
+#include "Platform.hpp"
+#include "Platform.hpp"
 
 #include <array>
 #include <cstdint>
@@ -40,7 +40,7 @@ public:
     // and ATTACK_STOP on release (mine / hit).
     static constexpr float TAP_HOLD_THRESHOLD_SECONDS = 0.15f;
 
-    void handleEvent(const sf::Event& event, const sf::RenderWindow& window);
+    void handleEvent(const bb::Event& event, const bb::RenderWindow& window);
 
     // Produces per-frame inputs (MOVE while joystick is tilted past the
     // deadzone, JUMP while that button is held, and the delayed ATTACK_START
@@ -54,24 +54,24 @@ public:
     // should fall back to the tracked entity's position in that case.
     // Matches the camera + unit_size transform in getMouseWorldPosition so
     // the server receives the same coord space it does for desktop clicks.
-    std::optional<sf::Vector2<double>> currentTouchWorldPos(
-        const sf::RenderWindow& window, sf::Vector2<double> camera) const;
+    std::optional<bb::Vector2<double>> currentTouchWorldPos(
+        const bb::RenderWindow& window, bb::Vector2<double> camera) const;
 
-    void render(sf::RenderWindow& window);
+    void render(bb::RenderWindow& window);
 
 private:
     struct Button
     {
-        sf::FloatRect bounds{};
+        bb::FloatRect bounds{};
         std::optional<unsigned int> finger_id{};
         bool pressed_this_frame = false;
     };
 
-    sf::Vector2u last_window_size{};
+    bb::Vector2u last_window_size{};
 
     // Joystick anchor + current knob offset (from anchor, in pixels).
-    sf::Vector2f joystick_anchor{};
-    sf::Vector2f joystick_knob_offset{};
+    bb::Vector2f joystick_anchor{};
+    bb::Vector2f joystick_knob_offset{};
     float joystick_radius = 180.0f;
     float joystick_knob_radius = 80.0f;
     float joystick_deadzone_frac = 0.3f;
@@ -82,8 +82,8 @@ private:
     // Active world-touch finger. Set on TouchBegan (outside buttons and the
     // joystick grab region) and cleared on TouchEnded.
     std::optional<unsigned int> world_finger{};
-    sf::Vector2i world_touch_screen{};   // current finger position
-    sf::Clock world_touch_timer{};       // elapsed since TouchBegan
+    bb::Vector2i world_touch_screen{};   // current finger position
+    bb::Clock world_touch_timer{};       // elapsed since TouchBegan
     bool world_touch_latched_attack = false;  // ATTACK_START already emitted
 
     // One-shot inputs queued by handleEvent and collectFrameInputs; drained
@@ -96,13 +96,13 @@ private:
     // sees mid_usage=true for one tick before USE_STOP flips it back off.
     std::vector<Input> next_frame_inputs;
 
-    void relayout(sf::Vector2u window_size);
+    void relayout(bb::Vector2u window_size);
 
     // Returns the button whose bounds contain the given screen point, or
     // Count if none.
-    ButtonId buttonAt(sf::Vector2i screen_pos) const;
+    ButtonId buttonAt(bb::Vector2i screen_pos) const;
 
-    bool joystickHits(sf::Vector2i screen_pos) const;
+    bool joystickHits(bb::Vector2i screen_pos) const;
 };
 
 #endif // TOUCH_INPUT_OVERLAY_HPP

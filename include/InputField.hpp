@@ -29,9 +29,9 @@ public:
     std::string getText() const;
 
 
-    void handleEvent(const sf::Event& event) override;
+    void handleEvent(const bb::Event& event) override;
     void update(float dt) override;
-    void render(sf::RenderWindow& window) override;
+    void render(bb::RenderWindow& window) override;
 };
 
 #endif // INPUT_FIELD_HPP

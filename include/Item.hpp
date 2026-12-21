@@ -10,8 +10,8 @@
 
 #include "UUID.hpp"
 
-#include <SFML/System/Vector2.hpp>
-#include <SFML/Graphics/Color.hpp>
+#include "Platform.hpp"
+#include "Platform.hpp"
 
 #include "../include/Entity.hpp"
 
@@ -118,8 +118,8 @@ struct ItemData
     // `stack` is the exact stack being consumed — pass it in so onUse can
     // read per-instance data (MagicEffectItemComponent, enchantments, etc.)
     // without the lambda needing to hunt for the slot by itemID.
-    std::function<bool(World& world, sf::Vector2<double> mouse, UUID user, const ItemStack& stack)> onUse =
-        [](World&, sf::Vector2<double>, UUID, const ItemStack&) -> bool { return false; };
+    std::function<bool(World& world, bb::Vector2<double> mouse, UUID user, const ItemStack& stack)> onUse =
+        [](World&, bb::Vector2<double>, UUID, const ItemStack&) -> bool { return false; };
 };
 
 extern std::unordered_map<ItemKey, ItemData> itemDatabase;

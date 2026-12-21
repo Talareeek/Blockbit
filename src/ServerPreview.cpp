@@ -100,9 +100,8 @@ namespace
     }
 }
 
-#include <imgui-SFML.h>
 
-sf::Texture getTextureFromIcon(const uint8_t* icon)
+bb::Texture getTextureFromIcon(const uint8_t* icon)
 {
     constexpr unsigned WIDTH  = 64;
     constexpr unsigned HEIGHT = 64;
@@ -129,9 +128,9 @@ sf::Texture getTextureFromIcon(const uint8_t* icon)
         rgba[i * 4 + 3] = 255;
     }
 
-    sf::Image image(sf::Vector2u(WIDTH, HEIGHT), rgba.data());
+    bb::Image image(bb::Vector2u(WIDTH, HEIGHT), rgba.data());
 
-    sf::Texture texture;
+    bb::Texture texture;
     if (!texture.loadFromImage(image)) throw std::runtime_error("Cannot recreate server icon");
 
     return texture;
@@ -148,7 +147,7 @@ void ServerPreview::setPacket(StatusResponsePacket* packet)
     has_icon_texture = false;
 }
 
-void ServerPreview::handleEvent(const sf::Event& event)
+void ServerPreview::handleEvent(const bb::Event& event)
 {
 
 }
@@ -158,7 +157,7 @@ void ServerPreview::update(float dt)
 
 }
 
-void ServerPreview::render(sf::RenderWindow& window)
+void ServerPreview::render(bb::RenderWindow& window)
 {
     if (!packet) return;
     if (size.x <= 0.0f || size.y <= 0.0f) return;
@@ -191,7 +190,8 @@ void ServerPreview::render(sf::RenderWindow& window)
 
     ImGui::SetCursorPos(ImVec2(padding, padding));
     if (icon_side > 0.0f)
-        ImGui::Image(icon_texture, sf::Vector2f(icon_side, icon_side));
+        ImGui::Image(static_cast<ImTextureID>(icon_texture.getNativeHandle()),
+                     ImVec2(icon_side, icon_side));
 
     ImGui::SameLine();
     ImGui::BeginGroup();

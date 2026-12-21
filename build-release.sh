@@ -20,7 +20,7 @@ if [ ! -d "$VCPKG_ROOT" ]; then
     git clone --depth 1 https://github.com/microsoft/vcpkg "$VCPKG_ROOT"
     "$VCPKG_ROOT/bootstrap-vcpkg.sh" -disableMetrics
 fi
-"$VCPKG_ROOT/vcpkg" install sfml tinyxml2 openssl protobuf zstd \
+"$VCPKG_ROOT/vcpkg" install tinyxml2 openssl protobuf zstd \
     --triplet x64-mingw-static
 
 rm -rf "$RELEASE_DIR"

@@ -53,6 +53,7 @@ Blockbit.exe
 /.github/
 .aider*
 imgui.ini
+/GRAPHICS_GUIDE.md
 
 # Android build artifacts
 /android/.gradle/

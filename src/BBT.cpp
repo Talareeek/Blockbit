@@ -104,19 +104,19 @@ void writeTagType(std::vector<uint8_t>& buffer, TagType tag_type)
     writeUInt8(buffer, static_cast<uint8_t>(tag_type));
 }
 
-void writeVector2f(std::vector<uint8_t>& buffer, sf::Vector2f value)
+void writeVector2f(std::vector<uint8_t>& buffer, bb::Vector2f value)
 {
     writeFloat(buffer, value.x);
     writeFloat(buffer, value.y);
 }
 
-void writeVector2i(std::vector<uint8_t>& buffer, sf::Vector2i value)
+void writeVector2i(std::vector<uint8_t>& buffer, bb::Vector2i value)
 {
     writeInt32(buffer, value.x);
     writeInt32(buffer, value.y);
 }
 
-void writeVector2d(std::vector<uint8_t>& buffer, sf::Vector2<double> value)
+void writeVector2d(std::vector<uint8_t>& buffer, bb::Vector2<double> value)
 {
     writeDouble(buffer, value.x);
     writeDouble(buffer, value.y);
@@ -223,17 +223,17 @@ std::vector<uint8_t> readByteArray(const std::vector<uint8_t>& buffer, size_t& p
     return value;
 }
 
-sf::Vector2f readVector2f(const std::vector<uint8_t>& buffer, size_t& pos)
+bb::Vector2f readVector2f(const std::vector<uint8_t>& buffer, size_t& pos)
 {
     return {readFloat(buffer, pos), readFloat(buffer, pos)};
 }
 
-sf::Vector2i readVector2i(const std::vector<uint8_t>& buffer, size_t& pos)
+bb::Vector2i readVector2i(const std::vector<uint8_t>& buffer, size_t& pos)
 {
     return {readInt32(buffer, pos), readInt32(buffer, pos)};
 }
 
-sf::Vector2<double> readVector2d(const std::vector<uint8_t>& buffer, size_t& pos)
+bb::Vector2<double> readVector2d(const std::vector<uint8_t>& buffer, size_t& pos)
 {
     return {readDouble(buffer, pos), readDouble(buffer, pos)};
 }
@@ -254,9 +254,9 @@ Tag::Tag(const std::string& value) : tag_type(TagType::T_STRING), value(value) {
 Tag::Tag(const std::vector<uint8_t>& value) : tag_type(TagType::T_BYTEARRAY), value(value) {}
 Tag::Tag(const TagList& value) : tag_type(TagType::T_LIST), value(value) {}
 Tag::Tag(const TagCompound& value) : tag_type(TagType::T_COMPOUND), value(value) {}
-Tag::Tag(sf::Vector2f value) : tag_type(TagType::T_VECTOR2_FLOAT), value(value) {}
-Tag::Tag(sf::Vector2i value) : tag_type(TagType::T_VECTOR2_INT), value(value) {}
-Tag::Tag(sf::Vector2<double> value) : tag_type(TagType::T_VECTOR2_DOUBLE), value(value) {}
+Tag::Tag(bb::Vector2f value) : tag_type(TagType::T_VECTOR2_FLOAT), value(value) {}
+Tag::Tag(bb::Vector2i value) : tag_type(TagType::T_VECTOR2_INT), value(value) {}
+Tag::Tag(bb::Vector2<double> value) : tag_type(TagType::T_VECTOR2_DOUBLE), value(value) {}
 
 TagType Tag::type() const
 {
@@ -298,9 +298,9 @@ static void writeTagPayload(const Tag& tag, std::vector<uint8_t>& buffer)
         case TagType::T_DOUBLE:    writeDouble(buffer, tag.get<double>()); break;
         case TagType::T_STRING:    writeString(buffer, tag.get<std::string>()); break;
         case TagType::T_BYTEARRAY: writeByteArray(buffer, tag.get<std::vector<uint8_t>>()); break;
-        case TagType::T_VECTOR2_FLOAT: writeVector2f(buffer, tag.get<sf::Vector2f>()); break;
-        case TagType::T_VECTOR2_INT: writeVector2i(buffer, tag.get<sf::Vector2i>()); break;
-        case TagType::T_VECTOR2_DOUBLE: writeVector2d(buffer, tag.get<sf::Vector2<double>>()); break;
+        case TagType::T_VECTOR2_FLOAT: writeVector2f(buffer, tag.get<bb::Vector2f>()); break;
+        case TagType::T_VECTOR2_INT: writeVector2i(buffer, tag.get<bb::Vector2i>()); break;
+        case TagType::T_VECTOR2_DOUBLE: writeVector2d(buffer, tag.get<bb::Vector2<double>>()); break;
 
         case TagType::T_LIST:
         {

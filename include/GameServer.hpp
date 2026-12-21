@@ -85,7 +85,7 @@ private:
     uint32_t max_ticks_per_frame = 10;
     uint64_t tick = 0;
     uint32_t sprint_ticks_remaining = 0;
-    sf::Clock update_clock;
+    bb::Clock update_clock;
 
     // Block updates run at a fixed 20 Hz regardless of server tick_rate. The
     // pipeline carries its own tick counter so scheduleTick(delay=N) is in

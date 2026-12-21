@@ -1,8 +1,8 @@
 #ifndef GAME_HPP
 #define GAME_HPP
 
-#include <SFML/Graphics.hpp>
-#include <SFML/Window/Cursor.hpp>
+#include "Platform.hpp"
+#include "Platform.hpp"
 #include <optional>
 #include <vector>
 #include <queue>
@@ -25,7 +25,7 @@ class Game
 {
 private:
 
-    sf::RenderWindow window;
+    bb::RenderWindow window;
 
     unsigned int unit_size;
 
@@ -43,13 +43,13 @@ private:
     void handleBufferedStateActions();
 
     void handleEvents();
-    void processEvent(const sf::Event& event);
+    void processEvent(const bb::Event& event);
 
     void update();
 
     void render();
 
-    // Driven by sf::Event::FocusLost / FocusGained. On Android these also
+    // Driven by bb::Event::FocusLost / FocusGained. On Android these also
     // fire as MouseLeft / MouseEntered — handle both. When !foreground we
     // skip update()/render() and block on waitEvent() so the game pauses
     // without burning battery.
@@ -59,11 +59,11 @@ private:
 
     std::queue<GameStateAction> actions_queue;
 
-    sf::Clock clock;
+    bb::Clock clock;
 
     float dt;
 
-    sf::Image icon;
+    bb::Image icon;
 
     bool console_visible = false;
 
@@ -78,7 +78,7 @@ private:
 #ifndef __ANDROID__
     // Keeps the custom cursor alive while the window uses it — destroying it
     // while the window has it set is undefined behavior.
-    std::optional<sf::Cursor> custom_cursor;
+    std::optional<bb::Cursor> custom_cursor;
 #endif
 
 public:
@@ -96,7 +96,7 @@ public:
     //ACCOUNT
     Account* getAccount() const;
 
-    sf::RenderWindow& getWindow();
+    bb::RenderWindow& getWindow();
 
     Console& getConsole();
     SettingsWindow& getSettingsWindow();

@@ -3,7 +3,7 @@
 
 #include "EffectsComponent.hpp"
 
-#include <SFML/Graphics/Color.hpp>
+#include "Platform.hpp"
 
 #include <functional>
 #include <string>
@@ -20,7 +20,7 @@ struct EffectDefinition
 
     // Colour used for the tinted-liquid pass in bottle rendering (Slot.cpp).
     // Harmless for effects that never ride on a bottle.
-    sf::Color liquid_color = sf::Color::White;
+    bb::Color liquid_color = bb::Color::White;
 
     // Fired once per `instance.interval` seconds by EffectsSystem. The registry
     // is responsible for doing whatever the effect does (damaging, healing,

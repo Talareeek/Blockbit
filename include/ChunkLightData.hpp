@@ -6,7 +6,7 @@
 
 // Per-chunk lightmap. Lives next to `blocks` on Chunk, flat arrays so BFS can
 // stride through them with no indirection and so the client can hand them to
-// sf::Texture::update() without a repack.
+// bb::Texture::update() without a repack.
 //
 // Both channels are packed [y * width + x], same as `Chunk::packLocal`. Values
 // are 0..15.
@@ -16,7 +16,7 @@
 //                  happens in the shader (uniform), not here.
 //
 // initialized is set by WorldLightView once the chunk has been lit at least
-// once. texture_dirty tells the renderer the sf::Texture needs re-uploading
+// once. texture_dirty tells the renderer the bb::Texture needs re-uploading
 // (one flag per chunk is enough — sub-rect updates aren't worth the extra
 // bookkeeping for a 16x256 texture).
 struct ChunkLightData

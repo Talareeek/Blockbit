@@ -9,34 +9,34 @@ AnnouncementState::AnnouncementState(Game* game, std::string text) : GameState(g
     background_texture = generateBackground();
 }
 
-void AnnouncementState::handleEvent(const sf::Event& event)
+void AnnouncementState::handleEvent(const bb::Event& event)
 {
 
 }
 
 void AnnouncementState::update(float dt)
 {
-    if(InputManager::isLazyKeyPressed(sf::Keyboard::Key::Escape))
+    if(InputManager::isLazyKeyPressed(bb::Keyboard::Key::Escape))
     {
         game->popState(this);
     }
 }
 
-void AnnouncementState::render(sf::RenderWindow& window)
+void AnnouncementState::render(bb::RenderWindow& window)
 {
-    sf::Sprite background(background_texture);
+    bb::Sprite background(background_texture);
     background.setPosition({0.0f, 0.0f});
     background.setScale
     (
         {
-            static_cast<float>(window.getSize().x) / background.getTexture().getSize().x,
-            static_cast<float>(window.getSize().y) / background.getTexture().getSize().y
+            static_cast<float>(window.getSize().x) / background.getTexture()->getSize().x,
+            static_cast<float>(window.getSize().y) / background.getTexture()->getSize().y
         }
     );
     window.draw(background);
 
 
-    sf::Text text(AssetManager::getFont(AssetManager::FontID::PressStart2P), this->text, 20);
+    bb::Text text(AssetManager::getFont(AssetManager::FontID::PressStart2P), this->text, 20);
 
     text.setPosition({10.0f, 10.0f});
 

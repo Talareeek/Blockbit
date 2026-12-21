@@ -59,10 +59,10 @@ private:
     } selection = Selection::SINGLEPLAYER;
 
 
-    sf::FloatRect getListArea() const;
-    sf::FloatRect getTabBarArea() const;
-    sf::FloatRect getCreateButtonArea() const;
-    sf::FloatRect getServerPreviewArea() const;
+    bb::FloatRect getListArea() const;
+    bb::FloatRect getTabBarArea() const;
+    bb::FloatRect getCreateButtonArea() const;
+    bb::FloatRect getServerPreviewArea() const;
 
     void loadEntries();
 
@@ -75,11 +75,11 @@ public:
 
     std::string getIpText() const { return ipField.getText(); }
     bool multiplayerActive() const { return mode == Mode::VISIBLE && selection == Selection::MULTIPLAYER; }
-    sf::FloatRect serverPreviewArea() const { return getServerPreviewArea(); }
+    bb::FloatRect serverPreviewArea() const { return getServerPreviewArea(); }
 
-    void handleEvent(const sf::Event& event) override;
+    void handleEvent(const bb::Event& event) override;
     void update(float dt) override;
-    void render(sf::RenderWindow& window) override;
+    void render(bb::RenderWindow& window) override;
 };
 
 #endif // WORLD_LIST_HPP

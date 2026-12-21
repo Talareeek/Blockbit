@@ -11,7 +11,7 @@
  */
 
 
-#include <SFML/Graphics.hpp>
+#include "Platform.hpp"
 
 #include "../include/Game.hpp"
 

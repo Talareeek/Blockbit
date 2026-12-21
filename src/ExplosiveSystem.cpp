@@ -27,13 +27,13 @@ void ExplosiveSystem(ServerWorld& world, float dt)
 
     struct PendingBlockBreak
     {
-        sf::Vector2i position;
+        bb::Vector2i position;
         BlockKey id;
         bool drop_loot;
     };
     struct PendingDrop
     {
-        sf::Vector2<double> position;
+        bb::Vector2<double> position;
         ItemStack stack;
     };
 
@@ -54,7 +54,7 @@ void ExplosiveSystem(ServerWorld& world, float dt)
 
         to_erase.push_back(id);
 
-        const sf::Vector2<double> center = entity.getComponent<TransformComponent>().center();
+        const bb::Vector2<double> center = entity.getComponent<TransformComponent>().center();
         const float force = explosive.force;
 
         // Visual burst for all clients. count/spread scale with yield so a
@@ -73,12 +73,12 @@ void ExplosiveSystem(ServerWorld& world, float dt)
             if(other_id == id) continue;
             if(!other.hasComponent<TransformComponent>()) continue;
 
-            sf::Vector2<double> diff = other.getComponent<TransformComponent>().center() - center;
+            bb::Vector2<double> diff = other.getComponent<TransformComponent>().center() - center;
             double dist = std::sqrt(diff.x * diff.x + diff.y * diff.y);
 
             if(dist > static_cast<double>(force) || dist == 0.0) continue;
 
-            sf::Vector2<double> dir = diff / dist;
+            bb::Vector2<double> dir = diff / dist;
 
             double factor = std::clamp(1.0 - dist / force, 0.0, 1.0);
 
@@ -98,7 +98,7 @@ void ExplosiveSystem(ServerWorld& world, float dt)
                 double impulse = std::sqrt(factor) * (2.0 + force * 0.5);
                 impulse *= 0.85 + unit_dist(rng) * 0.3;
                 auto& other_physics = other.getComponent<PhysicsComponent>();
-                other_physics.velocity += sf::Vector2<double>(dir.x, dir.y - 0.6) * impulse;
+                other_physics.velocity += bb::Vector2<double>(dir.x, dir.y - 0.6) * impulse;
                 other_physics.dirty = true;
             }
         }

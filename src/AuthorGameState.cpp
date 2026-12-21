@@ -17,16 +17,16 @@ void AuthorGameState::update(float dt)
     }
 }
 
-void AuthorGameState::handleEvent(const sf::Event& event)
+void AuthorGameState::handleEvent(const bb::Event& event)
 {
 
 }
 
-void AuthorGameState::render(sf::RenderWindow& window)
+void AuthorGameState::render(bb::RenderWindow& window)
 {
     window.setTitle("Blockbit by Talarek");
 
-    sf::RectangleShape logo;
+    bb::RectangleShape logo;
     logo.setTexture(&AssetManager::getUITexture(AssetManager::UITextureID::Logo));
 
     logo.setSize({static_cast<float>(logo.getTexture()->getSize().x), static_cast<float>(logo.getTexture()->getSize().y)});

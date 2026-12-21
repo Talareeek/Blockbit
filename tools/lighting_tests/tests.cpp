@@ -1,4 +1,4 @@
-// Standalone unit tests for LightingSystem. No SFML, no World — just the
+// Standalone unit tests for LightingSystem. No renderer, no World — just the
 // pure core (LightingSystem.hpp/.cpp) wired against an in-memory 2D grid.
 //
 // Build: ./build.sh

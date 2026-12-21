@@ -8,7 +8,7 @@ void ServerStatusBox::setValues(const StatusResponsePacket& packet, const uint16
     this->latency.emplace(latency);
 }
 
-void ServerStatusBox::performImGui(sf::RenderTarget& target)
+void ServerStatusBox::performImGui(bb::RenderContext& target)
 {
     
 }

@@ -13,7 +13,7 @@
 #include <string>
 
 #ifdef __ANDROID__
-#include <SFML/System/NativeActivity.hpp>
+#include "Platform.hpp"
 #include <android/native_activity.h>
 #endif
 
@@ -29,7 +29,7 @@ bool doesEntityExist(UUID id, World& world)
     return world.getEntities().contains(id);
 }
 
-int positionToChunk(sf::Vector2<double> position)
+int positionToChunk(bb::Vector2<double> position)
 {
     return static_cast<int>(std::floor(position.x) / 16);
 }
@@ -39,7 +39,7 @@ bool isInRange(TransformComponent& player, TransformComponent& target, float ran
     return shortestDistance(player, target) <= range;
 }
 
-bool isBlockInRange(TransformComponent& player, sf::Vector2i& block, float range)
+bool isBlockInRange(TransformComponent& player, bb::Vector2i& block, float range)
 {
     const double block_min_x = static_cast<double>(block.x);
     const double block_max_x = block_min_x + 1.0;
@@ -98,7 +98,7 @@ std::filesystem::path getHomePath()
         // ANativeActivity::internalDataPath is the app's private read/write
         // directory. It survives app updates and OS reboots. Saves and
         // settings live under this.
-        if (ANativeActivity* activity = sf::getNativeActivity();
+        if (ANativeActivity* activity = bb::getNativeActivity();
             activity && activity->internalDataPath)
         {
             directory = std::filesystem::path(activity->internalDataPath);
@@ -130,7 +130,7 @@ std::wstring stringToWstring(const std::string& string)
     return converter.from_bytes(string);
 }
 
-ImVec4 SFMLColorToImGuiColor(const sf::Color color)
+ImVec4 platformColorToImGuiColor(const bb::Color color)
 {
     return ImVec4((float)color.r / 255.0f, (float)color.g / 255.0f, (float)color.b / 255.0f, (float)color.a / 255.0f);
 }
@@ -138,7 +138,7 @@ ImVec4 SFMLColorToImGuiColor(const sf::Color color)
 #ifndef HEADLESS_BUILD
 void applyImGuiTheme()
 {
-    const sf::Color m = Settings::ui.main_color;
+    const bb::Color m = Settings::ui.main_color;
     const float r = static_cast<float>(m.r) / 255.0f;
     const float g = static_cast<float>(m.g) / 255.0f;
     const float b = static_cast<float>(m.b) / 255.0f;

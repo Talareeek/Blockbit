@@ -4,8 +4,8 @@
 #include "UUID.hpp"
 
 #include <cstdint>
-#include <SFML/System.hpp>
-#include <SFML/Graphics/Color.hpp>
+#include "Platform.hpp"
+#include "Platform.hpp"
 #include <optional>
 #include <filesystem>
 
@@ -18,10 +18,10 @@ struct TransformComponent;
 [[deprecated]] extern Entity& entityWithID(UUID id, World& world);
 [[deprecated]] extern bool doesEntityExist(UUID id, World& world);
 
-int positionToChunk(sf::Vector2<double> position);
+int positionToChunk(bb::Vector2<double> position);
 
 bool isInRange(TransformComponent& player, TransformComponent& target, float range);
-bool isBlockInRange(TransformComponent& player, sf::Vector2i& block, float range);
+bool isBlockInRange(TransformComponent& player, bb::Vector2i& block, float range);
 
 float shortestDistance(const TransformComponent& a, const TransformComponent& b);
 
@@ -37,12 +37,12 @@ std::filesystem::path getHomePath();
 std::string wstringToString(const std::wstring wstring);
 std::wstring stringToWstring(const std::string& string);
 
-ImVec4 SFMLColorToImGuiColor(const sf::Color color);
+ImVec4 platformColorToImGuiColor(const bb::Color color);
 
 #ifndef HEADLESS_BUILD
 // Applies an ImGui style whose accent colors (titles, buttons, borders, slider
 // grabs, headers, tabs, etc.) are driven by Settings::ui.main_color. Call once
-// per frame after ImGui::SFML::Update so changes made in the settings window
+// per frame after ImGui::NewFrame so changes made in the settings window
 // take effect immediately.
 void applyImGuiTheme();
 #endif

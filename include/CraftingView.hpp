@@ -32,7 +32,7 @@ class ServerCraftingView : public ServerView
 {
 private:
 
-    sf::Vector2i crafting_position;
+    bb::Vector2i crafting_position;
     UUID inventory_owner;
 
     ItemStack cursor_stack{Items::None, 0};
@@ -53,7 +53,7 @@ private:
 
 public:
 
-    ServerCraftingView(sf::Vector2i crafting_position, UUID inventory_owner);
+    ServerCraftingView(bb::Vector2i crafting_position, UUID inventory_owner);
 
     ViewType type() const override { return ViewType::Crafting; }
 
@@ -80,10 +80,10 @@ private:
     ItemStack selected_recipe{Items::None, 0};
 
     int recipe_scroll_offset = 0;
-    sf::FloatRect recipe_area_bounds{};
+    bb::FloatRect recipe_area_bounds{};
 
-    sf::FloatRect craft_button_bounds{};
-    sf::FloatRect craft_all_button_bounds{};
+    bb::FloatRect craft_button_bounds{};
+    bb::FloatRect craft_all_button_bounds{};
 
     bool craft_hovered     = false;
     bool craft_all_hovered = false;
@@ -92,9 +92,9 @@ private:
 
     std::deque<ViewEventData> pending;
 
-    void renderCursor(sf::RenderWindow& window);
-    void renderIngredientList(sf::RenderWindow& window, float scale);
-    void renderCraftButtonOverlays(sf::RenderWindow& window);
+    void renderCursor(bb::RenderWindow& window);
+    void renderIngredientList(bb::RenderWindow& window, float scale);
+    void renderCraftButtonOverlays(bb::RenderWindow& window);
 
     void pushClick(uint16_t slot, CraftingViewAction action, const ItemStack& stack);
     void sendCraftRequest(CraftingViewAction action);
@@ -105,9 +105,9 @@ public:
 
     ViewType type() const override { return ViewType::Crafting; }
 
-    void handleEvent(const sf::Event& event) override;
+    void handleEvent(const bb::Event& event) override;
     void update(float dt) override;
-    void render(sf::RenderWindow& window) override;
+    void render(bb::RenderWindow& window) override;
 
     void handleContentUpdate(const SetContentData& set_content_data) override;
 

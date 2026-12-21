@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Build / run
 
-The project is C++20 + SFML 3.x, built with CMake + Ninja. Build type defaults to Debug.
+The project is C++20 + SDL2 + OpenGL 3.3 Core, built with CMake + Ninja. Build type defaults to Debug.
 
 ```bash
 ./build.sh                    # debug build (clang/clang++ by default)
@@ -31,7 +31,7 @@ ninja -C build CMakeFiles/Blockbit.dir/src/<File>.cpp.o
 
 There is no test suite. Verification is manual via `./run.sh`. A separate chunk-dump utility lives at `tools/inspector/` (built with its own `build.sh`).
 
-Dependencies: SFML (Graphics/Window/System/Audio), OpenSSL, and Protobuf come from the system. Dear ImGui, imgui-sfml, nlohmann/json, zstd, tinyxml2, and Valve GameNetworkingSockets are fetched by CMake.
+Dependencies: SDL2, OpenGL, PNG, OpenSSL, and Protobuf come from the system where available. GLM, glad, stb_image, miniaudio, Dear ImGui, nlohmann/json, zstd, tinyxml2, and Valve GameNetworkingSockets are fetched by CMake as needed.
 
 ## Architecture
 
@@ -58,7 +58,7 @@ Systems are plain functions (not classes) that take `World&` and sometimes `dt`.
 
 A player click → use/place is a round-trip, not a local action:
 
-1. `Input.cpp::getInputs` reads SFML state into `Input` structs each client frame.
+1. `Input.cpp::getInputs` reads SDL-backed keyboard state into `Input` structs each client frame.
 2. Client appends them to its `inputs` buffer and sends `InputPacket` to the server.
 3. `GameServer::processIncoming` queues inputs per client. On the next tick, `processWorldInputs` applies them to the player's `PlayerControlledComponent` (sets `mid_usage`, `mid_attack`, `cursor_position`, `drops`, etc.).
 4. `PlayerControlledSystem` (next in the pipeline) consumes those flags, enforces a `0.05f` (1/20 s) cooldown via `since_last_use`, performs the block placement / `itemDatabase[...].onUse` / chest open, flips `dirty = true`.

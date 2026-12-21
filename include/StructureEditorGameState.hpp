@@ -6,8 +6,8 @@
 
 #include <cstdint>
 
-#include <SFML/Graphics/RenderTexture.hpp>
-#include <SFML/Graphics/Texture.hpp>
+#include "Platform.hpp"
+#include "Platform.hpp"
 
 #include <string>
 #include <vector>
@@ -36,9 +36,9 @@ public:
 
     StructureEditorGameState(Game* game);
 
-    void handleEvent(const sf::Event& event) override;
+    void handleEvent(const bb::Event& event) override;
     void update(float dt) override;
-    void render(sf::RenderWindow& window) override;
+    void render(bb::RenderWindow& window) override;
 
 private:
 
@@ -81,9 +81,9 @@ private:
     float                 cell_pixels = 24.0f;
     float                 pan_x = 0.0f;
     float                 pan_y = 0.0f;
-    sf::RenderTexture     canvas;
-    sf::Vector2u          canvas_size{640u, 640u};
-    sf::Vector2f          canvas_display_size{640.0f, 640.0f};
+    bb::RenderTexture     canvas;
+    bb::Vector2u          canvas_size{640u, 640u};
+    bb::Vector2f          canvas_display_size{640.0f, 640.0f};
 
     // Hover + drag tracking in template-local cell coordinates. ty_* use the
     // template's Y convention (0 at bottom).
@@ -137,7 +137,7 @@ private:
 
     // Draw a single cell (block texture + mode tint + markers) into the canvas
     // render texture. tx/ty are template-local.
-    void drawCellIntoCanvas(sf::RenderTexture& rt, int tx, int ty) const;
+    void drawCellIntoCanvas(bb::RenderTexture& rt, int tx, int ty) const;
 };
 
 #endif // STRUCTURE_EDITOR_GAME_STATE_HPP

@@ -7,7 +7,7 @@ class AnnouncementState : public GameState
 {
 private:
 
-    sf::Texture background_texture;
+    bb::Texture background_texture;
 
     std::string text;
 
@@ -15,11 +15,11 @@ public:
 
     AnnouncementState(Game* game, std::string text);
 
-    void handleEvent(const sf::Event& event) override;
+    void handleEvent(const bb::Event& event) override;
 
     void update(float dt) override;
 
-    void render(sf::RenderWindow& window) override;
+    void render(bb::RenderWindow& window) override;
 };
 
 #endif // ANNOUNCEMENT_STATE_HPP

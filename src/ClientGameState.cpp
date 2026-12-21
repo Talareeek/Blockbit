@@ -744,7 +744,7 @@ void ClientGameState::processIncoming()
                     // small Air→solid puff hints at placement.
                     if (old_block.id != block_update.block.id)
                     {
-                        sf::Vector2<double> world_pos{
+                        bb::Vector2<double> world_pos{
                             static_cast<double>(block_update.position.x) + 0.5,
                             static_cast<double>(block_update.position.y) + 0.5
                         };
@@ -886,7 +886,7 @@ void ClientGameState::processIncoming()
 
 void ClientGameState::updateViewTransform()
 {
-    sf::Vector2<double> base_center{0.0, 0.0};
+    bb::Vector2<double> base_center{0.0, 0.0};
     bool have_player = hasPlayerEntity();
 
     if (free_camera)
@@ -907,7 +907,7 @@ void ClientGameState::updateViewTransform()
     }
 
     double scale = 1.0;
-    sf::Vector2<double> shift{0.0, 0.0};
+    bb::Vector2<double> shift{0.0, 0.0};
 
 #ifndef __ANDROID__
     // Zoom-out so you can see what's being pointed at past your reach: when the
@@ -917,18 +917,18 @@ void ClientGameState::updateViewTransform()
     // don't feed shifted-camera values back into the distance calculation.
     // Disabled on Android: the touch overlay delivers the cursor directly in
     // world coords, so there's no "past-reach" mouse pointer to chase.
-    sf::Vector2u win = game->getWindow().getSize();
+    bb::Vector2u win = game->getWindow().getSize();
     if (Settings::render.reach_zoom_enabled && !free_camera && have_player && !content_view && win.x > 0 && win.y > 0)
     {
         auto& player_transform = local_world.getEntity(local_player_entity_id.value()).getComponent<TransformComponent>();
-        sf::Vector2<double> player_center = player_transform.center();
+        bb::Vector2<double> player_center = player_transform.center();
 
         double unit = static_cast<double>(win.y) / static_cast<double>(WORLD_UNIT_SIZE_FACTOR);
-        sf::Vector2i mouse = sf::Mouse::getPosition(game->getWindow());
+        bb::Vector2i mouse = bb::Mouse::getPosition(game->getWindow());
 
         double offset_x = (static_cast<double>(mouse.x) - static_cast<double>(win.x) * 0.5) / unit;
         double offset_y = (static_cast<double>(win.y) * 0.5 - static_cast<double>(mouse.y)) / unit;
-        sf::Vector2<double> cursor_world{base_center.x + offset_x, base_center.y + offset_y};
+        bb::Vector2<double> cursor_world{base_center.x + offset_x, base_center.y + offset_y};
 
         double dx = cursor_world.x - player_center.x;
         double dy = cursor_world.y - player_center.y;
@@ -1071,7 +1071,7 @@ void ClientGameState::onTick(float tick_step)
 
 }
 
-void ClientGameState::handleEvent(const sf::Event& event)
+void ClientGameState::handleEvent(const bb::Event& event)
 {
     bool chat_was_active = chat_ui.isActive();
     chat_ui.handleEvent(event);
@@ -1084,9 +1084,9 @@ void ClientGameState::handleEvent(const sf::Event& event)
 
     if (content_view)
     {
-        if (auto key = event.getIf<sf::Event::KeyPressed>())
+        if (auto key = event.getIf<bb::Event::KeyPressed>())
         {
-            if (key->code == sf::Keyboard::Key::Escape || key->code == sf::Keyboard::Key::E)
+            if (key->code == bb::Keyboard::Key::Escape || key->code == bb::Keyboard::Key::E)
             {
                 if (transport && transport->isConnected())
                 {
@@ -1102,19 +1102,19 @@ void ClientGameState::handleEvent(const sf::Event& event)
         return;
     }
 
-    if (auto key = event.getIf<sf::Event::KeyPressed>())
+    if (auto key = event.getIf<bb::Event::KeyPressed>())
     {
-        if (!chat_was_active && key->code == sf::Keyboard::Key::T)
+        if (!chat_was_active && key->code == bb::Keyboard::Key::T)
         {
             chat_ui.open();
             return;
         }
 
-        // Escape (and Android's hardware back, which SFML maps to Escape)
+        // Escape (and Android's hardware back, which SDL maps to Escape)
         // opens the pause menu. Also covered by the polling path below for
         // desktop key-hold ergonomics, but the event path is required on
         // Android where Back fires once per press.
-        if (key->code == sf::Keyboard::Key::Escape &&
+        if (key->code == bb::Keyboard::Key::Escape &&
             view_close_cooldown <= 0.0f &&
             !chat_ui.isActive())
         {
@@ -1122,15 +1122,15 @@ void ClientGameState::handleEvent(const sf::Event& event)
             return;
         }
 
-        if (key->code == sf::Keyboard::Key::F1)
+        if (key->code == bb::Keyboard::Key::F1)
         {
             hide_ui = !hide_ui;
         }
-        else if (key->code == sf::Keyboard::Key::F2)
+        else if (key->code == bb::Keyboard::Key::F2)
         {
             pending_screenshot = true;
         }
-        else if (key->code == sf::Keyboard::Key::F9)
+        else if (key->code == bb::Keyboard::Key::F9)
         {
             local_world.getChunkMeshes().clear();
             for (auto& [chunk_position, chunk] : local_world.getChunks())
@@ -1141,13 +1141,13 @@ void ClientGameState::handleEvent(const sf::Event& event)
         }
     }
 
-    if(event.is<sf::Event::Resized>())
+    if(event.is<bb::Event::Resized>())
     {
         local_world.getChunkMeshes().clear();
     }
 
 
-    sf::View game_view({0.0f, 0.0f}, {static_cast<float>(game->getWindow().getSize().x), static_cast<float>(game->getWindow().getSize().y)});
+    bb::View game_view({0.0f, 0.0f}, {static_cast<float>(game->getWindow().getSize().x), static_cast<float>(game->getWindow().getSize().y)});
     game_view.setSize({game_view.getSize().x, -game_view.getSize().y});
     game->getWindow().setView(game_view);
 
@@ -1348,12 +1348,12 @@ void ClientGameState::update(float dt)
         {
             float unit_size = game->getWindow().getView().getSize().y / static_cast<float>(WORLD_UNIT_SIZE_FACTOR);
 
-            sf::View view{
-                sf::Vector2f{
+            bb::View view{
+                bb::Vector2f{
                     static_cast<float>(camera.x) * unit_size,
                     static_cast<float>(camera.y) * unit_size
                 },
-                sf::Vector2f{
+                bb::Vector2f{
                     static_cast<float>(game->getWindow().getSize().x) * view_scale,
                     static_cast<float>(game->getWindow().getSize().y) * view_scale
                 }
@@ -1375,7 +1375,7 @@ void ClientGameState::update(float dt)
         PhysicsSystem(local_world, tick_step,
                       local_player_entity_id.value_or(UUID{}));
 
-        sf::View game_view(
+        bb::View game_view(
             {0.0f, 0.0f},
             {
                 static_cast<float>(game->getWindow().getSize().x) * view_scale,
@@ -1390,7 +1390,7 @@ void ClientGameState::update(float dt)
         // overlay. If a finger is currently down in the play area, that's
         // the aim; otherwise fall back to the tracked (local player) entity
         // so attacks/uses land on whatever the camera is following.
-        sf::Vector2<double> aim{camera.x, camera.y};
+        bb::Vector2<double> aim{camera.x, camera.y};
         if (auto touch_world = touch_overlay.currentTouchWorldPos(game->getWindow(), camera))
         {
             aim = *touch_world;
@@ -1405,10 +1405,10 @@ void ClientGameState::update(float dt)
         }
         ClientSnapshotPacket packet = {.cursor_x = aim.x, .cursor_y = aim.y};
 #else
-        sf::Vector2<double> cursor_world;
+        bb::Vector2<double> cursor_world;
         if (gamepad.isCursorActive())
         {
-            std::optional<sf::Vector2<double>> player_center;
+            std::optional<bb::Vector2<double>> player_center;
             if (local_player_entity_id.has_value() &&
                 local_world.doesEntityExist(local_player_entity_id.value()) &&
                 local_world.getEntity(local_player_entity_id.value()).hasComponent<TransformComponent>())
@@ -1526,19 +1526,14 @@ void ClientGameState::update(float dt)
 
     game->getConsole().assignWorld(local_server.has_value() ? &local_server->getWorld() : &local_world);
 
-    if(acceptsPlayerInput() && !content_view && view_close_cooldown <= 0.0f && sf::Keyboard::isKeyPressed(sf::Keyboard::Key::Escape))
-    {
-        game->pushState(this, std::make_unique<PauseScreenState>(game, this));
-    }
-
     if (content_view) content_view->update(dt);
 
-    if(acceptsPlayerInput() && InputManager::isLazyKeyPressed(sf::Keyboard::Key::F3))
+    if(acceptsPlayerInput() && InputManager::isLazyKeyPressed(bb::Keyboard::Key::F3))
     {
         debug = !debug;
     }
 
-    if(acceptsPlayerInput() && InputManager::isLazyKeyPressed(sf::Keyboard::Key::F4))
+    if(acceptsPlayerInput() && InputManager::isLazyKeyPressed(bb::Keyboard::Key::F4))
     {
         free_camera = !free_camera;
         if(free_camera) free_camera_position = camera;
@@ -1546,12 +1541,12 @@ void ClientGameState::update(float dt)
 
     if(acceptsPlayerInput() && free_camera)
     {
-        sf::Vector2<double> direction{0.0, 0.0};
-        if(sf::Keyboard::isKeyPressed(sf::Keyboard::Key::A)) direction.x -= 1.0;
-        if(sf::Keyboard::isKeyPressed(sf::Keyboard::Key::D)) direction.x += 1.0;
-        if(sf::Keyboard::isKeyPressed(sf::Keyboard::Key::W)) direction.y += 1.0;
-        if(sf::Keyboard::isKeyPressed(sf::Keyboard::Key::S)) direction.y -= 1.0;
-        double speed = FREE_CAMERA_SPEED * (sf::Keyboard::isKeyPressed(sf::Keyboard::Key::LShift) ? 3.0 : 1.0);
+        bb::Vector2<double> direction{0.0, 0.0};
+        if(bb::Keyboard::isKeyPressed(bb::Keyboard::Key::A)) direction.x -= 1.0;
+        if(bb::Keyboard::isKeyPressed(bb::Keyboard::Key::D)) direction.x += 1.0;
+        if(bb::Keyboard::isKeyPressed(bb::Keyboard::Key::W)) direction.y += 1.0;
+        if(bb::Keyboard::isKeyPressed(bb::Keyboard::Key::S)) direction.y -= 1.0;
+        double speed = FREE_CAMERA_SPEED * (bb::Keyboard::isKeyPressed(bb::Keyboard::Key::LShift) ? 3.0 : 1.0);
         free_camera_position.x += direction.x * speed * dt;
         free_camera_position.y += direction.y * speed * dt;
     }
@@ -1590,12 +1585,13 @@ void ClientGameState::update(float dt)
     }
 }
 
-void ClientGameState::renderNotifications(sf::RenderWindow& window) const
+void ClientGameState::renderNotifications(bb::RenderWindow& window) const
 {
+    if(!onTop()) return;
     const auto& active = notifications.active();
     if (active.empty()) return;
 
-    const sf::Vector2u window_size = window.getSize();
+    const bb::Vector2u window_size = window.getSize();
     const ImVec2 display_size{static_cast<float>(window_size.x), static_cast<float>(window_size.y)};
     const float card_width = std::min(560.0f, display_size.x * 0.55f);
     const float font_size = std::clamp(display_size.x * 0.016f, 14.0f, 22.0f);
@@ -1727,18 +1723,18 @@ void ClientGameState::renderNotifications(sf::RenderWindow& window) const
     }
 }
 
-void ClientGameState::render(sf::RenderWindow& window)
+void ClientGameState::render(bb::RenderWindow& window)
 {
-    window.setView(sf::View(sf::FloatRect({0.0f, 0.0f}, {static_cast<float>(window.getSize().x), static_cast<float>(window.getSize().y)})));
+    window.setView(bb::View(bb::FloatRect({0.0f, 0.0f}, {static_cast<float>(window.getSize().x), static_cast<float>(window.getSize().y)})));
 
     if (!isLocalSession() && !initialized)
     {
         auto [sky_top, sky_bottom] = getSkyGradientWeathered(solarPhase(local_world.getDayTime(), local_world.days), rain_intensity, thunder_intensity);
         renderSky(window, sky_top, sky_bottom);
 
-        sf::Text waiting(AssetManager::getFont(AssetManager::FontID::PressStart2P), "Connecting to " + remote_address + "...", 28);
-        waiting.setFillColor(sf::Color::White);
-        waiting.setOutlineColor(sf::Color::Black);
+        bb::Text waiting(AssetManager::getFont(AssetManager::FontID::PressStart2P), "Connecting to " + remote_address + "...", 28);
+        waiting.setFillColor(bb::Color::White);
+        waiting.setOutlineColor(bb::Color::Black);
         waiting.setOutlineThickness(2.0f);
         auto waiting_bounds = waiting.getLocalBounds();
         waiting.setPosition({(window.getSize().x - waiting_bounds.size.x) * 0.5f, window.getSize().y * 0.5f});
@@ -1751,7 +1747,7 @@ void ClientGameState::render(sf::RenderWindow& window)
     updateViewTransform();
 
     // GAME RENDER
-    sf::View game_view(
+    bb::View game_view(
         {0.0f, 0.0f},
         {
             static_cast<float>(window.getSize().x) * view_scale,
@@ -1784,7 +1780,7 @@ void ClientGameState::render(sf::RenderWindow& window)
     RenderWorldBackground(local_world, camera, window);
 
     // ENTITIES
-    RenderEntities(local_world, camera, window);
+    RenderEntities(local_world, camera, window, !content_view);
 
     // WORLD
     RenderWorld(local_world, camera, window);
@@ -1819,7 +1815,7 @@ void ClientGameState::render(sf::RenderWindow& window)
     if (Settings::debug.render_vectors)       RenderPhysicsVectors(local_world, camera, window);
 
 
-    window.setView(sf::View(sf::FloatRect({0.0f, 0.0f}, {static_cast<float>(window.getSize().x), static_cast<float>(window.getSize().y)})));
+    window.setView(bb::View(bb::FloatRect({0.0f, 0.0f}, {static_cast<float>(window.getSize().x), static_cast<float>(window.getSize().y)})));
 
     if (!hide_ui)
     {
@@ -1830,7 +1826,7 @@ void ClientGameState::render(sf::RenderWindow& window)
             auto& inventory = player_entity.getComponent<InventoryComponent>();
 
             std::vector<BarData> bars{
-                {static_cast<int>(health.max_health), static_cast<int>(health.health), sf::Color::Red, sf::Color(166, 28, 46)}
+                {static_cast<int>(health.max_health), static_cast<int>(health.health), bb::Color::Red, bb::Color(166, 28, 46)}
             };
 
             if (player_entity.hasComponent<StaminaComponent>())
@@ -1838,8 +1834,8 @@ void ClientGameState::render(sf::RenderWindow& window)
                 auto& stamina = player_entity.getComponent<StaminaComponent>();
                 bars.push_back({static_cast<int>(stamina.maxStamina),
                                 static_cast<int>(stamina.stamina),
-                                sf::Color(255, 220, 60),
-                                sf::Color(230, 120, 30)});
+                                bb::Color(255, 220, 60),
+                                bb::Color(230, 120, 30)});
             }
 
             if (player_entity.hasComponent<OxygenComponent>())
@@ -1847,8 +1843,8 @@ void ClientGameState::render(sf::RenderWindow& window)
                 auto& oxygen = player_entity.getComponent<OxygenComponent>();
                 bars.push_back({static_cast<int>(oxygen.max_oxygen),
                                 static_cast<int>(oxygen.oxygen),
-                                sf::Color(70, 180, 255),
-                                sf::Color(30, 90, 180)});
+                                bb::Color(70, 180, 255),
+                                bb::Color(30, 90, 180)});
             }
 
             if (player_entity.hasComponent<HungerComponent>())
@@ -1856,11 +1852,11 @@ void ClientGameState::render(sf::RenderWindow& window)
                 auto& hunger = player_entity.getComponent<HungerComponent>();
                 bars.push_back({static_cast<int>(hunger.max_hunger),
                                 static_cast<int>(hunger.hunger),
-                                sf::Color(181, 101, 29),
-                                sf::Color(92, 48, 18)});
+                                bb::Color(181, 101, 29),
+                                bb::Color(92, 48, 18)});
             }
 
-            const sf::Vector2f bars_position{
+            const bb::Vector2f bars_position{
                 50.0f,
                 static_cast<float>(window.getSize().y) - static_cast<float>(window.getSize().x) * 0.025f - 50.0f
             };
@@ -1886,7 +1882,7 @@ void ClientGameState::render(sf::RenderWindow& window)
             // hotbar / minimap. Only draws when the right stick is in use.
             if (!content_view)
             {
-                std::optional<sf::Vector2<double>> player_center;
+                std::optional<bb::Vector2<double>> player_center;
                 if (local_player_entity_id.has_value() &&
                     local_world.doesEntityExist(local_player_entity_id.value()) &&
                     local_world.getEntity(local_player_entity_id.value()).hasComponent<TransformComponent>())
@@ -1900,13 +1896,13 @@ void ClientGameState::render(sf::RenderWindow& window)
 
         if(debug)
         {
-            window.setView(sf::View({0.0f, 0.0f}, {static_cast<float>(window.getSize().x), static_cast<float>(window.getSize().y)}));
-            sf::Text debug_text(AssetManager::getFont(AssetManager::FontID::PressStart2P), debugString(), 20);
-            window.setView(sf::View(sf::FloatRect({0.0f, 0.0f}, {static_cast<float>(window.getSize().x), static_cast<float>(window.getSize().y)})));
+            window.setView(bb::View({0.0f, 0.0f}, {static_cast<float>(window.getSize().x), static_cast<float>(window.getSize().y)}));
+            bb::Text debug_text(AssetManager::getFont(AssetManager::FontID::PressStart2P), debugString(), 20);
+            window.setView(bb::View(bb::FloatRect({0.0f, 0.0f}, {static_cast<float>(window.getSize().x), static_cast<float>(window.getSize().y)})));
             debug_text.setPosition({50.0f, 50.0f});
-            debug_text.setFillColor(sf::Color::White);
+            debug_text.setFillColor(bb::Color::White);
             debug_text.setOutlineThickness(2.0f);
-            debug_text.setOutlineColor(sf::Color::Black);
+            debug_text.setOutlineColor(bb::Color::Black);
             window.draw(debug_text);
 
             const int history_size = static_cast<int>(performance_history_count);
@@ -1935,7 +1931,7 @@ void ClientGameState::render(sf::RenderWindow& window)
         }
     }
 
-    window.setView(sf::View(sf::FloatRect({0.0f, 0.0f}, {static_cast<float>(window.getSize().x), static_cast<float>(window.getSize().y)})));
+    window.setView(bb::View(bb::FloatRect({0.0f, 0.0f}, {static_cast<float>(window.getSize().x), static_cast<float>(window.getSize().y)})));
 
     // LIGHTNING FLASH — fullscreen white overlay, under chat/UI so chat
     // remains readable during a strike.
@@ -2023,7 +2019,7 @@ std::string ClientGameState::debugString()
     return debug_string;
 }
 
-void ClientGameState::saveScreenshot(sf::RenderWindow& window)
+void ClientGameState::saveScreenshot(bb::RenderWindow& window)
 {
     std::filesystem::path directory = getHomePath() / "Blockbit" / "screenshots";
 
@@ -2049,10 +2045,10 @@ void ClientGameState::saveScreenshot(sf::RenderWindow& window)
     std::ostringstream file_name;
     file_name << "screenshot_" << std::put_time(&time_local, "%Y-%m-%d_%H-%M-%S") << ".png";
 
-    sf::Vector2u window_size = window.getSize();
+    bb::Vector2u window_size = window.getSize();
     if (window_size.x == 0 || window_size.y == 0) return;
 
-    sf::Texture texture(window_size);
+    bb::Texture texture(window_size);
     texture.update(window);
 
     std::filesystem::path file_path = directory / file_name.str();
@@ -2132,7 +2128,7 @@ void ClientGameState::updateAmbientParticles(float dt)
         for (int bx = min_x; bx <= max_x; ++bx)
         {
             Block block = local_world.getBlock(bx, by);
-            sf::Vector2<double> pos{static_cast<double>(bx) + 0.5, static_cast<double>(by) + 0.9};
+            bb::Vector2<double> pos{static_cast<double>(bx) + 0.5, static_cast<double>(by) + 0.9};
 
             if (block.id == Blocks::Fire)
             {

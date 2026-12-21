@@ -22,19 +22,19 @@
 
 namespace
 {
-    void updateRubyCircuit(World& world, sf::Vector2i source)
+    void updateRubyCircuit(World& world, bb::Vector2i source)
     {
         // Keep established input-side orientation: N/E/S/W. Output direction
         // follows the gate's facing in E/S/W/N order.
-        constexpr sf::Vector2i offsets[] = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}};
-        constexpr sf::Vector2i output_offsets[] = {{1, 0}, {0, 1}, {-1, 0}, {0, -1}};
+        constexpr bb::Vector2i offsets[] = {{0, -1}, {1, 0}, {0, 1}, {-1, 0}};
+        constexpr bb::Vector2i output_offsets[] = {{1, 0}, {0, 1}, {-1, 0}, {0, -1}};
         constexpr int radius = 64;
         const int min_x = source.x - radius;
         const int max_x = source.x + radius;
         const int min_y = std::max(0, source.y - radius);
         const int max_y = std::min(CHUNK_HEIGHT - 1, source.y + radius);
-        std::vector<sf::Vector2i> gates;
-        std::queue<sf::Vector2i> pending;
+        std::vector<bb::Vector2i> gates;
+        std::queue<bb::Vector2i> pending;
 
         // Clear all derived state first so turning a source off also turns off
         // gates and outputs that no longer have a valid signal.
@@ -61,7 +61,7 @@ namespace
                     pending.push({x, y});
             }
 
-        auto energize = [&](sf::Vector2i p)
+        auto energize = [&](bb::Vector2i p)
         {
             const Block b = world.getBlock(p.x, p.y);
             if (b.id == Blocks::Ruby_Wire)
@@ -81,11 +81,11 @@ namespace
         {
             while (!pending.empty())
             {
-                const sf::Vector2i p = pending.front();
+                const bb::Vector2i p = pending.front();
                 pending.pop();
-                for (const sf::Vector2i d : offsets)
+                for (const bb::Vector2i d : offsets)
                 {
-                    const sf::Vector2i n = p + d;
+                    const bb::Vector2i n = p + d;
                     if (n.x < min_x || n.x > max_x || n.y < min_y || n.y > max_y) continue;
                     energize(n);
                 }
@@ -100,13 +100,13 @@ namespace
         for (size_t pass = 0; pass < max_passes; ++pass)
         {
             bool changed = false;
-            for (const sf::Vector2i gate_pos : gates)
+            for (const bb::Vector2i gate_pos : gates)
             {
                 const Block gate = world.getBlock(gate_pos.x, gate_pos.y);
                 const GateState state = GateState::unpack(gate.metadata);
-                const sf::Vector2i facing = offsets[state.facing];
-                const sf::Vector2i side{-facing.y, facing.x};
-                auto powered_at = [&](sf::Vector2i p)
+                const bb::Vector2i facing = offsets[state.facing];
+                const bb::Vector2i side{-facing.y, facing.x};
+                auto powered_at = [&](bb::Vector2i p)
                 {
                     const Block in = world.getBlock(p.x, p.y);
                     return (in.id == Blocks::Input_Bulb && BulbState::unpack(in.metadata).powered)
@@ -120,7 +120,7 @@ namespace
                 if (!active || state.powered) continue;
 
                 world.setBlock(gate_pos, {gate.id, GateState{state.facing, true}.pack()});
-                const sf::Vector2i out = gate_pos + output_offsets[state.facing];
+                const bb::Vector2i out = gate_pos + output_offsets[state.facing];
                 const Block target = world.getBlock(out.x, out.y);
                 if (target.id == Blocks::Ruby_Wire && !WireState::unpack(target.metadata).powered)
                 {
@@ -193,7 +193,7 @@ void PlayerControlledSystem(World& world, float dt)
 
             if(player.jump)
             {
-                sf::Vector2<double> dir = player.cursor_position - transform.center();
+                bb::Vector2<double> dir = player.cursor_position - transform.center();
                 double len = std::sqrt(dir.x * dir.x + dir.y * dir.y);
                 if(len > 1e-6)
                 {
@@ -231,7 +231,7 @@ void PlayerControlledSystem(World& world, float dt)
         }
 
 
-        auto block_from_position = [](sf::Vector2<double> position) -> sf::Vector2i
+        auto block_from_position = [](bb::Vector2<double> position) -> bb::Vector2i
         {
             return {static_cast<int>(std::floor(position.x)), static_cast<int>(std::floor(position.y))};
         };
@@ -244,7 +244,7 @@ void PlayerControlledSystem(World& world, float dt)
 
         if(player.mid_attack)
         {
-            sf::Vector2i target = block_from_position(player.cursor_position);
+            bb::Vector2i target = block_from_position(player.cursor_position);
             bool in_range = isBlockInRange(transform, target, 4.0f);
 
             if(player.mining_block == target && in_range)
@@ -259,7 +259,7 @@ void PlayerControlledSystem(World& world, float dt)
 
             player.dirty = true;
 
-            sf::Vector2i block_position = player.mining_block;
+            bb::Vector2i block_position = player.mining_block;
 
             Block block = world.getBlock(block_position.x, block_position.y);
 
@@ -326,7 +326,7 @@ void PlayerControlledSystem(World& world, float dt)
 
         if(player.mid_usage && player.since_last_use >= 0.2f)
         {
-            sf::Vector2i block_position = block_from_position(player.cursor_position);
+            bb::Vector2i block_position = block_from_position(player.cursor_position);
 
             Block clicked = world.getBlock(block_position.x, block_position.y);
             if (clicked.id == Blocks::Input_Bulb && isBlockInRange(transform, block_position, 4.0f))
@@ -430,8 +430,8 @@ void PlayerControlledSystem(World& world, float dt)
                 bool collides = false;
 
 
-                sf::Vector2<double> position = {static_cast<double>(block_position.x), static_cast<double>(block_position.y)};
-                sf::Vector2<double> size = {1.0f, 1.0f};
+                bb::Vector2<double> position = {static_cast<double>(block_position.x), static_cast<double>(block_position.y)};
+                bb::Vector2<double> size = {1.0f, 1.0f};
 
                 for(auto& [uuid, entity] : world.getEntities())
                 {
@@ -512,8 +512,8 @@ void PlayerControlledSystem(World& world, float dt)
                 }
             }
 
-            sf::Vector2<double> drop_position = transform.position + sf::Vector2<double>(0.0, 1.5);
-            sf::Vector2f throw_force = sf::Vector2f(player.cursor_position - transform.position) * 60.0f;
+            bb::Vector2<double> drop_position = transform.position + bb::Vector2<double>(0.0, 1.5);
+            bb::Vector2f throw_force = bb::Vector2f(player.cursor_position - transform.position) * 60.0f;
 
             spawnDroppedItem(world, drop_position, to_drop, throw_force);
         }

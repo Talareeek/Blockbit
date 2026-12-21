@@ -7,7 +7,7 @@
 
 // 2D block-based lighting (BFS, FIFO, deterministic).
 //
-// The module is deliberately decoupled from World/Chunk/SFML so the exact
+// The module is deliberately decoupled from World/Chunk/rendering so the exact
 // same code runs on the server (gameplay data) and the client (render data).
 // Determinism comes from:
 //   * strict FIFO queues (std::deque, push_back/pop_front),
@@ -77,7 +77,7 @@ void removeLight(LightView& view,
 // been written. Looks at the delta (emission/opacity) between prev and next
 // and schedules the right combination of removal/propagation for both
 // channels. The caller resolves emission/opacity from its block database so
-// this header stays free of Block.hpp (which transitively pulls in SFML).
+// this header stays free of Block.hpp (which transitively pulls in platform types).
 void relightOnBlockChange(LightView& view,
                           int wx, int wy,
                           uint8_t prev_emission, uint8_t prev_opacity,
@@ -85,7 +85,7 @@ void relightOnBlockChange(LightView& view,
 
 // Fresh chunk: pour sky light from the top down, then let the queue sweep
 // sideways. Caller provides chunk dimensions so this header can stay free of
-// Chunk.hpp (otherwise the dependency chain pulls in SFML/BlockEntity).
+// Chunk.hpp (otherwise the dependency chain pulls in BlockEntity and platform types).
 void initializeChunkSkyLight(LightView& view,
                              int chunk_position,
                              int chunk_width,

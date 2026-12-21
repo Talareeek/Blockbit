@@ -143,11 +143,11 @@ std::unordered_map<std::wstring, Command> commandDatabase =
     {L"help", {false, false, false,
         [](std::wstring /*command*/, CommandContext& context)
         {
-            context.reply(L"Available commands", sf::Color::Green);
+            context.reply(L"Available commands", bb::Color::Green);
 
             for(auto& [key, value] : commandDatabase)
             {
-                context.reply(L"\t" + key, sf::Color::Green);
+                context.reply(L"\t" + key, bb::Color::Green);
             }
         }
     }},
@@ -244,7 +244,7 @@ std::unordered_map<std::wstring, Command> commandDatabase =
                 const bool saved = server_world->hasChunkFile(chunk_position);
                 context.reply(L"Chunk " + std::to_wstring(chunk_position) + L": " +
                     (saved ? L"unloaded (save file exists; detailed data unavailable until loaded)."
-                           : L"not loaded; no save file exists."), sf::Color::Yellow);
+                           : L"not loaded; no save file exists."), bb::Color::Yellow);
                 return;
             }
 
@@ -349,15 +349,15 @@ std::unordered_map<std::wstring, Command> commandDatabase =
     {L"export_block_atlas", {false, false, false,
         [](std::wstring /*command*/, CommandContext& context)
         {
-            sf::Image image = BlockAtlas::getTexture().copyToImage();
+            bb::Image image = BlockAtlas::getTexture().copyToImage();
 
             if(!image.saveToFile(getHomePath() / "Blockbit" / ("blockatlas_" + std::to_string(std::time(nullptr)) + ".png")))
             {
-                context.reply(L"BlockAtlas export failed!", sf::Color::Red);
+                context.reply(L"BlockAtlas export failed!", bb::Color::Red);
             }
             else
             {
-                context.reply(L"BlockAtlas exported", sf::Color::Green);
+                context.reply(L"BlockAtlas exported", bb::Color::Green);
             }
         }
     }},
@@ -476,7 +476,7 @@ std::unordered_map<std::wstring, Command> commandDatabase =
             if (!target.hasComponent<TransformComponent>())
                 throw CommandException{"Target player has no position."};
 
-            sf::Vector2<double> destination;
+            bb::Vector2<double> destination;
 
             if (tokens.size() == 3)
             {
@@ -913,7 +913,7 @@ std::unordered_map<std::wstring, Command> commandDatabase =
 
             world->loadOrCreateChunk(chunk_position);
             world->saveChunk(chunk_position);
-            context.reply(L"Generated and saved chunk " + std::to_wstring(chunk_position), sf::Color::Green);
+            context.reply(L"Generated and saved chunk " + std::to_wstring(chunk_position), bb::Color::Green);
         }
     }},
 
@@ -936,7 +936,7 @@ std::unordered_map<std::wstring, Command> commandDatabase =
             if (!entity.hasComponent<PhysicsComponent>())
                 throw CommandException{"Entity has no PhysicsComponent."};
 
-            entity.getComponent<PhysicsComponent>().velocity += sf::Vector2<double>(x, y);
+            entity.getComponent<PhysicsComponent>().velocity += bb::Vector2<double>(x, y);
             entity.getComponent<PhysicsComponent>().dirty = true;
         }
     }},
@@ -954,7 +954,7 @@ std::unordered_map<std::wstring, Command> commandDatabase =
 
             Entity entity(generateUUID());
 
-            entity.addComponent(TransformComponent{{x, y}, {1.0f, 0.75f}, sf::degrees(0.0f)});
+            entity.addComponent(TransformComponent{{x, y}, {1.0f, 0.75f}, bb::degrees(0.0f)});
             entity.addComponent(PhysicsComponent{{0.0f, 0.0f}, {0.0f, 0.0f}, {0.0f, 0.0f}, 1.0f, true, true, false, true});
             entity.addComponent(RenderComponent{ContentProfiles::textureFromName("blockbit:pig").value(), {{0, 0}, {16, 12}}, {1.0f, 0.75f}});
             entity.addComponent(HealthComponent{100, 100});
@@ -1017,7 +1017,7 @@ std::unordered_map<std::wstring, Command> commandDatabase =
 
             Entity entity(generateUUID());
 
-            entity.addComponent(TransformComponent{{x, y}, {1.0f, 0.75f}, sf::degrees(0.0f)});
+            entity.addComponent(TransformComponent{{x, y}, {1.0f, 0.75f}, bb::degrees(0.0f)});
             entity.addComponent(PhysicsComponent{{0.0f, 0.0f}, {0.0f, 0.0f}, {0.0f, 0.0f}, 1.0f, true, true, false, true});
             entity.addComponent(RenderComponent{ContentProfiles::textureFromName("blockbit:pig").value(), {{0, 0}, {16, 12}}, {1.0f, 0.75f}});
             entity.addComponent(HealthComponent{100, 100});
@@ -1105,7 +1105,7 @@ std::unordered_map<std::wstring, Command> commandDatabase =
 
             Entity entity(generateUUID());
 
-            entity.addComponent(TransformComponent{{x, y}, {0.75f, 1.0f}, sf::degrees(0.0f)});
+            entity.addComponent(TransformComponent{{x, y}, {0.75f, 1.0f}, bb::degrees(0.0f)});
             entity.addComponent(PhysicsComponent{{0.0f, 0.0f}, {0.0f, 0.0f}, {0.0f, 0.0f}, 1.0f, true, true, false, true});
 
             InventoryComponent inv(36);

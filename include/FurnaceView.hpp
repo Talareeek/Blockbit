@@ -36,7 +36,7 @@ class ServerFurnaceView : public ServerView
 {
 private:
 
-    sf::Vector2i furnace_position;
+    bb::Vector2i furnace_position;
     UUID inventory_owner;
 
     ItemStack cursor_stack{Items::None, 0};
@@ -60,7 +60,7 @@ private:
 
 public:
 
-    ServerFurnaceView(sf::Vector2i furnace_position, UUID inventory_owner);
+    ServerFurnaceView(bb::Vector2i furnace_position, UUID inventory_owner);
 
     ViewType type() const override { return ViewType::Furnace; }
 
@@ -92,8 +92,8 @@ private:
     Slot slots[FURNACE_VIEW_PLAYER_OFFSET + 36];
 
     void pushClick(uint16_t slot, FurnaceViewAction action, const ItemStack& stack);
-    void renderCursor(sf::RenderWindow& window);
-    void renderProgress(sf::RenderWindow& window, float scale);
+    void renderCursor(bb::RenderWindow& window);
+    void renderProgress(bb::RenderWindow& window, float scale);
 
 public:
 
@@ -101,9 +101,9 @@ public:
 
     ViewType type() const override { return ViewType::Furnace; }
 
-    void handleEvent(const sf::Event& event) override;
+    void handleEvent(const bb::Event& event) override;
     void update(float dt) override;
-    void render(sf::RenderWindow& window) override;
+    void render(bb::RenderWindow& window) override;
 
     void handleContentUpdate(const SetContentData& set_content_data) override;
 

@@ -16,12 +16,12 @@ private:
 public:
 
     Checkbox() = default;
-    Checkbox(sf::Vector2f position, sf::Vector2f size, bool value = false, std::string label = "");
+    Checkbox(bb::Vector2f position, bb::Vector2f size, bool value = false, std::string label = "");
     Checkbox(UIElement::ScreenRelative screen_relative, bool value = false, std::string label = "");
 
-    void handleEvent(const sf::Event& event) override;
+    void handleEvent(const bb::Event& event) override;
     void update(float dt) override;
-    void render(sf::RenderWindow& window) override;
+    void render(bb::RenderWindow& window) override;
 
     bool getValue() const;
     void setValue(bool value);

@@ -1,7 +1,7 @@
 #ifndef UI_ELEMENT_HPP
 #define UI_ELEMENT_HPP
 
-#include <SFML/Graphics.hpp>
+#include "Platform.hpp"
 #include <optional>
 
 class UIElement
@@ -27,18 +27,18 @@ public:
             UniformByHeight
         };
 
-        sf::Vector2f position;
-        sf::Vector2f size;
+        bb::Vector2f position;
+        bb::Vector2f size;
         ScaleMode mode = ScaleMode::Stretch;
 
-        sf::Vector2f toAbsolutePosition(const sf::Vector2u& windowSize) const;
-        sf::Vector2f toAbsoluteSize(const sf::Vector2u& windowSize) const;
+        bb::Vector2f toAbsolutePosition(const bb::Vector2u& windowSize) const;
+        bb::Vector2f toAbsoluteSize(const bb::Vector2u& windowSize) const;
     };
 
 public:
 
-    sf::Vector2f position;
-    sf::Vector2f size;
+    bb::Vector2f position;
+    bb::Vector2f size;
 
     std::optional<ScreenRelative> screen_relative;
 
@@ -46,17 +46,17 @@ public:
     float padding = 0.0f;
 
     UIElement() = default;
-    UIElement(const sf::Vector2f& position, const sf::Vector2f& size) : position(position), size(size) {}
+    UIElement(const bb::Vector2f& position, const bb::Vector2f& size) : position(position), size(size) {}
     UIElement(const ScreenRelative& sr) : screen_relative(sr) {}
     virtual ~UIElement() = default;
 
-    virtual void handleEvent(const sf::Event& event) = 0;
+    virtual void handleEvent(const bb::Event& event) = 0;
     virtual void update(float dt) = 0;
-    virtual void render(sf::RenderWindow& window) = 0;
+    virtual void render(bb::RenderWindow& window) = 0;
 
-    virtual void updateToBounds(sf::FloatRect bounds);
+    virtual void updateToBounds(bb::FloatRect bounds);
 
-    void updateScreenRelative(const sf::Vector2u& windowSize);
+    void updateScreenRelative(const bb::Vector2u& windowSize);
 };
 
 #endif // UI_ELEMENT_HPP

@@ -34,8 +34,8 @@ namespace
 // "projectile" value actually changes what gets thrown.
 bool spawnFromPrefab(World& world,
                      const std::string& prefab_key,
-                     sf::Vector2<double> position,
-                     sf::Vector2<double> velocity)
+                     bb::Vector2<double> position,
+                     bb::Vector2<double> velocity)
 {
     const auto& prefabs = gameRegistries().prefabs;
     auto it = prefabs.find(prefab_key);
@@ -59,7 +59,7 @@ bool spawnFromPrefab(World& world,
 
 bool handleThrowProjectile(const ThrowProjectileParams& p,
                            World& world,
-                           sf::Vector2<double> mouse,
+                           bb::Vector2<double> mouse,
                            UUID user)
 {
     using Pattern = ThrowProjectileParams::Pattern;
@@ -72,7 +72,7 @@ bool handleThrowProjectile(const ThrowProjectileParams& p,
             Entity& player = world.getEntity(user);
             if (!player.hasComponent<TransformComponent>()) return false;
 
-            const sf::Vector2<double> origin =
+            const bb::Vector2<double> origin =
                 player.getComponent<TransformComponent>().position;
 
             return spawnFromPrefab(
@@ -97,7 +97,7 @@ bool handleThrowProjectile(const ThrowProjectileParams& p,
 
         case Pattern::Arc:
         {
-            const sf::Vector2<double> spawn_pos = {
+            const bb::Vector2<double> spawn_pos = {
                 std::floor(mouse.x) + 0.5,
                 std::floor(mouse.y) + 0.5 + static_cast<double>(p.height_offset)
             };
@@ -118,7 +118,7 @@ bool handleThrowProjectile(const ThrowProjectileParams& p,
 
 bool handleFluidBucket(const FluidBucketParams& p,
                        World& world,
-                       sf::Vector2<double> mouse,
+                       bb::Vector2<double> mouse,
                        UUID user,
                        const ItemStack& stack)
 {
@@ -127,7 +127,7 @@ bool handleFluidBucket(const FluidBucketParams& p,
 
     auto& inventory = player.getComponent<InventoryComponent>().inventory;
 
-    const sf::Vector2i block_pos = {
+    const bb::Vector2i block_pos = {
         static_cast<int>(std::floor(mouse.x)),
         static_cast<int>(std::floor(mouse.y))
     };
@@ -167,7 +167,7 @@ bool handleFluidBucket(const FluidBucketParams& p,
 // Attempts to light a furnace standing at `position`. Returns true if the
 // furnace was lit; false means the cell wasn't a furnace, or the furnace
 // was already lit, or fuel/input/recipes didn't line up.
-bool tryIgniteFurnace(World& world, sf::Vector2i position)
+bool tryIgniteFurnace(World& world, bb::Vector2i position)
 {
     Block target = world.getBlock(position.x, position.y);
     if (target.id != Blocks::Furnace) return false;
@@ -200,7 +200,7 @@ bool tryIgniteFurnace(World& world, sf::Vector2i position)
     return true;
 }
 
-bool tryPlaceFire(World& world, sf::Vector2i position)
+bool tryPlaceFire(World& world, bb::Vector2i position)
 {
     const Block target = world.getBlock(position.x, position.y);
     if (target.id != Blocks::Air) return false;
@@ -214,9 +214,9 @@ bool tryPlaceFire(World& world, sf::Vector2i position)
 
 bool handleIgnite(const IgniteParams& p,
                   World& world,
-                  sf::Vector2<double> mouse)
+                  bb::Vector2<double> mouse)
 {
-    const sf::Vector2i position = {
+    const bb::Vector2i position = {
         static_cast<int>(std::floor(mouse.x)),
         static_cast<int>(std::floor(mouse.y))
     };
@@ -273,7 +273,7 @@ bool handleConsumeEffect(World& world, UUID user, const ItemStack& stack)
 
 bool dispatchItemUse(const ItemBehavior& behavior,
                      World& world,
-                     sf::Vector2<double> mouse,
+                     bb::Vector2<double> mouse,
                      UUID user,
                      const ItemStack& stack)
 {

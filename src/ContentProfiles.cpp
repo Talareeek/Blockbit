@@ -7,21 +7,21 @@
 // namespace resolves to ::blockbit_callbacks, not ContentProfiles::.
 namespace blockbit_callbacks
 {
-void falling_on_place(BlockUpdateContext&, sf::Vector2i);
-void falling_on_post_placement(BlockUpdateContext&, sf::Vector2i, uint8_t);
-void falling_on_scheduled_tick(BlockUpdateContext&, sf::Vector2i);
-void water_on_place(BlockUpdateContext&, sf::Vector2i);
-void water_on_post_placement(BlockUpdateContext&, sf::Vector2i, uint8_t);
-void water_on_neighbor_changed(BlockUpdateContext&, sf::Vector2i, sf::Vector2i);
-void water_on_scheduled_tick(BlockUpdateContext&, sf::Vector2i);
-void lava_on_place(BlockUpdateContext&, sf::Vector2i);
-void lava_on_post_placement(BlockUpdateContext&, sf::Vector2i, uint8_t);
-void lava_on_neighbor_changed(BlockUpdateContext&, sf::Vector2i, sf::Vector2i);
-void lava_on_scheduled_tick(BlockUpdateContext&, sf::Vector2i);
-void cactus_on_post_placement(BlockUpdateContext&, sf::Vector2i, uint8_t);
-void cactus_on_random_tick(BlockUpdateContext&, sf::Vector2i);
-void leaves_on_random_tick(BlockUpdateContext&, sf::Vector2i);
-void sapling_on_random_tick(BlockUpdateContext&, sf::Vector2i);
+void falling_on_place(BlockUpdateContext&, bb::Vector2i);
+void falling_on_post_placement(BlockUpdateContext&, bb::Vector2i, uint8_t);
+void falling_on_scheduled_tick(BlockUpdateContext&, bb::Vector2i);
+void water_on_place(BlockUpdateContext&, bb::Vector2i);
+void water_on_post_placement(BlockUpdateContext&, bb::Vector2i, uint8_t);
+void water_on_neighbor_changed(BlockUpdateContext&, bb::Vector2i, bb::Vector2i);
+void water_on_scheduled_tick(BlockUpdateContext&, bb::Vector2i);
+void lava_on_place(BlockUpdateContext&, bb::Vector2i);
+void lava_on_post_placement(BlockUpdateContext&, bb::Vector2i, uint8_t);
+void lava_on_neighbor_changed(BlockUpdateContext&, bb::Vector2i, bb::Vector2i);
+void lava_on_scheduled_tick(BlockUpdateContext&, bb::Vector2i);
+void cactus_on_post_placement(BlockUpdateContext&, bb::Vector2i, uint8_t);
+void cactus_on_random_tick(BlockUpdateContext&, bb::Vector2i);
+void leaves_on_random_tick(BlockUpdateContext&, bb::Vector2i);
+void sapling_on_random_tick(BlockUpdateContext&, bb::Vector2i);
 }
 
 namespace ContentProfiles

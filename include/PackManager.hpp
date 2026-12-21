@@ -185,7 +185,7 @@ private:
 
     bool loaded;
 
-    std::unordered_map<std::string, sf::Texture> textures;
+    std::unordered_map<std::string, bb::Texture> textures;
     std::unordered_map<std::string, BlockData> blocks;
     std::unordered_map<std::string, ItemData> items;
     

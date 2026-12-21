@@ -13,19 +13,19 @@ Hotbar::Hotbar(InventoryComponent* inventory) : UIElement(UIElement::ScreenRelat
 
 }
 
-void Hotbar::handleEvent(const sf::Event& event)
+void Hotbar::handleEvent(const bb::Event& event)
 {
     std::cout << "Handling\n";
 
-    if((event.is<sf::Event::MouseButtonPressed>() && event.getIf<sf::Event::MouseButtonPressed>()->button == sf::Mouse::Button::Left) || event.is<sf::Event::TouchBegan>())
+    if((event.is<bb::Event::MouseButtonPressed>() && event.getIf<bb::Event::MouseButtonPressed>()->button == bb::Mouse::Button::Left) || event.is<bb::Event::TouchBegan>())
     {
         std::cout << "Clicled\n";
 
-        sf::Vector2i position = (event.is<sf::Event::MouseButtonPressed>()) ? event.getIf<sf::Event::MouseButtonPressed>()->position : event.getIf<sf::Event::TouchBegan>()->position;
+        bb::Vector2i position = (event.is<bb::Event::MouseButtonPressed>()) ? event.getIf<bb::Event::MouseButtonPressed>()->position : event.getIf<bb::Event::TouchBegan>()->position;
 
         for(int i = 0; i < 9; i++)
         {
-            sf::IntRect slot_rect({static_cast<int>(slots[i].position.x), static_cast<int>(slots[i].position.y)}, {static_cast<int>(slots[i].size.x), static_cast<int>(slots[i].size.y)});
+            bb::IntRect slot_rect({static_cast<int>(slots[i].position.x), static_cast<int>(slots[i].position.y)}, {static_cast<int>(slots[i].size.x), static_cast<int>(slots[i].size.y)});
 
             if(slot_rect.contains(position)) setSelectedSlot(i);
         }
@@ -38,9 +38,9 @@ void Hotbar::update(float dt)
 }
 
 
-void Hotbar::render(sf::RenderWindow& window)
+void Hotbar::render(bb::RenderWindow& window)
 {
-    sf::RectangleShape background(size);
+    bb::RectangleShape background(size);
     background.setPosition(position);
     background.setTexture(&AssetManager::getUITexture(AssetManager::UITextureID::Hotbar));
     window.draw(background);
@@ -56,7 +56,7 @@ void Hotbar::render(sf::RenderWindow& window)
     {
         ItemStack& stack = inventory->inventory.slots[i];
 
-        slots[i] = Slot(position + sf::Vector2f(slot_start + (slot_width + slot_spacing) * i,vertical_offset), {slot_width, slot_width});
+        slots[i] = Slot(position + bb::Vector2f(slot_start + (slot_width + slot_spacing) * i,vertical_offset), {slot_width, slot_width});
 
         slots[i].setItemStack(stack);
 

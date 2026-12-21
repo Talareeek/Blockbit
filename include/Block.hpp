@@ -71,20 +71,20 @@ struct RenderProperties
     // Blocks that should be treated like this block for connected-texture
     // rendering. Populated from a pack's render.connects_to JSON property.
     std::vector<BlockKey> connects_to;
-    std::function<sf::FloatRect(Block block_instance)> render_bounds = [](Block block_instance) -> sf::FloatRect{return {{0.0f, 0.0f}, {0.0f, 0.0f}};};
-    std::function<sf::IntRect(Block block_instance, const BlockNeighbors& neighbors)> rect = [](Block, const BlockNeighbors&) -> sf::IntRect{return {{0, 0}, {0, 0}};};
+    std::function<bb::FloatRect(Block block_instance)> render_bounds = [](Block block_instance) -> bb::FloatRect{return {{0.0f, 0.0f}, {0.0f, 0.0f}};};
+    std::function<bb::IntRect(Block block_instance, const BlockNeighbors& neighbors)> rect = [](Block, const BlockNeighbors&) -> bb::IntRect{return {{0, 0}, {0, 0}};};
     std::function<BlockAnimation(Block block_instance)> animation = [](Block) -> BlockAnimation { return {}; };
 };
 
 // Function-pointer callbacks — not std::function — to keep BlockData trivially
 // copyable and the hot propagation path allocation-free. If a future block needs
 // stateful logic, the state belongs on BlockEntity, not here.
-using OnPlaceFn            = void (*)(BlockUpdateContext&, sf::Vector2i position);
-using OnBreakFn            = void (*)(BlockUpdateContext&, sf::Vector2i position);
-using OnPostPlacementFn    = void (*)(BlockUpdateContext&, sf::Vector2i position, uint8_t from_direction);
-using OnNeighborChangedFn  = void (*)(BlockUpdateContext&, sf::Vector2i position, sf::Vector2i neighbor_position);
-using OnScheduledTickFn    = void (*)(BlockUpdateContext&, sf::Vector2i position);
-using OnRandomTickFn       = void (*)(BlockUpdateContext&, sf::Vector2i position);
+using OnPlaceFn            = void (*)(BlockUpdateContext&, bb::Vector2i position);
+using OnBreakFn            = void (*)(BlockUpdateContext&, bb::Vector2i position);
+using OnPostPlacementFn    = void (*)(BlockUpdateContext&, bb::Vector2i position, uint8_t from_direction);
+using OnNeighborChangedFn  = void (*)(BlockUpdateContext&, bb::Vector2i position, bb::Vector2i neighbor_position);
+using OnScheduledTickFn    = void (*)(BlockUpdateContext&, bb::Vector2i position);
+using OnRandomTickFn       = void (*)(BlockUpdateContext&, bb::Vector2i position);
 
 struct BlockUpdateCallbacks
 {
@@ -125,7 +125,7 @@ struct BlockData
 
     // Extra NC targets beyond immediate neighbors — offsets added to the block's
     // own position. Empty for ordinary blocks; wires/signal-carriers populate it.
-    std::vector<sf::Vector2i> extra_nc_offsets;
+    std::vector<bb::Vector2i> extra_nc_offsets;
 
     // Participates in random ticks (grass spread, plant growth, ice melting).
     // Density is global, controlled by BlockUpdatePipeline::random_ticks_per_chunk.
@@ -154,19 +154,19 @@ struct BlockData
 
 extern std::unordered_map<BlockKey, BlockData> blockDatabase;
 
-inline auto default_render_bounds = [](Block block_instance) -> sf::FloatRect
+inline auto default_render_bounds = [](Block block_instance) -> bb::FloatRect
 {
     return {{0.0f, 0.0f}, {1.0f, 1.0f}};
 };
 
-inline auto default_render_rect = [](Block block_instance, const BlockNeighbors&) -> sf::IntRect
+inline auto default_render_rect = [](Block block_instance, const BlockNeighbors&) -> bb::IntRect
 {
     auto data = blockDatabase[block_instance.id];
 
     return {{0, 0}, {static_cast<int>(AssetManager::getGameTexture(data.render->texture).getSize().x), static_cast<int>(AssetManager::getGameTexture(data.render->texture).getSize().y)}};
 };
 
-inline auto water_render_bounds = [](Block block_instance) -> sf::FloatRect
+inline auto water_render_bounds = [](Block block_instance) -> bb::FloatRect
 {
     const uint8_t level = WaterState::unpack(block_instance.metadata).level;
     const uint8_t fill_level = (level == WaterState::SOURCE)
@@ -175,7 +175,7 @@ inline auto water_render_bounds = [](Block block_instance) -> sf::FloatRect
     return {{0.0f, 0.0f}, {1.0f, static_cast<float>(fill_level) / WaterState::FULL}};
 };
 
-inline auto water_render_rect = [](Block block_instance, const BlockNeighbors&) -> sf::IntRect
+inline auto water_render_rect = [](Block block_instance, const BlockNeighbors&) -> bb::IntRect
 {
     const uint8_t level = WaterState::unpack(block_instance.metadata).level;
     const uint8_t fill_level = (level == WaterState::SOURCE)
@@ -184,7 +184,7 @@ inline auto water_render_rect = [](Block block_instance, const BlockNeighbors&) 
     return {{0, 0}, {16, static_cast<int>(16 * fill_level / WaterState::FULL)}};
 };
 
-inline auto lava_render_bounds = [](Block block_instance) -> sf::FloatRect
+inline auto lava_render_bounds = [](Block block_instance) -> bb::FloatRect
 {
     const uint8_t level = LavaState::unpack(block_instance.metadata).level;
     const uint8_t fill_level = (level == LavaState::SOURCE)
@@ -193,7 +193,7 @@ inline auto lava_render_bounds = [](Block block_instance) -> sf::FloatRect
     return {{0.0f, 0.0f}, {1.0f, static_cast<float>(fill_level) / LavaState::FULL}};
 };
 
-inline auto lava_render_rect = [](Block block_instance, const BlockNeighbors&) -> sf::IntRect
+inline auto lava_render_rect = [](Block block_instance, const BlockNeighbors&) -> bb::IntRect
 {
     const uint8_t level = LavaState::unpack(block_instance.metadata).level;
     const uint8_t fill_level = (level == LavaState::SOURCE)
@@ -202,7 +202,7 @@ inline auto lava_render_rect = [](Block block_instance, const BlockNeighbors&) -
     return {{0, 0}, {16, static_cast<int>(16 * fill_level / LavaState::FULL)}};
 };
 
-inline auto chest_render_bounds = [](Block block_instance) -> sf::FloatRect
+inline auto chest_render_bounds = [](Block block_instance) -> bb::FloatRect
 {
     // Open chest is drawn shorter so the lid area appears "lifted" — the
     // client has no second texture, so the state change is conveyed by
@@ -214,7 +214,7 @@ inline auto chest_render_bounds = [](Block block_instance) -> sf::FloatRect
     return {{1.0f / 16.0f, 0.0f}, {14.0f / 16.0f, 14.0f / 16.0f}};
 };
 
-inline auto chest_render_rect = [](Block block_instance, const BlockNeighbors&) -> sf::IntRect
+inline auto chest_render_rect = [](Block block_instance, const BlockNeighbors&) -> bb::IntRect
 {
     if (ChestState::unpack(block_instance.metadata).open)
     {
@@ -226,12 +226,12 @@ inline auto chest_render_rect = [](Block block_instance, const BlockNeighbors&) 
 // Furnace texture is 48x16: frame 0 (x=0) = idle, frames 1-2 (x=16, x=32) = lit
 // cycle. The lit animation is driven on the GPU via the vertex-color channel
 // (see BlockAnimation above and Render.cpp::appendQuad).
-inline auto furnace_render_bounds = [](Block) -> sf::FloatRect
+inline auto furnace_render_bounds = [](Block) -> bb::FloatRect
 {
     return {{0.0f, 0.0f}, {1.0f, 1.0f}};
 };
 
-inline auto furnace_render_rect = [](Block block_instance, const BlockNeighbors&) -> sf::IntRect
+inline auto furnace_render_rect = [](Block block_instance, const BlockNeighbors&) -> bb::IntRect
 {
     if (FurnaceState::unpack(block_instance.metadata).lit) return {{16, 0}, {16, 16}};
     return {{0, 0}, {16, 16}};
@@ -246,14 +246,14 @@ inline auto furnace_animation = [](Block block_instance) -> BlockAnimation
 // Cactus texture is 32x16: body (x=0) and top (x=16). CactusState::is_top is
 // baked into metadata when the plant grows so the mesh builder can pick the
 // correct half without consulting the world.
-inline auto cactus_render_rect = [](Block block_instance, const BlockNeighbors&) -> sf::IntRect
+inline auto cactus_render_rect = [](Block block_instance, const BlockNeighbors&) -> bb::IntRect
 {
     return {{CactusState::unpack(block_instance.metadata).is_top ? 16 : 0, 0}, {16, 16}};
 };
 
 // Woodcutter texture is 32x16: two 16x16 frames side by side. The mesh anchors
 // at frame 0 and the shader shifts U each tick.
-inline auto woodcutter_render_rect = [](Block, const BlockNeighbors&) -> sf::IntRect
+inline auto woodcutter_render_rect = [](Block, const BlockNeighbors&) -> bb::IntRect
 {
     return {{0, 0}, {16, 16}};
 };
@@ -263,7 +263,7 @@ inline auto woodcutter_render_rect = [](Block, const BlockNeighbors&) -> sf::Int
 // 16px per tile and wrapping at 64px. "Connected" means the neighbor is the
 // same block id (air at the chunk border reads as not connected, which is what
 // we want for an exposed face).
-inline auto connected_render_rect = [](Block block_instance, const BlockNeighbors& neighbors) -> sf::IntRect
+inline auto connected_render_rect = [](Block block_instance, const BlockNeighbors& neighbors) -> bb::IntRect
 {
     const int u = (neighbors.up    == block_instance.id) ? 1 : 0;
     const int r = (neighbors.right == block_instance.id) ? 1 : 0;
@@ -274,7 +274,7 @@ inline auto connected_render_rect = [](Block block_instance, const BlockNeighbor
     return {{offset % 64, (offset / 64) * 16}, {16, 16}};
 };
 
-inline std::function<sf::IntRect(Block, const BlockNeighbors&)> make_connected_render_rect(std::vector<BlockKey> connects_to)
+inline std::function<bb::IntRect(Block, const BlockNeighbors&)> make_connected_render_rect(std::vector<BlockKey> connects_to)
 {
     return [connects_to = std::move(connects_to)](Block block_instance, const BlockNeighbors& neighbors)
     {
@@ -288,16 +288,16 @@ inline std::function<sf::IntRect(Block, const BlockNeighbors&)> make_connected_r
         const int d = connects(neighbors.down) ? 1 : 0;
         const int l = connects(neighbors.left) ? 1 : 0;
         const int offset = (8 * u + 4 * l + 2 * d + r) * 16;
-        return sf::IntRect{{offset % 64, (offset / 64) * 16}, {16, 16}};
+        return bb::IntRect{{offset % 64, (offset / 64) * 16}, {16, 16}};
     };
 }
 
-inline std::function<sf::IntRect(Block, const BlockNeighbors&)> make_ruby_wire_render_rect(std::vector<BlockKey> connects_to)
+inline std::function<bb::IntRect(Block, const BlockNeighbors&)> make_ruby_wire_render_rect(std::vector<BlockKey> connects_to)
 {
     auto connected_rect = make_connected_render_rect(std::move(connects_to));
     return [connected_rect = std::move(connected_rect)](Block block_instance, const BlockNeighbors& neighbors)
     {
-        sf::IntRect rect = connected_rect(block_instance, neighbors);
+        bb::IntRect rect = connected_rect(block_instance, neighbors);
         if (WireState::unpack(block_instance.metadata).powered)
             rect.position.x += 64;
         return rect;
@@ -315,7 +315,7 @@ inline auto woodcutter_animation = [](Block) -> BlockAnimation
 // neighbors are exactly right+down, TR is left+down, BL is right+up, BR is
 // left+up. Anything else — lone block, line, interior of a larger cluster —
 // falls back to the top-left quadrant.
-inline auto coreheart_render_rect = [](Block block_instance, const BlockNeighbors& neighbors) -> sf::IntRect
+inline auto coreheart_render_rect = [](Block block_instance, const BlockNeighbors& neighbors) -> bb::IntRect
 {
     const bool u = (neighbors.up    == block_instance.id);
     const bool r = (neighbors.right == block_instance.id);
@@ -331,12 +331,12 @@ inline auto coreheart_render_rect = [](Block block_instance, const BlockNeighbor
 };
 
 // Bulb textures are 32x16: frame 0 (x=0) = off, frame 1 (x=16) = powered.
-inline auto output_bulb_render_rect = [](Block block_instance, const BlockNeighbors&) -> sf::IntRect
+inline auto output_bulb_render_rect = [](Block block_instance, const BlockNeighbors&) -> bb::IntRect
 {
     return {{BulbState::unpack(block_instance.metadata).powered ? 16 : 0, 0}, {16, 16}};
 };
 
-inline auto logic_gate_render_rect = [](Block block_instance, const BlockNeighbors&) -> sf::IntRect
+inline auto logic_gate_render_rect = [](Block block_instance, const BlockNeighbors&) -> bb::IntRect
 {
     return {{GateState::unpack(block_instance.metadata).powered ? 16 : 0, 0}, {16, 16}};
 };
@@ -349,6 +349,6 @@ class World;
 
 // Consults BlockData::support_blocks_below. Returns true for blocks that
 // declare no support requirement, so the caller can use it unconditionally.
-extern bool canPlaceBlock(World& world, BlockKey id, sf::Vector2i position);
+extern bool canPlaceBlock(World& world, BlockKey id, bb::Vector2i position);
 
 #endif // BLOCK_HPP

@@ -282,7 +282,7 @@ namespace
             std::cout << std::string(line.begin(), line.end()) << '\n';
         }
 
-        void reply(const std::wstring& line, sf::Color /*color*/) override
+        void reply(const std::wstring& line, bb::Color /*color*/) override
         {
             std::cout << std::string(line.begin(), line.end()) << '\n';
         }

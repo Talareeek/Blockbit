@@ -4,7 +4,7 @@
 
 #include "../include/Game.hpp"
 
-void IntroGameState::handleEvent(const sf::Event& event)
+void IntroGameState::handleEvent(const bb::Event& event)
 {
 
 }
@@ -23,23 +23,23 @@ void IntroGameState::update(float dt)
     }
 }
 
-void IntroGameState::render(sf::RenderWindow& window)
+void IntroGameState::render(bb::RenderWindow& window)
 {
-    sf::Texture texture;
+    bb::Texture texture;
 
     if(!texture.loadFromFile("resources/textures/intro.png")) throw std::runtime_error("Cannot access intro.png file");
 
 
-    sf::RectangleShape background({static_cast<float>(window.getSize().x), static_cast<float>(window.getSize().y)});
+    bb::RectangleShape background({static_cast<float>(window.getSize().x), static_cast<float>(window.getSize().y)});
 
     background.setPosition({0.0f, 0.0f});
 
-    background.setFillColor(sf::Color::Black);
+    background.setFillColor(bb::Color::Black);
 
     window.draw(background);
 
 
-    sf::Sprite intro(texture);
+    bb::Sprite intro(texture);
 
     float scale = static_cast<float>(window.getSize().y) / static_cast<float>(texture.getSize().y);
     intro.setScale({scale, scale});
@@ -52,7 +52,7 @@ void IntroGameState::render(sf::RenderWindow& window)
         }
     );
 
-    sf::Color introColor = sf::Color::White;
+    bb::Color introColor = bb::Color::White;
     
     if(timer <= 1.0f)
     {
@@ -67,11 +67,11 @@ void IntroGameState::render(sf::RenderWindow& window)
     intro.setColor(introColor);
     window.draw(intro);
 
-    sf::RectangleShape overlay({static_cast<float>(window.getSize().x), static_cast<float>(window.getSize().y)});
+    bb::RectangleShape overlay({static_cast<float>(window.getSize().x), static_cast<float>(window.getSize().y)});
 
     overlay.setPosition({0.0f, 0.0f});
 
-    sf::Color color = sf::Color::Black;
+    bb::Color color = bb::Color::Black;
 
     if(timer <= 1.0f)
     {

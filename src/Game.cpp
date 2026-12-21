@@ -24,11 +24,12 @@
 #include "../include/Item.hpp"
 
 #include <imgui.h>
-#include <imgui-SFML.h>
+#include <imgui_impl_sdl2.h>
+#include <imgui_impl_opengl3.h>
 
 #ifdef __ANDROID__
-#include <SFML/System/NativeActivity.hpp>
-#include <SFML/System/FileInputStream.hpp>
+#include "Platform.hpp"
+#include "Platform.hpp"
 #include <android/native_activity.h>
 #include <jni.h>
 
@@ -41,7 +42,7 @@ static float androidDisplayDensity()
     static float cached = -1.0f;
     if (cached > 0.0f) return cached;
 
-    ANativeActivity* activity = sf::getNativeActivity();
+    ANativeActivity* activity = bb::getNativeActivity();
     if (!activity) return 1.0f;
 
     JavaVM* vm = activity->vm;
@@ -99,10 +100,10 @@ namespace
 {
     // Mark pixels outside the shape mask but adjacent to a filled pixel with
     // a 1px dark outline so the cursor stays visible on any background.
-    void addOutline(sf::Image& img, const std::vector<bool>& mask)
+    void addOutline(bb::Image& img, const std::vector<bool>& mask)
     {
-        const sf::Vector2u size = img.getSize();
-        const sf::Color outline(0, 0, 0, 220);
+        const bb::Vector2u size = img.getSize();
+        const bb::Color outline(0, 0, 0, 220);
         for(uint32_t y = 0; y < size.y; ++y)
         for(uint32_t x = 0; x < size.x; ++x)
         {
@@ -123,9 +124,9 @@ namespace
 
     // Classic pointer triangle anchored at the top-left. Hotspot returned
     // alongside is the sharp tip.
-    void fillArrow(sf::Image& img, std::vector<bool>& mask, sf::Color color, sf::Vector2u& hotspot)
+    void fillArrow(bb::Image& img, std::vector<bool>& mask, bb::Color color, bb::Vector2u& hotspot)
     {
-        const sf::Vector2u size = img.getSize();
+        const bb::Vector2u size = img.getSize();
         const float fs = static_cast<float>(size.x);
         for(uint32_t y = 0; y < size.y; ++y)
         for(uint32_t x = 0; x < size.x; ++x)
@@ -143,9 +144,9 @@ namespace
         hotspot = {1, 1};
     }
 
-    void fillCrosshair(sf::Image& img, std::vector<bool>& mask, sf::Color color, sf::Vector2u& hotspot)
+    void fillCrosshair(bb::Image& img, std::vector<bool>& mask, bb::Color color, bb::Vector2u& hotspot)
     {
-        const sf::Vector2u size = img.getSize();
+        const bb::Vector2u size = img.getSize();
         const int s   = static_cast<int>(size.x);
         const int cx  = s / 2;
         const int cy  = s / 2;
@@ -171,9 +172,9 @@ namespace
         hotspot = {static_cast<uint32_t>(cx), static_cast<uint32_t>(cy)};
     }
 
-    void fillDot(sf::Image& img, std::vector<bool>& mask, sf::Color color, sf::Vector2u& hotspot)
+    void fillDot(bb::Image& img, std::vector<bool>& mask, bb::Color color, bb::Vector2u& hotspot)
     {
-        const sf::Vector2u size = img.getSize();
+        const bb::Vector2u size = img.getSize();
         const int s  = static_cast<int>(size.x);
         const int cx = s / 2;
         const int cy = s / 2;
@@ -192,9 +193,9 @@ namespace
         hotspot = {static_cast<uint32_t>(cx), static_cast<uint32_t>(cy)};
     }
 
-    void fillRing(sf::Image& img, std::vector<bool>& mask, sf::Color color, sf::Vector2u& hotspot)
+    void fillRing(bb::Image& img, std::vector<bool>& mask, bb::Color color, bb::Vector2u& hotspot)
     {
-        const sf::Vector2u size = img.getSize();
+        const bb::Vector2u size = img.getSize();
         const int s   = static_cast<int>(size.x);
         const int cx  = s / 2;
         const int cy  = s / 2;
@@ -216,9 +217,9 @@ namespace
         hotspot = {static_cast<uint32_t>(cx), static_cast<uint32_t>(cy)};
     }
 
-    void fillDiamond(sf::Image& img, std::vector<bool>& mask, sf::Color color, sf::Vector2u& hotspot)
+    void fillDiamond(bb::Image& img, std::vector<bool>& mask, bb::Color color, bb::Vector2u& hotspot)
     {
-        const sf::Vector2u size = img.getSize();
+        const bb::Vector2u size = img.getSize();
         const int s  = static_cast<int>(size.x);
         const int cx = s / 2;
         const int cy = s / 2;
@@ -235,7 +236,7 @@ namespace
         hotspot = {static_cast<uint32_t>(cx), static_cast<uint32_t>(cy)};
     }
 
-    std::optional<sf::Cursor> buildPointerCursor()
+    std::optional<bb::Cursor> buildPointerCursor()
     {
         const uint32_t s = std::clamp<uint32_t>(Settings::pointer.size, 8, 128);
 
@@ -245,12 +246,12 @@ namespace
             auto it = itemDatabase.find(id);
             if(id != Items::None && it != itemDatabase.end())
             {
-                const sf::Texture& tex = AssetManager::getGameTexture(it->second.texture);
-                sf::Image src = tex.copyToImage();
-                sf::Vector2u src_size = src.getSize();
+                const bb::Texture& tex = AssetManager::getGameTexture(it->second.texture);
+                bb::Image src = tex.copyToImage();
+                bb::Vector2u src_size = src.getSize();
                 if(src_size.x > 0 && src_size.y > 0)
                 {
-                    sf::Image img({s, s}, sf::Color(0, 0, 0, 0));
+                    bb::Image img({s, s}, bb::Color(0, 0, 0, 0));
                     for(uint32_t y = 0; y < s; ++y)
                     for(uint32_t x = 0; x < s; ++x)
                     {
@@ -258,20 +259,20 @@ namespace
                         uint32_t sy = std::min(src_size.y - 1, y * src_size.y / s);
                         img.setPixel({x, y}, src.getPixel({sx, sy}));
                     }
-                    sf::Vector2u hotspot{s / 2, s / 2};
-                    return sf::Cursor::createFromPixels(img.getPixelsPtr(), img.getSize(), hotspot);
+                    bb::Vector2u hotspot{s / 2, s / 2};
+                    return bb::Cursor::createFromPixels(img.getPixelsPtr(), img.getSize(), hotspot);
                 }
             }
             // Fall through to the shape path when the item lookup fails so
             // the user always has a visible cursor.
         }
 
-        sf::Image img({s, s}, sf::Color(0, 0, 0, 0));
+        bb::Image img({s, s}, bb::Color(0, 0, 0, 0));
         std::vector<bool> mask(static_cast<size_t>(s) * s, false);
 
-        sf::Color fill = Settings::pointer.color;
+        bb::Color fill = Settings::pointer.color;
         fill.a = 255;
-        sf::Vector2u hotspot{0, 0};
+        bb::Vector2u hotspot{0, 0};
 
         switch(Settings::pointer.shape)
         {
@@ -284,7 +285,7 @@ namespace
 
         addOutline(img, mask);
 
-        return sf::Cursor::createFromPixels(img.getPixelsPtr(), img.getSize(), hotspot);
+        return bb::Cursor::createFromPixels(img.getPixelsPtr(), img.getSize(), hotspot);
     }
 }
 #endif
@@ -296,14 +297,14 @@ static void installImGuiGlobalFont()
 
 #ifdef __ANDROID__
     // ImGui's AddFontFromFileTTF uses stdio fopen(), which can't see assets
-    // packaged inside the APK. Pull the bytes through sf::FileInputStream
+    // packaged inside the APK. Pull the bytes through bb::FileInputStream
     // (which routes to AAssetManager on Android) and hand them to ImGui via
     // AddFontFromMemoryTTF. Scale by display density so the glyphs stay
-    // legible on high-DPI phone screens. ImGui-SFML's Init already added the
+    // legible on high-DPI phone screens. The backend has already added the
     // default font, so clear the atlas first to avoid stacking.
     io.Fonts->Clear();
 
-    sf::FileInputStream stream;
+    bb::FileInputStream stream;
     std::optional<std::size_t> size_opt;
     if(!stream.open(path) || !(size_opt = stream.getSize()) || *size_opt == 0)
     {
@@ -311,7 +312,7 @@ static void installImGuiGlobalFont()
         ImFontConfig cfg;
         cfg.SizePixels = 13.0f * androidDisplayDensity();
         io.Fonts->AddFontDefault(&cfg);
-        if(!ImGui::SFML::UpdateFontTexture())
+        if(!ImGui_ImplOpenGL3_CreateFontsTexture())
             std::cerr << "Game: failed to update ImGui font texture\n";
         return;
     }
@@ -326,7 +327,7 @@ static void installImGuiGlobalFont()
         ImFontConfig cfg;
         cfg.SizePixels = 13.0f * androidDisplayDensity();
         io.Fonts->AddFontDefault(&cfg);
-        if(!ImGui::SFML::UpdateFontTexture())
+        if(!ImGui_ImplOpenGL3_CreateFontsTexture())
             std::cerr << "Game: failed to update ImGui font texture\n";
         return;
     }
@@ -339,7 +340,7 @@ static void installImGuiGlobalFont()
         return;
     }
     io.FontDefault = font;
-    if(!ImGui::SFML::UpdateFontTexture())
+    if(!ImGui_ImplOpenGL3_CreateFontsTexture())
         std::cerr << "Game: failed to update ImGui font texture\n";
 #else
     ImFont* font = io.Fonts->AddFontFromFileTTF(path, 13.0f);
@@ -349,7 +350,7 @@ static void installImGuiGlobalFont()
         return;
     }
     io.FontDefault = font;
-    if(!ImGui::SFML::UpdateFontTexture())
+    if(!ImGui_ImplOpenGL3_CreateFontsTexture())
         std::cerr << "Game: failed to update ImGui font texture\n";
 #endif
 }
@@ -365,16 +366,16 @@ Game::Game()
     // Settings::graphics.{window_width, height, fullscreen} and always open
     // native-resolution fullscreen.
     window.create(
-        sf::VideoMode::getDesktopMode(),
+        bb::VideoMode::getDesktopMode(),
         "Blockbit",
-        sf::State::Fullscreen
+        bb::State::Fullscreen
     );
 #else
     window.create(
-        fullscreen ? sf::VideoMode::getDesktopMode()
-                   : sf::VideoMode({Settings::graphics.window_width, Settings::graphics.window_height}),
+        fullscreen ? bb::VideoMode::getDesktopMode()
+                   : bb::VideoMode({Settings::graphics.window_width, Settings::graphics.window_height}),
         "Blockbit",
-        fullscreen ? sf::State::Fullscreen : sf::State::Windowed
+        fullscreen ? bb::State::Fullscreen : bb::State::Windowed
     );
 #endif
     window.setVerticalSyncEnabled(Settings::graphics.vsync);
@@ -384,7 +385,19 @@ Game::Game()
 
 	window.setIcon(icon);
 
-    if (!ImGui::SFML::Init(window)) throw std::runtime_error("Failed initializing ImGui-SFML");
+    IMGUI_CHECKVERSION();
+    ImGui::CreateContext();
+    if(!ImGui_ImplSDL2_InitForOpenGL(window.nativeWindow(), window.nativeContext()))
+    {
+        ImGui::DestroyContext();
+        throw std::runtime_error("Failed initializing ImGui SDL2 backend");
+    }
+    if(!ImGui_ImplOpenGL3_Init("#version 330 core"))
+    {
+        ImGui_ImplSDL2_Shutdown();
+        ImGui::DestroyContext();
+        throw std::runtime_error("Failed initializing ImGui SDL2/OpenGL backends");
+    }
     installImGuiGlobalFont();
 
     unit_size = window.getSize().y / 9;
@@ -452,7 +465,7 @@ Game::Game()
     // Scale widget geometry (padding, frame sizes, scrollbar width, …) by the
     // same factor the font was rasterized at. Font pixel size and ScaleAllSizes
     // both grow the UI in window-pixel space; touch coordinates arrive in that
-    // same pixel space from SFML, so hit tests stay aligned. (This is why we
+    // same pixel space from SDL, so hit tests stay aligned. (This is why we
     // avoid FontGlobalScale / DisplayFramebufferScale — those would visually
     // upscale without moving hit regions, breaking taps.)
     const float density = androidDisplayDensity();
@@ -475,30 +488,30 @@ void Game::handleEvents()
 // the desktop mouse — work unmodified from a tap. The original Touch event
 // is still delivered right after, which ClientGameState's TouchInputOverlay
 // consumes directly.
-static std::optional<sf::Event> touchToMouse(const sf::Event& event)
+static std::optional<bb::Event> touchToMouse(const bb::Event& event)
 {
-    if (const auto* began = event.getIf<sf::Event::TouchBegan>())
+    if (const auto* began = event.getIf<bb::Event::TouchBegan>())
     {
         if (began->finger != 0) return std::nullopt;
-        return sf::Event(sf::Event::MouseButtonPressed{
-            sf::Mouse::Button::Left, began->position});
+        return bb::Event(bb::Event::MouseButtonPressed{
+            bb::Mouse::Button::Left, began->position});
     }
-    if (const auto* moved = event.getIf<sf::Event::TouchMoved>())
+    if (const auto* moved = event.getIf<bb::Event::TouchMoved>())
     {
         if (moved->finger != 0) return std::nullopt;
-        return sf::Event(sf::Event::MouseMoved{moved->position});
+        return bb::Event(bb::Event::MouseMoved{moved->position});
     }
-    if (const auto* ended = event.getIf<sf::Event::TouchEnded>())
+    if (const auto* ended = event.getIf<bb::Event::TouchEnded>())
     {
         if (ended->finger != 0) return std::nullopt;
-        return sf::Event(sf::Event::MouseButtonReleased{
-            sf::Mouse::Button::Left, ended->position});
+        return bb::Event(bb::Event::MouseButtonReleased{
+            bb::Mouse::Button::Left, ended->position});
     }
     return std::nullopt;
 }
 #endif
 
-void Game::processEvent(const sf::Event& event)
+void Game::processEvent(const bb::Event& event)
 {
     try
     {
@@ -507,11 +520,11 @@ void Game::processEvent(const sf::Event& event)
         // (TextButton/Button) react to taps. The real touch event continues
         // through the normal dispatch below for anything that specifically
         // listens for Touch (e.g. ClientGameState's TouchInputOverlay) and for
-        // ImGui, which handles touches natively via sf::Touch::isDown().
+        // ImGui, which handles touches natively via bb::Touch::isDown().
         //
-        // Do NOT feed the synth into ImGui-SFML: its ProcessEvent sets an
-        // internal mouseMoved flag on MouseMoved, which then makes Update()
-        // overwrite io.MousePos with sf::Mouse::getPosition(window) every
+        // Do NOT feed the synth into ImGui's SDL backend: its ProcessEvent
+        // updates mouse state, which would overwrite io.MousePos with
+        // bb::Mouse::getPosition(window) every
         // frame — a stale/garbage value on Android. That causes ImGui buttons'
         // hover/active state to flash on/off between touch and mouse positions.
         if (const auto synth = touchToMouse(event))
@@ -521,47 +534,47 @@ void Game::processEvent(const sf::Event& event)
         }
 #endif
 
-        ImGui::SFML::ProcessEvent(window, event);
+        ImGui_ImplSDL2_ProcessEvent(&event.nativeEvent());
 
-        if(event.is<sf::Event::Closed>())
+        if(event.is<bb::Event::Closed>())
         {
             window.close();
         }
 
-        else if(event.is<sf::Event::Resized>())
+        else if(event.is<bb::Event::Resized>())
         {
-            sf::View view(sf::FloatRect({0.0f, 0.0f}, {static_cast<float>(event.getIf<sf::Event::Resized>()->size.x), static_cast<float>(event.getIf<sf::Event::Resized>()->size.y)}));
+            bb::View view(bb::FloatRect({0.0f, 0.0f}, {static_cast<float>(event.getIf<bb::Event::Resized>()->size.x), static_cast<float>(event.getIf<bb::Event::Resized>()->size.y)}));
             window.setView(view);
             window.setIcon(icon);
         }
 
-        // SFML sends FocusLost on backgrounding and FocusGained on return.
+        // SDL sends FocusLost on backgrounding and FocusGained on return.
         // On Android these also fire as MouseLeft / MouseEntered when the
         // activity loses or gains the surface — handle both so the pause
         // path is robust on either platform.
 
 #ifdef __ANDROID__
 
-        else if (event.is<sf::Event::FocusLost>() || event.is<sf::Event::MouseLeft>())
+        else if (event.is<bb::Event::FocusLost>() || event.is<bb::Event::MouseLeft>())
         {
             foreground = false;
         }
-        else if (event.is<sf::Event::FocusGained>() || event.is<sf::Event::MouseEntered>())
+        else if (event.is<bb::Event::FocusGained>() || event.is<bb::Event::MouseEntered>())
         {
             foreground = true;
         }
 
 #endif
 
-        else if (event.is<sf::Event::KeyPressed>())
+        else if (event.is<bb::Event::KeyPressed>())
         {
-            if(event.getIf<sf::Event::KeyPressed>()->code == sf::Keyboard::Key::F11)
+            if(event.getIf<bb::Event::KeyPressed>()->code == bb::Keyboard::Key::F11)
             {
                 Settings::graphics.fullscreen = !Settings::graphics.fullscreen;
                 applyGraphicsSettings();
                 Settings::save();
             }
-            else if(event.getIf<sf::Event::KeyPressed>()->code == sf::Keyboard::Key::Grave)
+            else if(event.getIf<bb::Event::KeyPressed>()->code == bb::Keyboard::Key::Grave)
             {
                 console_visible = !console_visible;
             }
@@ -585,7 +598,7 @@ void Game::processEvent(const sf::Event& event)
 }
 
 #ifdef __ANDROID__
-#include <SFML/System/NativeActivity.hpp>
+#include "Platform.hpp"
 #include <android/log.h>
 #include <android/native_activity.h>
 #include <jni.h>
@@ -594,12 +607,11 @@ namespace
 {
     // On NativeActivity apps (hasCode="false") the native surface covers the
     // decorView, so requestFocus() silently no-ops and showSoftInput(view, 0)
-    // gets swallowed by IMM. The proven approach — used by imgui-SFML upstream
-    // and SDL's native_app_glue — is InputMethodManager.toggleSoftInput with
+    // gets swallowed by IMM. Use InputMethodManager.toggleSoftInput with
     // SHOW_FORCED / HIDE_IMPLICIT_ONLY, which doesn't require a focused view.
     void androidSetSoftKeyboard(bool show)
     {
-        ANativeActivity* activity = sf::getNativeActivity();
+        ANativeActivity* activity = bb::getNativeActivity();
         if (!activity) return;
 
         JavaVM* vm = activity->vm;
@@ -651,13 +663,14 @@ namespace
 
 void Game::update()
 {
-    ImGui::SFML::Update(window, sf::seconds(dt));
+    ImGui_ImplOpenGL3_NewFrame();
+    ImGui_ImplSDL2_NewFrame();
+    ImGui::NewFrame();
     applyImGuiTheme();
 
 #ifdef __ANDROID__
     // Toggle the Android soft keyboard based on ImGui's text-input focus.
-    // SFML forwards typed characters back as sf::Event::TextEntered, which
-    // ImGui-SFML routes into whatever widget currently owns focus.
+    // SDL forwards typed characters as text input for the focused widget.
     static bool prev_wants_text = false;
     const bool wants_text = ImGui::GetIO().WantTextInput;
 
@@ -695,8 +708,13 @@ void Game::render()
     {
         for(auto& state : gameStates)
         {
-            if(state->renderWhenObscured() || gameStates.back() == state) state->render(window);
+            if(state->renderWhenObscured() || gameStates.back() == state)
+            {
+                window.setTextRenderingEnabled(gameStates.back() == state);
+                state->render(window);
+            }
         }
+        window.setTextRenderingEnabled(true);
     }
     else
     {
@@ -706,7 +724,8 @@ void Game::render()
     console.render();
     settings_window.render();
 
-    ImGui::SFML::Render(window);
+    ImGui::Render();
+    ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
 
     window.display();
 }
@@ -737,6 +756,7 @@ void Game::run()
         dt = clock.restart().asSeconds();
 
         handleEvents();
+        if(!window.isOpen()) break;
         update();
         render();
 
@@ -745,7 +765,9 @@ void Game::run()
         if(settings_window.consumePointerRequest())  applyPointerSettings();
     }
 
-    ImGui::SFML::Shutdown();
+    ImGui_ImplOpenGL3_Shutdown();
+    ImGui_ImplSDL2_Shutdown();
+    ImGui::DestroyContext();
 }
 
 void Game::pushState(GameState* sender, std::unique_ptr<GameState> state)
@@ -812,7 +834,7 @@ Account* Game::getAccount() const
     return account;
 }
 
-sf::RenderWindow& Game::getWindow()
+bb::RenderWindow& Game::getWindow()
 {
     return window;
 }
@@ -831,25 +853,16 @@ void Game::applyGraphicsSettings()
 {
     fullscreen = Settings::graphics.fullscreen;
 
-    window.close();
-    ImGui::SFML::Shutdown(window);
-
-    window.create(
-        fullscreen ? sf::VideoMode::getDesktopMode()
-                   : sf::VideoMode({Settings::graphics.window_width, Settings::graphics.window_height}),
-        "Blockbit",
-        fullscreen ? sf::State::Fullscreen : sf::State::Windowed
+    window.setMode(
+        fullscreen ? bb::VideoMode::getDesktopMode()
+                   : bb::VideoMode({Settings::graphics.window_width, Settings::graphics.window_height}),
+        fullscreen ? bb::State::Fullscreen : bb::State::Windowed
     );
 
     window.setVerticalSyncEnabled(Settings::graphics.vsync);
     window.setFramerateLimit(Settings::graphics.fps_limit);
 
-    if(!ImGui::SFML::Init(window)) throw std::runtime_error("Failed re-initializing ImGui-SFML");
-    installImGuiGlobalFont();
-
-    console.setupFont("resources/fonts/FiraCode-Regular.ttf");
-
-    sf::View view(sf::FloatRect({0.0f, 0.0f}, {static_cast<float>(window.getSize().x), static_cast<float>(window.getSize().y)}));
+    bb::View view(bb::FloatRect({0.0f, 0.0f}, {static_cast<float>(window.getSize().x), static_cast<float>(window.getSize().y)}));
     window.setView(view);
     window.setIcon(icon);
 
@@ -868,9 +881,8 @@ void Game::applyAudioSettings()
 void Game::applyPointerSettings()
 {
 #ifndef __ANDROID__
-    // imgui-sfml resets the OS cursor every Render() via setMouseCursor(). Set
-    // NoMouseCursorChange so our custom pointer stays applied, or clear it so
-    // imgui-sfml takes over with the OS cursor when the custom pointer is off.
+    // Keep ImGui from replacing the custom OS cursor while the custom pointer
+    // is enabled; otherwise let the SDL2 backend manage the cursor.
     ImGuiIO& io = ImGui::GetIO();
     if(Settings::pointer.enabled)
     {
@@ -888,9 +900,9 @@ void Game::applyPointerSettings()
     {
         io.ConfigFlags &= ~ImGuiConfigFlags_NoMouseCursorChange;
         // Swap in the system arrow before dropping the drawn cursor so the
-        // window never references a destroyed sf::Cursor. imgui-sfml takes
-        // over from the next Render() and keeps the OS cursor in sync.
-        if(auto arrow = sf::Cursor::createFromSystem(sf::Cursor::Type::Arrow))
+        // window never references a destroyed bb::Cursor. The SDL2 backend
+        // manages the system cursor after the custom pointer is disabled.
+        if(auto arrow = bb::Cursor::createFromSystem(bb::Cursor::Type::Arrow))
         {
             custom_cursor = std::move(*arrow);
             window.setMouseCursor(*custom_cursor);

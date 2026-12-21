@@ -143,7 +143,7 @@ struct ChunkPacket
 
 struct BlockUpdatePacket
 {
-    sf::Vector2i position;
+    bb::Vector2i position;
     Block block;
 };
 
@@ -256,7 +256,7 @@ struct ViewEventPacket
 // effect uses block-specific visuals.
 struct ParticleBurstPacket
 {
-    sf::Vector2<double> position;
+    bb::Vector2<double> position;
     uint16_t            effect;
     uint16_t            count;
     float               spread;

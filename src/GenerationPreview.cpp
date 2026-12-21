@@ -16,9 +16,9 @@ namespace
     constexpr int OCTAVES = 4;
 }
 
-GenerationPreview::GenerationPreview(const sf::Vector2f& position, const sf::Vector2f& size, unsigned int seed) : UIElement(position, size), perlin(seed), seed(seed)
+GenerationPreview::GenerationPreview(const bb::Vector2f& position, const bb::Vector2f& size, unsigned int seed) : UIElement(position, size), perlin(seed), seed(seed)
 {
-    seedButton = Button({}, {}, sf::Color(70, 90, 140), "Seed: 0");
+    seedButton = Button({}, {}, bb::Color(70, 90, 140), "Seed: 0");
 
     baseHeightSlider  = Slider({}, {}, 0.0f,   200.0f, 30.0f,  "Base Height");
     heightScaleSlider = Slider({}, {}, 0.0f,   100.0f, 35.0f,  "Height Scale");
@@ -35,7 +35,7 @@ GenerationPreview::GenerationPreview(const sf::Vector2f& position, const sf::Vec
 
 GenerationPreview::GenerationPreview(const UIElement::ScreenRelative& sr, unsigned int seed) : UIElement(sr), perlin(seed), seed(seed)
 {
-    seedButton = Button({}, {}, sf::Color(70, 90, 140), "Seed: 0");
+    seedButton = Button({}, {}, bb::Color(70, 90, 140), "Seed: 0");
 
     baseHeightSlider  = Slider({}, {}, 0.0f,   200.0f, 55.0f,  "Base Height");
     heightScaleSlider = Slider({}, {}, 0.0f,   100.0f, 35.0f,  "Height Scale");
@@ -112,7 +112,7 @@ float GenerationPreview::heightAt(float x) const
     return baseHeightSlider.getValue() + total * heightScaleSlider.getValue();
 }
 
-void GenerationPreview::handleEvent(const sf::Event& event)
+void GenerationPreview::handleEvent(const bb::Event& event)
 {
     bool wasClicked = seedButton.clicked();
     seedButton.handleEvent(event);
@@ -141,33 +141,33 @@ void GenerationPreview::update(float dt)
     persistenceSlider.update(dt);
 }
 
-void GenerationPreview::render(sf::RenderWindow& window)
+void GenerationPreview::render(bb::RenderWindow& window)
 {
     float graph_w = size.x;
     float graph_h = size.y * GRAPH_AREA_RATIO - size.y * 0.02f;
-    sf::Vector2f graph_pos{ position.x, position.y + size.y * SEED_AREA_RATIO };
+    bb::Vector2f graph_pos{ position.x, position.y + size.y * SEED_AREA_RATIO };
 
-    sf::RectangleShape graph_bg({ graph_w, graph_h });
+    bb::RectangleShape graph_bg({ graph_w, graph_h });
     graph_bg.setPosition(graph_pos);
-    graph_bg.setFillColor(sf::Color(20, 30, 45));
+    graph_bg.setFillColor(bb::Color(20, 30, 45));
     graph_bg.setOutlineThickness(1.5f);
-    graph_bg.setOutlineColor(sf::Color(80, 100, 130));
+    graph_bg.setOutlineColor(bb::Color(80, 100, 130));
     window.draw(graph_bg);
 
     float base = baseHeightSlider.getValue();
     if (base >= 0.0f && base <= GRAPH_Y_MAX)
     {
         float base_y = graph_pos.y + graph_h * (1.0f - base / GRAPH_Y_MAX);
-        sf::RectangleShape baseline({ graph_w, 1.0f });
+        bb::RectangleShape baseline({ graph_w, 1.0f });
         baseline.setPosition({ graph_pos.x, base_y });
-        baseline.setFillColor(sf::Color(120, 120, 80, 180));
+        baseline.setFillColor(bb::Color(120, 120, 80, 180));
         window.draw(baseline);
     }
 
     int sample_count = std::max(2, static_cast<int>(graph_w));
 
-    sf::VertexArray curve(sf::PrimitiveType::TriangleStrip);
-    sf::VertexArray line(sf::PrimitiveType::LineStrip);
+    bb::VertexArray curve(bb::PrimitiveType::TriangleStrip);
+    bb::VertexArray line(bb::PrimitiveType::LineStrip);
 
     for (int i = 0; i < sample_count; i++)
     {
@@ -179,10 +179,10 @@ void GenerationPreview::render(sf::RenderWindow& window)
         float pixel_x = graph_pos.x + t * graph_w;
         float pixel_y = graph_pos.y + graph_h * (1.0f - h_norm);
 
-        curve.append(sf::Vertex({ { pixel_x, pixel_y }, sf::Color(80, 200, 120, 130) }));
-        curve.append(sf::Vertex({ { pixel_x, graph_pos.y + graph_h }, sf::Color(80, 200, 120, 200) }));
+        curve.append(bb::Vertex({ { pixel_x, pixel_y }, bb::Color(80, 200, 120, 130) }));
+        curve.append(bb::Vertex({ { pixel_x, graph_pos.y + graph_h }, bb::Color(80, 200, 120, 200) }));
 
-        line.append(sf::Vertex({ { pixel_x, pixel_y }, sf::Color(140, 240, 160) }));
+        line.append(bb::Vertex({ { pixel_x, pixel_y }, bb::Color(140, 240, 160) }));
     }
 
     window.draw(curve);
