@@ -305,6 +305,9 @@ void GameServer::syncConnections()
 
             std::wstring wide_nickname(identity.display_name.begin(), identity.display_name.end());
             sendSystemMessageToAll(L"[color=#FFFF00]" + wide_nickname + L" left the game[/color]");
+            sendNotificationToAll(Notification{
+                "[color=#FFFF00]" + identity.display_name + " left the game[/color]"
+            });
             continue;
         }
         known_clients.erase(client_id);
