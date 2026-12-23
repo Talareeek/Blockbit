@@ -54,6 +54,7 @@ void Settings::load()
         if(data.contains("debug"))
         {
             const auto& d = data["debug"];
+            debug.enable_console = d.value("enable_console", debug.enable_console);
             debug.render_hitboxes      = d.value("render_hitboxes",      debug.render_hitboxes);
             debug.render_chunk_borders = d.value("render_chunk_borders", debug.render_chunk_borders);
             debug.render_vectors       = d.value("render_vectors",       debug.render_vectors);
@@ -190,6 +191,7 @@ void Settings::save()
             {"sound_volume",  audio.sound_volume}
         };
         data["debug"] = {
+            {"enable_console", debug.enable_console},
             {"render_hitboxes",      debug.render_hitboxes},
             {"render_chunk_borders", debug.render_chunk_borders},
             {"render_vectors",       debug.render_vectors},

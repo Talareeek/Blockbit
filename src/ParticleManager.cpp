@@ -78,6 +78,10 @@ namespace
                         bb::Color(200, 230, 255, 180),
                         bb::Color(150, 200, 240, 140),
                         static_cast<uint8_t>(F::Rises | F::Fades | F::Lit)};
+            case ParticleEffect::Eating:
+                return {0.35f, 0.65f, 0.05f, 0.10f,
+                        bb::Color(255, 220, 130, 230), bb::Color(255, 255, 210, 190),
+                        static_cast<uint8_t>(F::Rises | F::Fades)};
         }
         return {0.5f, 1.0f, 0.1f, 0.2f,
                 bb::Color::White, bb::Color::White,
@@ -156,6 +160,29 @@ void ParticleManager::emitOne(const ParticleSpawnParams& params)
             catch (...)
             {
                 // Texture not loaded — fall back to plain color.
+                p.texture = nullptr;
+            }
+        }
+    }
+    else if (params.effect == ParticleEffect::Eating)
+    {
+        auto it = itemDatabase.find(static_cast<ItemKey>(params.block_id));
+        if (it != itemDatabase.end())
+        {
+            try
+            {
+                const bb::Texture& tex = AssetManager::getGameTexture(it->second.texture);
+                p.texture = &tex;
+                const auto size = tex.getSize();
+                const int tile = 4;
+                const int cols = std::max(1, std::min(4, static_cast<int>(size.x) / tile));
+                const int rows = std::max(1, std::min(4, static_cast<int>(size.y) / tile));
+                std::uniform_int_distribution<int> col_dist(0, cols - 1);
+                std::uniform_int_distribution<int> row_dist(0, rows - 1);
+                p.texture_rect = bb::IntRect({col_dist(rng) * tile, row_dist(rng) * tile}, {tile, tile});
+            }
+            catch (...)
+            {
                 p.texture = nullptr;
             }
         }

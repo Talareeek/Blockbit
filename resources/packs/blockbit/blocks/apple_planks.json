@@ -1,0 +1,18 @@
+{
+    "drop": {
+        "always": true,
+        "item": "blockbit:apple_planks"
+    },
+    "hardness": 0.20000000298023224,
+    "id": "blockbit:apple_planks",
+    "mining": {
+        "level": 1,
+        "resistance": 5,
+        "tool": "axe"
+    },
+    "render": {
+        "texture": "blockbit:apple_planks"
+    },
+    "solid": true,
+    "transparent": false
+}

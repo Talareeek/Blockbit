@@ -17,6 +17,7 @@
 #include "../include/ItemUtils.hpp"
 #include "../include/HealthComponent.hpp"
 #include "../include/HungerComponent.hpp"
+#include "../include/ServerWorld.hpp"
 
 #include <queue>
 
@@ -290,6 +291,11 @@ void PlayerControlledSystem(World& world, float dt)
                 {
                     player.dirty = true;
 
+                    const Block broken = world.getBlock(block_position.x, block_position.y);
+                    const bool ripe_apple = broken.id == Blocks::Apple_Leaves && LeafState::unpack(broken.metadata).apple;
+                    if (ripe_apple)
+                        spawnDroppedItem(world, {block_position.x + 0.25, block_position.y + 0.25}, {Items::Apple, 1}, randomDropSpread(60.0f));
+
                     world.setBlock(block_position.x, block_position.y, {Blocks::Air, 0});
                     player.pending_exhaustion += HungerComponent::MINING_EXHAUSTION;
 
@@ -321,6 +327,47 @@ void PlayerControlledSystem(World& world, float dt)
         }
 
         player.since_last_use += dt;
+        // Eating is a held action. Keep it separate from the short interaction
+        // cooldown so food only takes effect after two seconds of use.
+        if (player.mid_usage && entity.hasComponent<InventoryComponent>() && entity.hasComponent<HungerComponent>())
+        {
+            auto& inv = entity.getComponent<InventoryComponent>();
+            auto& hunger = entity.getComponent<HungerComponent>();
+            auto& food_slot = inv.inventory.slots[inv.selectedSlot];
+            if (!food_slot.empty() && itemDatabase[food_slot.itemID].food.has_value())
+            {
+                const auto& food_data = itemDatabase[food_slot.itemID];
+                if (hunger.hunger >= hunger.max_hunger) player.eating_time = 0.0f;
+                else
+                {
+                    player.eating_time += dt;
+                    if (auto* server_world = dynamic_cast<ServerWorld*>(&world); server_world &&
+                        std::fmod(player.eating_time, 0.2f) < dt)
+                    {
+                        ParticleBurstPacket burst;
+                        burst.position = transform.center();
+                        burst.effect = 9; // eating
+                        burst.count = 2;
+                        burst.spread = 0.7f;
+                        burst.arg = static_cast<BlockKey>(food_slot.itemID);
+                        server_world->pending_particle_bursts.push_back(burst);
+                    }
+                    if (player.eating_time >= 2.0f)
+                    {
+                        hunger.hunger = std::min(hunger.max_hunger, hunger.hunger + std::max(0.0f, food_data.food->hunger));
+                        hunger.saturation = std::min(100.0f, hunger.saturation + std::max(0.0f, food_data.food->saturation));
+                        hunger.dirty = true;
+                        if (--food_slot.quantity <= 0) food_slot = ItemStack{};
+                        inv.dirty = true;
+                        player.eating_time = 0.0f;
+                    }
+                    player.dirty = true;
+                    continue;
+                }
+            }
+            else player.eating_time = 0.0f;
+        }
+        else player.eating_time = 0.0f;
         player.since_last_attack += dt;
         player.dirty = true;
 
@@ -329,6 +376,15 @@ void PlayerControlledSystem(World& world, float dt)
             bb::Vector2i block_position = block_from_position(player.cursor_position);
 
             Block clicked = world.getBlock(block_position.x, block_position.y);
+            if (clicked.id == Blocks::Apple_Leaves && LeafState::unpack(clicked.metadata).apple &&
+                isBlockInRange(transform, block_position, 4.0f))
+            {
+                spawnDroppedItem(world, {block_position.x + 0.25, block_position.y + 0.25}, {Items::Apple, 1});
+                world.setBlock(block_position.x, block_position.y, {clicked.id, LeafState{false}.pack()});
+                player.mid_usage = false;
+                player.since_last_use = 0.0f;
+                continue;
+            }
             if (clicked.id == Blocks::Input_Bulb && isBlockInRange(transform, block_position, 4.0f))
             {
                 const bool powered = !BulbState::unpack(clicked.metadata).powered;
@@ -411,19 +467,8 @@ void PlayerControlledSystem(World& world, float dt)
             const auto& data = itemDatabase[selected.itemID];
             if(data.food.has_value() && entity.hasComponent<HungerComponent>())
             {
-                auto& hunger = entity.getComponent<HungerComponent>();
-                const float old_hunger = hunger.hunger;
-                const float old_saturation = hunger.saturation;
-                hunger.hunger = std::min({100.0f, hunger.max_hunger,
-                                          hunger.hunger + std::max(0.0f, data.food->hunger)});
-                hunger.saturation = std::min(100.0f,
-                                             hunger.saturation + std::max(0.0f, data.food->saturation));
-                if(hunger.hunger != old_hunger || hunger.saturation != old_saturation)
-                {
-                    hunger.dirty = true;
-                    --selected.quantity;
-                    inventory.dirty = true;
-                }
+                // Food starts consuming time on the next held-use tick.
+                player.eating_time = 0.0f;
             }
             else if(block_position.y >= 0 && block_position.y < CHUNK_HEIGHT && (world.getBlock(block_position.x, block_position.y).id == Blocks::Air || world.getBlock(block_position.x, block_position.y).id == Blocks::Water || world.getBlock(block_position.x, block_position.y).id == Blocks::Lava) && isBlockInRange(transform, block_position, 4.0f) && data.category == ItemCategory::Block)
             {

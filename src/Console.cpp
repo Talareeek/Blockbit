@@ -7,6 +7,7 @@
 #include "../include/Game.hpp"
 #include "../include/ClientTransport.hpp"
 #include "../include/Packet.hpp"
+#include "Settings.hpp"
 
 #include <iostream>
 #include <deque>
@@ -131,7 +132,7 @@ void Console::handleEvent(const bb::Event& event)
     {
         auto key_event_data = event.getIf<bb::Event::KeyPressed>();
 
-        if(key_event_data->code == bb::Keyboard::Key::Grave)
+        if(key_event_data->code == bb::Keyboard::Key::Grave && Settings::debug.enable_console)
         {
             open = !open;
         }

@@ -1,0 +1,11 @@
+{
+    "category": "consumable",
+    "id": "blockbit:apple",
+    "max_stack_size": 64,
+    "name": "Apple",
+    "texture": "blockbit:apple",
+    "food": {
+        "hunger": 8.0,
+        "saturation": 4.0
+    }
+}

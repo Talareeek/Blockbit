@@ -265,7 +265,8 @@ namespace blockbit_callbacks
     {
         const BlockKey sapling = ctx.world.getBlock(pos.x, pos.y).id;
         BlockKey log, leaves;
-        if (sapling == "blockbit:oak_sapling") { log = Blocks::Oak_Log; leaves = Blocks::Oak_Leaves; }
+        if (sapling == Blocks::Apple_Sapling) { log = Blocks::Apple_Log; leaves = Blocks::Apple_Leaves; }
+        else if (sapling == "blockbit:oak_sapling") { log = Blocks::Oak_Log; leaves = Blocks::Oak_Leaves; }
         else if (sapling == "blockbit:birch_sapling") { log = Blocks::Birch_Log; leaves = Blocks::Birch_Leaves; }
         else if (sapling == "blockbit:spruce_sapling") { log = Blocks::Spruce_Log; leaves = Blocks::Spruce_Leaves; }
         else return;
@@ -290,17 +291,27 @@ namespace blockbit_callbacks
         const BlockKey leaf = ctx.world.getBlock(pos.x, pos.y).id;
         BlockKey log = Blocks::Air;
         if (leaf == Blocks::Oak_Leaves) log = Blocks::Oak_Log;
+        else if (leaf == Blocks::Apple_Leaves) log = Blocks::Apple_Log;
         else if (leaf == Blocks::Birch_Leaves) log = Blocks::Birch_Log;
         else if (leaf == Blocks::Spruce_Leaves) log = Blocks::Spruce_Log;
         else return;
 
+        bool connected = false;
         for (int dx = -4; dx <= 4; ++dx)
         {
             for (int dy = -4; dy <= 4; ++dy)
             {
-                if (ctx.world.getBlock(pos.x + dx, pos.y + dy).id == log) return;
+                if (ctx.world.getBlock(pos.x + dx, pos.y + dy).id == log) connected = true;
             }
         }
+
+        Block current = ctx.world.getBlock(pos.x, pos.y);
+        if (leaf == Blocks::Apple_Leaves && connected && !LeafState::unpack(current.metadata).apple)
+        {
+            ctx.world.setBlock(pos.x, pos.y, {leaf, LeafState{true}.pack()});
+            return;
+        }
+        if (connected) return;
 
         // Detached leaves occasionally leave a matching sapling behind.
         auto data = blockDatabase.find(leaf);
@@ -437,6 +448,8 @@ ItemKey blockToItem(BlockKey block)
         {Blocks::Gold_Block, Items::Gold_Block}, {Blocks::Ruby_Block, Items::Ruby_Block},
         {Blocks::Coal_Block, Items::Coal_Block}, {Blocks::Oak_Log, Items::Oak_Log},
         {Blocks::Oak_Leaves, Items::Oak_Leaves}, {Blocks::Oak_Planks, Items::Oak_Planks},
+        {Blocks::Apple_Log, Items::Apple_Log}, {Blocks::Apple_Leaves, Items::Apple_Leaves},
+        {Blocks::Apple_Planks, Items::Apple_Planks}, {Blocks::Apple_Sapling, Items::Apple_Sapling},
         {Blocks::Birch_Planks, Items::Birch_Planks}, {Blocks::Spruce_Planks, Items::Spruce_Planks},
         {Blocks::Copper_Ore, Items::Copper_Ore}, {Blocks::Copper_Block, Items::Copper_Block},
         {Blocks::Birch_Log, Items::Birch_Log}, {Blocks::Birch_Leaves, Items::Birch_Leaves},
@@ -483,6 +496,8 @@ BlockKey itemToBlock(ItemKey item)
         {Items::Gold_Block, Blocks::Gold_Block}, {Items::Ruby_Block, Blocks::Ruby_Block},
         {Items::Coal_Block, Blocks::Coal_Block}, {Items::Oak_Log, Blocks::Oak_Log},
         {Items::Oak_Leaves, Blocks::Oak_Leaves}, {Items::Oak_Planks, Blocks::Oak_Planks},
+        {Items::Apple_Log, Blocks::Apple_Log}, {Items::Apple_Leaves, Blocks::Apple_Leaves},
+        {Items::Apple_Planks, Blocks::Apple_Planks}, {Items::Apple_Sapling, Blocks::Apple_Sapling},
         {Items::Birch_Planks, Blocks::Birch_Planks}, {Items::Spruce_Planks, Blocks::Spruce_Planks},
         {Items::Copper_Ore, Blocks::Copper_Ore}, {Items::Copper_Block, Blocks::Copper_Block},
         {Items::Birch_Log, Blocks::Birch_Log}, {Items::Birch_Leaves, Blocks::Birch_Leaves},

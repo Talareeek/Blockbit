@@ -177,7 +177,9 @@ namespace
                 return {Blocks::Spruce_Log, Blocks::Spruce_Leaves};
 
             case Biome::Forest:
-                if (roll < 0.3)
+                if (roll < 0.25)
+                    return {Blocks::Apple_Log, Blocks::Apple_Leaves};
+                if (roll < 0.5)
                     return {Blocks::Birch_Log, Blocks::Birch_Leaves};
                 return {Blocks::Oak_Log, Blocks::Oak_Leaves};
 
@@ -704,7 +706,10 @@ void NormalWorldGenerator::generateTree(Chunk& chunk, const FeaturePlacement& fe
             if (std::abs(dx) == shape.crown_radius && shape.crown_radius >= 2 && rng.range(4) == 0)
                 continue;
 
-            setFeatureBlock(chunk, feature.x + dx, crown_y + dy, {species.leaves, 0}, true);
+            uint16_t leaf_metadata = 0;
+            if (species.leaves == Blocks::Apple_Leaves && rng.range(4) == 0)
+                leaf_metadata = LeafState{true}.pack();
+            setFeatureBlock(chunk, feature.x + dx, crown_y + dy, {species.leaves, leaf_metadata}, true);
         }
     }
 

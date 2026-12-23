@@ -1,0 +1,18 @@
+{
+    "drop": {
+        "always": true,
+        "item": "blockbit:apple_log"
+    },
+    "hardness": 2.0,
+    "id": "blockbit:apple_log",
+    "mining": {
+        "level": 1,
+        "resistance": 5,
+        "tool": "axe"
+    },
+    "render": {
+        "texture": "blockbit:apple_log"
+    },
+    "solid": true,
+    "transparent": false
+}

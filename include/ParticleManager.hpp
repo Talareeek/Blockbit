@@ -25,6 +25,7 @@ enum class ParticleEffect : uint16_t
     Ember      = 6,
     Damage     = 7,
     Bubble     = 8,
+    Eating     = 9,
 };
 
 struct ParticleSpawnParams

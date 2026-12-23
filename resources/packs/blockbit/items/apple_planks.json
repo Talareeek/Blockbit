@@ -1,0 +1,7 @@
+{
+    "category": "block",
+    "id": "blockbit:apple_planks",
+    "max_stack_size": 64,
+    "name": "Apple Planks",
+    "texture": "blockbit:apple_planks"
+}

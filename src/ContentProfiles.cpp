@@ -267,6 +267,13 @@ bool applyRenderProfile(RenderProperties& out, std::string_view profile)
         out.animation = [](Block) -> BlockAnimation { return {}; };
         return true;
     }
+    if (profile == "apple_leaves")
+    {
+        out.render_bounds = default_render_bounds;
+        out.rect = apple_leaves_render_rect;
+        out.animation = [](Block) -> BlockAnimation { return {}; };
+        return true;
+    }
     if (profile == "ruby_wire")
     {
         out.render_bounds = default_render_bounds;

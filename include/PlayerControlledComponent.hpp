@@ -23,6 +23,7 @@ struct PlayerControlledComponent : public Component
     bool mid_usage = false;
 
     float since_last_use = 0.0f;
+    float eating_time = 0.0f;
     float since_last_attack = 0.0f;
     float pending_exhaustion = 0.0f;
 
@@ -128,6 +129,7 @@ struct PlayerControlledComponent : public Component
         out->mid_attack        = mid_attack;
         out->mid_usage         = mid_usage;
         out->since_last_use    = since_last_use;
+        out->eating_time       = eating_time;
         out->since_last_attack = since_last_attack;
         out->pending_exhaustion = pending_exhaustion;
         out->drops             = drops;

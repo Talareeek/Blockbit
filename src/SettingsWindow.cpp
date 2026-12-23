@@ -350,6 +350,7 @@ void SettingsWindow::render()
 
     if(ImGui::CollapsingHeader("Debug", ImGuiTreeNodeFlags_DefaultOpen))
     {
+        ImGui::Checkbox("Enable console", &Settings::debug.enable_console);
         ImGui::Checkbox("Render hitboxes",      &Settings::debug.render_hitboxes);
         ImGui::Checkbox("Render chunk borders", &Settings::debug.render_chunk_borders);
         ImGui::Checkbox("Render vectors",       &Settings::debug.render_vectors);

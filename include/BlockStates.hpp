@@ -62,10 +62,9 @@ struct CactusState
 
 struct LeafState
 {
-    bool supported = true;
-
-    uint16_t pack() const { return supported ? uint16_t{0} : uint16_t{1}; }
-    static CactusState unpack(uint16_t v) { return { (v & 0x1) == 0 }; }
+    bool apple = false;
+    uint16_t pack() const { return apple ? uint16_t{1} : uint16_t{0}; }
+    static LeafState unpack(uint16_t v) { return { (v & 0x1) != 0 }; }
 };
 
 // Circuit blocks keep their dynamic state in the same metadata slot as other

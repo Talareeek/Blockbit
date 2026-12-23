@@ -36,6 +36,7 @@ public:
 
     struct Debug
     {
+        bool enable_console = false;
         bool render_hitboxes = false;
         bool render_chunk_borders = false;
         bool render_vectors = false;

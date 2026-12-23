@@ -341,6 +341,11 @@ inline auto logic_gate_render_rect = [](Block block_instance, const BlockNeighbo
     return {{GateState::unpack(block_instance.metadata).powered ? 16 : 0, 0}, {16, 16}};
 };
 
+inline auto apple_leaves_render_rect = [](Block block_instance, const BlockNeighbors&) -> bb::IntRect
+{
+    return {{LeafState::unpack(block_instance.metadata).apple ? 16 : 0, 0}, {16, 16}};
+};
+
 extern ItemKey blockToItem(BlockKey block);
 
 extern BlockKey itemToBlock(ItemKey item);

@@ -1,0 +1,5 @@
+CompileFlags:
+  CompilationDatabase: build
+  Add:
+    - -I/usr/include/SDL2
+    - -std=c++20

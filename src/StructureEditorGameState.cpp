@@ -28,7 +28,7 @@ namespace
 {
     // Every built-in BlockKey the engine knows about. Air is included so the user can explicitly mark
     // "this cell MUST be air" via Overwrite mode.
-    const std::array<BlockKey, 52> BLOCK_OPTIONS
+    const std::array<BlockKey, 56> BLOCK_OPTIONS
     {
         Blocks::Air,
         Blocks::Stone,
@@ -51,6 +51,10 @@ namespace
         Blocks::Oak_Log,
         Blocks::Oak_Leaves,
         Blocks::Oak_Planks,
+        Blocks::Apple_Log,
+        Blocks::Apple_Leaves,
+        Blocks::Apple_Planks,
+        Blocks::Apple_Sapling,
         Blocks::Birch_Log,
         Blocks::Birch_Leaves,
         Blocks::Spruce_Log,

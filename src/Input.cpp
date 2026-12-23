@@ -181,7 +181,9 @@ void applyLocalPlayerInputPrediction(World& world, const std::vector<Input>& inp
     // the authoritative drain path and a second drain here would double it.
     bool predicted_sprint_this_tick = false;
     if(std::abs(player.move_intent.x) > 0.01f && player.move_sprint
-       && entity.hasComponent<StaminaComponent>())
+       && entity.hasComponent<StaminaComponent>()
+       && (!entity.hasComponent<HungerComponent>() ||
+           entity.getComponent<HungerComponent>().hunger > 30.0f))
     {
         const auto& stamina = entity.getComponent<StaminaComponent>();
         const float gate = (stamina.since_last_drain <= 0.0f)
@@ -256,7 +258,9 @@ void applyMoveIntent(World& world, UUID id, float /*dt*/)
     if(std::abs(dir_x) <= 0.01f) return;
 
     float multiplier = 0.75f;
-    if(player.move_sprint && entity.hasComponent<StaminaComponent>())
+    if(player.move_sprint && entity.hasComponent<StaminaComponent>() &&
+       (!entity.hasComponent<HungerComponent>() ||
+        entity.getComponent<HungerComponent>().hunger > 30.0f))
     {
         auto& stamina = entity.getComponent<StaminaComponent>();
         const float gate = (stamina.since_last_drain <= 0.0f)

@@ -50,7 +50,8 @@ void HungerSystem(ServerWorld& world, float dt)
             }
 
             bool sprinting = false;
-            if(player->move_sprint && std::abs(player->move_intent.x) > 0.01f &&
+            if(hunger.hunger > 30.0f && player->move_sprint &&
+               std::abs(player->move_intent.x) > 0.01f &&
                entity.hasComponent<StaminaComponent>())
             {
                 const auto& stamina = entity.getComponent<StaminaComponent>();
