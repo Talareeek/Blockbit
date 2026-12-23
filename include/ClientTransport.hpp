@@ -29,7 +29,7 @@ public:
 
     // Default impl matches the synchronous loopback transport: once
     // connect() returns, we are either connected or failed, never "in progress".
-    // Async transports (GNS) override this to return true while the handshake
+    // Async transports override this to return true while the handshake
     // is mid-flight so callers don't trip a false negative on isConnected().
     virtual bool isConnecting() const { return false; }
 

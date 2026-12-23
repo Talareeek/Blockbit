@@ -92,6 +92,8 @@ configure() {
         -DCMAKE_C_COMPILER="${CC:-clang}" \
         -DCMAKE_CXX_COMPILER="${CXX:-clang++}" \
         -DCMAKE_INSTALL_PREFIX="$BUILD_DIR/install" \
+        -DFETCHCONTENT_FULLY_DISCONNECTED=OFF \
+        -DFETCHCONTENT_UPDATES_DISCONNECTED=ON \
         ${VERBOSE:+-DCMAKE_VERBOSE_MAKEFILE=ON} \
         "$SCRIPT_DIR"
     cd - > /dev/null

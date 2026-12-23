@@ -1,18 +1,10 @@
 #include "../include/TransportFactory.hpp"
-
-#include "../include/GnsServerTransport.hpp"
-#ifndef HEADLESS_BUILD
-#include "../include/GnsClientTransport.hpp"
-#endif
-
-std::unique_ptr<ServerTransport> makeServerTransport(uint16_t port)
-{
-    return std::make_unique<GnsServerTransport>(port);
+#include "../include/DataChannelTransport.hpp"
+std::unique_ptr<ServerTransport> makeServerTransport(uint16_t port) {
+  return std::make_unique<DataChannelServerTransport>(port);
 }
-
 #ifndef HEADLESS_BUILD
-std::unique_ptr<ClientTransport> makeClientTransport()
-{
-    return std::make_unique<GnsClientTransport>();
+std::unique_ptr<ClientTransport> makeClientTransport() {
+  return std::make_unique<DataChannelClientTransport>();
 }
 #endif

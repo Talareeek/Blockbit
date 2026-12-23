@@ -1241,7 +1241,7 @@ void ClientGameState::update(float dt)
                 std::cerr << "[Client] Sent Login as \"" << identity.display_name << "\"\n";
             }
 
-            // isConnecting() carves out the async-handshake window for GNS;
+            // isConnecting() carves out the async-handshake window;
             // the sync loopback transport keeps returning false here
             // so their failure behaviour is unchanged.
             if (!connection_failed && was_connected

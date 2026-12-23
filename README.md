@@ -94,7 +94,7 @@ Worlds are saved to `~/Blockbit/saves/<name>/` on Linux and `%APPDATA%/Blockbit/
 
 ### Build
 
-Requirements: C++20 compiler, CMake ≥ 3.24, Ninja, SDL2, OpenGL, PNG, OpenSSL and Protobuf development packages. GLM, glad, stb_image, miniaudio, Dear ImGui, nlohmann/json, zstd, tinyxml2, and Valve GameNetworkingSockets are fetched by CMake when not available locally. Multiplayer uses GameNetworkingSockets; single-player uses the in-process loopback transport.
+Requirements: C++20 compiler, CMake ≥ 3.24, Ninja, and native OpenGL development files. SDL2, GLM, PNG, zlib, Mbed TLS, glad, stb_image, miniaudio, Dear ImGui, nlohmann/json, zstd, tinyxml2, and libdatachannel are fetched and built by CMake. Multiplayer uses WebRTC data channels through libdatachannel; single-player uses the in-process loopback transport. Native builds only are supported for this network transport.
 
 ```bash
 ./build.sh                    # Debug build (clang/clang++ by default)

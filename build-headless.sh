@@ -3,7 +3,7 @@
 # No debug flags: BLOCKBIT_HEADLESS_STRIP=ON toggles -O3 + stripped -s linking
 # in CMakeLists.txt. Does not touch the interactive Blockbit target.
 #
-# Dedicated server always uses the same required GNS transport as the client.
+# Dedicated server uses the same WebRTC transport as the client.
 
 set -e
 
@@ -46,6 +46,8 @@ cmake -G Ninja \
     -DCMAKE_C_COMPILER="${CC:-clang}" \
     -DCMAKE_CXX_COMPILER="${CXX:-clang++}" \
     -DPython_EXECUTABLE="${PYTHON_VENV}/bin/python" \
+    -DFETCHCONTENT_FULLY_DISCONNECTED=OFF \
+    -DFETCHCONTENT_UPDATES_DISCONNECTED=ON \
     -DBLOCKBIT_HEADLESS_STRIP=ON \
     "$SCRIPT_DIR"
 

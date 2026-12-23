@@ -143,7 +143,7 @@ void MenuGameState::beginProbe(const std::string& text)
             {
                 std::this_thread::sleep_for(std::chrono::milliseconds(15));
                 // Drain any buffered messages/callbacks so the connection state
-                // actually progresses while we wait (GNS pumps state via poll).
+                // actually progresses while we wait for the data channel.
                 client->poll();
             }
             if (state->cancelled || !client->isConnected())

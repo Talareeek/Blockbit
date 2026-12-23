@@ -7,6 +7,7 @@ set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_POSITION_INDEPENDENT_CODE ON)
 
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib)
@@ -31,12 +32,71 @@ endif()
 # no debug info. Driven by build-headless.sh (sets BLOCKBIT_HEADLESS_STRIP=ON).
 option(BLOCKBIT_HEADLESS_STRIP "Build BlockbitServer with release flags stripped of debug info" OFF)
 
-# Desktop builds always include ValveSoftware/GameNetworkingSockets.
-
 # Third-party CMake dependencies are fetched from their upstream repositories.
-# Threads is provided by CMake; OpenSSL and Protobuf are system dependencies
-# required by GameNetworkingSockets.
+# Threads and OpenGL come from the native toolchain; application libraries are fetched.
 include(FetchContent)
+
+# Fetch the crypto backend too, so builds do not depend on host OpenSSL packages.
+set(MBEDTLS_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(MBEDTLS_BUILD_PROGRAMS OFF CACHE BOOL "" FORCE)
+set(ENABLE_TESTING OFF CACHE BOOL "" FORCE)
+set(ENABLE_PROGRAMS OFF CACHE BOOL "" FORCE)
+set(BLOCKBIT_MBEDTLS_USER_CONFIG "${CMAKE_BINARY_DIR}/mbedtls-user-config.h")
+if(NOT EXISTS "${BLOCKBIT_MBEDTLS_USER_CONFIG}")
+    file(WRITE "${BLOCKBIT_MBEDTLS_USER_CONFIG}"
+        "#define MBEDTLS_SSL_DTLS_SRTP\n")
+endif()
+set(MBEDTLS_USER_CONFIG_FILE "${CMAKE_BINARY_DIR}/mbedtls-user-config.h"
+    CACHE FILEPATH "Mbed TLS user configuration" FORCE)
+FetchContent_Declare(mbedtls
+    GIT_REPOSITORY https://github.com/Mbed-TLS/mbedtls.git
+    GIT_TAG v3.6.4
+    GIT_SHALLOW ON
+    GIT_SUBMODULES_RECURSE TRUE
+    EXCLUDE_FROM_ALL
+)
+FetchContent_MakeAvailable(mbedtls)
+if(NOT TARGET MbedTLS::MbedTLS)
+    if(NOT TARGET mbedtls OR NOT TARGET mbedx509 OR NOT TARGET mbedcrypto)
+        message(FATAL_ERROR "Fetched Mbed TLS did not define its expected library targets.")
+    endif()
+    add_library(MbedTLS::MbedTLS INTERFACE IMPORTED GLOBAL)
+    set_property(TARGET MbedTLS::MbedTLS PROPERTY INTERFACE_LINK_LIBRARIES
+        mbedtls mbedx509 mbedcrypto)
+endif()
+
+# Native WebRTC data transport.
+set(USE_MBEDTLS ON CACHE BOOL "" FORCE)
+set(USE_GNUTLS OFF CACHE BOOL "" FORCE)
+set(USE_SYSTEM_JSON OFF CACHE BOOL "" FORCE)
+set(NO_TESTS ON CACHE BOOL "" FORCE)
+set(NO_EXAMPLES ON CACHE BOOL "" FORCE)
+set(NO_MEDIA ON CACHE BOOL "" FORCE)
+set(NO_WEBSOCKET ON CACHE BOOL "" FORCE)
+FetchContent_Declare(libdatachannel
+    GIT_REPOSITORY https://github.com/paullouisageneau/libdatachannel.git
+    GIT_TAG v0.23.2
+    GIT_SHALLOW ON
+    GIT_SUBMODULES_RECURSE TRUE
+    EXCLUDE_FROM_ALL
+)
+FetchContent_MakeAvailable(libdatachannel)
+if(NOT TARGET LibDataChannel::LibDataChannel)
+    if(TARGET datachannel)
+        add_library(LibDataChannel::LibDataChannel ALIAS datachannel)
+    elseif(TARGET datachannel-static)
+        add_library(LibDataChannel::LibDataChannel ALIAS datachannel-static)
+    else()
+        message(FATAL_ERROR "Fetched libdatachannel did not define an expected library target.")
+    endif()
+endif()
+FetchContent_Declare(nlohmann_json
+    GIT_REPOSITORY https://github.com/nlohmann/json.git
+    GIT_TAG v3.12.0
+    GIT_SHALLOW TRUE
+    EXCLUDE_FROM_ALL
+)
+FetchContent_MakeAvailable(nlohmann_json)
 
 # zstd — static lib only. Its CMakeLists lives under build/cmake.
 set(ZSTD_BUILD_STATIC   ON  CACHE BOOL "" FORCE)
@@ -69,13 +129,6 @@ FetchContent_Declare(imgui
     GIT_SHALLOW ON
 )
 
-# nlohmann_json
-FetchContent_Declare(nlohmann_json
-    GIT_REPOSITORY https://github.com/nlohmann/json.git
-    GIT_TAG v3.12.0
-    GIT_SHALLOW TRUE
-)
-
 # -----------------------------------------------------------------------------
 # Android is not part of this desktop SDL2/OpenGL migration yet.
 # -----------------------------------------------------------------------------
@@ -86,29 +139,23 @@ endif()
 # -----------------------------------------------------------------------------
 # Desktop
 # -----------------------------------------------------------------------------
-find_package(SDL2 CONFIG QUIET)
-if(NOT TARGET SDL2::SDL2)
-    FetchContent_Declare(SDL2
-        GIT_REPOSITORY https://github.com/libsdl-org/SDL.git
-        GIT_TAG release-2.32.8
-        GIT_SHALLOW ON
-        EXCLUDE_FROM_ALL
-    )
-    set(SDL_SHARED OFF CACHE BOOL "" FORCE)
-    set(SDL_STATIC ON CACHE BOOL "" FORCE)
-    set(SDL_TEST OFF CACHE BOOL "" FORCE)
-    FetchContent_MakeAvailable(SDL2)
-endif()
-find_package(glm CONFIG QUIET)
-if(NOT TARGET glm::glm)
-    FetchContent_Declare(glm
-        GIT_REPOSITORY https://github.com/g-truc/glm.git
-        GIT_TAG 1.0.1
-        GIT_SHALLOW ON
-        EXCLUDE_FROM_ALL
-    )
-    FetchContent_MakeAvailable(glm)
-endif()
+FetchContent_Declare(SDL2
+    GIT_REPOSITORY https://github.com/libsdl-org/SDL.git
+    GIT_TAG release-2.32.8
+    GIT_SHALLOW ON
+    EXCLUDE_FROM_ALL
+)
+set(SDL_SHARED OFF CACHE BOOL "" FORCE)
+set(SDL_STATIC ON CACHE BOOL "" FORCE)
+set(SDL_TEST OFF CACHE BOOL "" FORCE)
+FetchContent_MakeAvailable(SDL2)
+FetchContent_Declare(glm
+    GIT_REPOSITORY https://github.com/g-truc/glm.git
+    GIT_TAG 1.0.1
+    GIT_SHALLOW ON
+    EXCLUDE_FROM_ALL
+)
+FetchContent_MakeAvailable(glm)
 FetchContent_Declare(glad
     GIT_REPOSITORY https://github.com/Dav1dde/glad.git
     GIT_TAG v2.0.8
@@ -132,100 +179,57 @@ FetchContent_Declare(miniaudio
     EXCLUDE_FROM_ALL
 )
 FetchContent_MakeAvailable(miniaudio)
-find_package(OpenGL REQUIRED)
 find_package(Threads REQUIRED)
-find_package(PNG REQUIRED)
-
-if(NOT ANDROID)
-    # Standalone GameNetworkingSockets — same ISteamNetworkingSockets API that
-    # the Steam SDK's SDR transport plugs into later, so callsites don't move.
-    # Built from source via FetchContent and linked statically.
-    find_package(OpenSSL)
-    if(NOT OpenSSL_FOUND)
-        message(FATAL_ERROR
-            "Blockbit requires OpenSSL on the system to build GameNetworkingSockets "
-            "(it cannot be\n"
-            "fetched from source the way the other dependencies here are — see\n"
-            "the comment near the top of this file).\n"
-            "  Arch:   sudo pacman -S openssl\n"
-            "  Debian: sudo apt install libssl-dev\n"
-            "Install OpenSSL development files and re-run cmake.")
-    endif()
-
-    # Build Protobuf and its Abseil dependency statically. Using the system
-    # package here would make the dedicated server depend on distro-specific
-    # protobuf/Abseil shared-library versions at startup.
-    set(BUILD_SHARED_LIBS OFF)
-    set(protobuf_BUILD_SHARED_LIBS OFF CACHE BOOL "" FORCE)
-    set(protobuf_BUILD_TESTS OFF CACHE BOOL "" FORCE)
-    set(protobuf_BUILD_CONFORMANCE OFF CACHE BOOL "" FORCE)
-    set(protobuf_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
-    set(protobuf_BUILD_LIBUPB OFF CACHE BOOL "" FORCE)
-    set(protobuf_BUILD_PROTOC_BINARIES ON CACHE BOOL "" FORCE)
-    set(protobuf_FORCE_FETCH_DEPENDENCIES ON CACHE BOOL "" FORCE)
-    set(protobuf_INSTALL ON CACHE BOOL "" FORCE)
-    set(utf8_range_ENABLE_INSTALL ON CACHE BOOL "" FORCE)
-    set(protobuf_WITH_ZLIB OFF CACHE BOOL "" FORCE)
-    FetchContent_Declare(protobuf
-        GIT_REPOSITORY https://github.com/protocolbuffers/protobuf.git
-        GIT_TAG        v30.2
-        GIT_SHALLOW    ON
-        EXCLUDE_FROM_ALL
-    )
-    FetchContent_MakeAvailable(protobuf)
-
-    # GNS looks up Protobuf with find_package(CONFIG), which normally selects
-    # a system package. Point it at this small bridge so it uses the static
-    # targets already created by FetchContent instead.
-    set(BLOCKBIT_PROTOBUF_SOURCE_DIR "${protobuf_SOURCE_DIR}")
-    set(BLOCKBIT_PROTOBUF_VERSION "${protobuf_VERSION}")
-    set(BLOCKBIT_PROTOBUF_PROTOC_EXECUTABLE "${protobuf_BINARY_DIR}/protoc")
-    file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/protobuf-static-config")
-    configure_file(
-        "${CMAKE_CURRENT_SOURCE_DIR}/cmake/ProtobufStaticConfig.cmake.in"
-        "${CMAKE_BINARY_DIR}/protobuf-static-config/ProtobufConfig.cmake"
-        @ONLY
-    )
-    set(Protobuf_DIR "${CMAKE_BINARY_DIR}/protobuf-static-config")
-
-    # GNS's own CMake honours these via option() — set them before
-    # MakeAvailable so they take effect for the sub-build.
-    set(BUILD_SHARED_LIB  OFF    CACHE BOOL   "" FORCE)
-    set(BUILD_EXAMPLES    OFF    CACHE BOOL   "" FORCE)
-    set(BUILD_TESTS       OFF    CACHE BOOL   "" FORCE)
-    set(BUILD_TOOLS       OFF    CACHE BOOL   "" FORCE)
-    set(USE_CRYPTO        OpenSSL CACHE STRING "" FORCE)
-    FetchContent_Declare(GameNetworkingSockets
-        GIT_REPOSITORY https://github.com/ValveSoftware/GameNetworkingSockets.git
-        GIT_TAG        v1.6.1
-        GIT_SHALLOW    ON
-        EXCLUDE_FROM_ALL
-        SYSTEM
-    )
-    FetchContent_MakeAvailable(GameNetworkingSockets)
-
-    # GNS produces either GameNetworkingSockets_s (static, the mode we want)
-    # or GameNetworkingSockets (shared). Pick whichever the sub-build actually
-    # defined — the default moved between release tags.
-    if(TARGET GameNetworkingSockets_s)
-        set(GNS_TARGET GameNetworkingSockets_s)
-    elseif(TARGET GameNetworkingSockets)
-        set(GNS_TARGET GameNetworkingSockets)
-    else()
-        message(FATAL_ERROR "FetchContent pulled GameNetworkingSockets but no expected target was defined.")
-    endif()
-
-    # GNS spells this Windows system library with mixed case. MinGW's linker
-    # runs on case-sensitive filesystems, where the import library is lowercase.
-    if(WIN32 AND MINGW)
-        get_target_property(_gns_links ${GNS_TARGET} INTERFACE_LINK_LIBRARIES)
-        if(_gns_links)
-            list(TRANSFORM _gns_links REPLACE "^Iphlpapi$" "iphlpapi")
-            set_target_properties(${GNS_TARGET} PROPERTIES
-                INTERFACE_LINK_LIBRARIES "${_gns_links}")
-        endif()
+set(ZLIB_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(ZLIB_BUILD_TESTING OFF CACHE BOOL "" FORCE)
+FetchContent_Declare(zlib
+    GIT_REPOSITORY https://github.com/madler/zlib.git
+    GIT_TAG v1.3.1
+    GIT_SHALLOW ON
+    EXCLUDE_FROM_ALL
+)
+FetchContent_MakeAvailable(zlib)
+if(TARGET zlibstatic)
+    set_target_properties(zlibstatic PROPERTIES OUTPUT_NAME z)
+endif()
+if(NOT TARGET ZLIB::ZLIB)
+    if(TARGET zlibstatic)
+        add_library(ZLIB::ZLIB ALIAS zlibstatic)
+    elseif(TARGET zlib)
+        add_library(ZLIB::ZLIB ALIAS zlib)
     endif()
 endif()
+set(ZLIB_INCLUDE_DIR "${zlib_SOURCE_DIR}" CACHE PATH "Fetched zlib include directory" FORCE)
+set(ZLIB_LIBRARY_RELEASE "${CMAKE_ARCHIVE_OUTPUT_DIRECTORY}/${CMAKE_STATIC_LIBRARY_PREFIX}z${CMAKE_STATIC_LIBRARY_SUFFIX}"
+    CACHE FILEPATH "Fetched zlib library" FORCE)
+set(ZLIB_LIBRARY_DEBUG "${ZLIB_LIBRARY_RELEASE}" CACHE FILEPATH "Fetched zlib debug library" FORCE)
+set(ZLIB_VERSION_STRING "1.3.1" CACHE STRING "Fetched zlib version" FORCE)
+set(PNG_SHARED OFF CACHE BOOL "" FORCE)
+set(PNG_STATIC ON CACHE BOOL "" FORCE)
+set(PNG_TESTS OFF CACHE BOOL "" FORCE)
+set(SKIP_INSTALL_LIBRARIES ON)
+set(SKIP_INSTALL_EXPORT ON)
+set(SKIP_INSTALL_CONFIG_FILE ON)
+FetchContent_Declare(libpng
+    GIT_REPOSITORY https://github.com/pnggroup/libpng.git
+    GIT_TAG v1.6.50
+    GIT_SHALLOW ON
+    EXCLUDE_FROM_ALL
+)
+FetchContent_MakeAvailable(libpng)
+if(NOT TARGET PNG::PNG)
+    if(TARGET png_static)
+        add_library(PNG::PNG ALIAS png_static)
+    elseif(TARGET png_shared)
+        add_library(PNG::PNG ALIAS png_shared)
+    else()
+        message(FATAL_ERROR "Fetched libpng did not define an expected library target.")
+    endif()
+endif()
+unset(SKIP_INSTALL_LIBRARIES)
+unset(SKIP_INSTALL_EXPORT)
+unset(SKIP_INSTALL_CONFIG_FILE)
+
 
 # zstd
 FetchContent_MakeAvailable(zstd)
@@ -245,7 +249,6 @@ FetchContent_MakeAvailable(imgui)
 
 set(IMGUI_DIR ${imgui_SOURCE_DIR} CACHE PATH "" FORCE)
 set(IMGUI_INCLUDE_DIR ${imgui_SOURCE_DIR} CACHE PATH "" FORCE)
-FetchContent_MakeAvailable(nlohmann_json)
 
 # FTXUI — terminal UI for the dedicated server. BUILD_SHARED_LIBS is OFF for
 # desktop builds, so these targets are static and also work in MinGW cross builds.
@@ -320,7 +323,6 @@ set(_CLIENT_ONLY_BASENAMES
     LobbyPlayerElement.cpp
     MenuGameState.cpp
     NetworkAdminSession.cpp
-    GnsClientTransport.cpp
     PauseScreenState.cpp
     RCon.cpp
     Render.cpp
@@ -388,7 +390,6 @@ target_compile_definitions(bb_core_deps INTERFACE
 target_link_libraries(bb_core_deps INTERFACE
     PNG::PNG
     SDL2::SDL2
-    OpenGL::GL
     glm::glm
     glad_gl_core_33
     Threads::Threads
@@ -397,7 +398,7 @@ target_link_libraries(bb_core_deps INTERFACE
     ${ZSTD_TARGET}
 )
 
-target_link_libraries(bb_core_deps INTERFACE ${GNS_TARGET})
+target_link_libraries(bb_core_deps INTERFACE LibDataChannel::LibDataChannel)
 
 # -----------------------------------------------------------------------------
 # bb_core_client: shared core compiled WITHOUT HEADLESS_BUILD.
