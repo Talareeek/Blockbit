@@ -476,8 +476,18 @@ bool Texture::loadFromFile(const std::string& path)
 bool Texture::loadFromImage(const Image& image)
 {
     if(image.size.x == 0 || image.size.y == 0) return false;
-    ensureRenderer();
     if(!data.unique()) data = std::make_shared<Data>();
+#ifdef HEADLESS_BUILD
+    // Dedicated servers load pack textures to preserve content metadata and
+    // dimensions, but never render them. Keep decoded pixels in CPU memory
+    // without requiring a window or an OpenGL context.
+    data->size = image.size;
+    data->render_target = false;
+    data->pixels = image.pixels;
+    data->id = 0;
+    return true;
+#else
+    ensureRenderer();
     if(data->id) glDeleteTextures(1, &data->id);
     data->size = image.size;
     data->render_target = false;
@@ -494,6 +504,7 @@ bool Texture::loadFromImage(const Image& image)
     setSmooth(data->smooth);
     setRepeated(data->repeated);
     return true;
+#endif
 }
 bool Image::copy(const Image& source, Vector2u destination, IntRect source_rect)
 {

@@ -9,6 +9,7 @@ set -e
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BUILD_DIR="${SCRIPT_DIR}/build-headless"
+PYTHON_VENV="${BUILD_DIR}/.venv"
 
 RED='\033[0;31m'
 GREEN='\033[0;32m'
@@ -29,12 +30,22 @@ done
 
 mkdir -p "$BUILD_DIR"
 
+# glad's CMake generator imports Jinja2. Keep that Python dependency inside
+# this build directory instead of requiring a system-wide Python package.
+if [ ! -x "${PYTHON_VENV}/bin/python" ]; then
+    python3 -m venv "$PYTHON_VENV"
+fi
+if ! "${PYTHON_VENV}/bin/python" -c 'import jinja2' &> /dev/null; then
+    "${PYTHON_VENV}/bin/python" -m pip install 'Jinja2>=2.7,<4.0'
+fi
+
 print_status "Configuring CMake (Release, headless-only)..."
 cd "$BUILD_DIR"
 cmake -G Ninja \
     -DCMAKE_BUILD_TYPE=Release \
     -DCMAKE_C_COMPILER="${CC:-clang}" \
     -DCMAKE_CXX_COMPILER="${CXX:-clang++}" \
+    -DPython_EXECUTABLE="${PYTHON_VENV}/bin/python" \
     -DBLOCKBIT_HEADLESS_STRIP=ON \
     "$SCRIPT_DIR"
 
