@@ -87,7 +87,14 @@ int main(int argc, char* argv[])
         }
     }
 
+#ifdef __EMSCRIPTEN__
+    // emscripten_set_main_loop_arg(..., simulate_infinite_loop = 1) unwinds
+    // main's stack. Keep Game outside that stack because the browser callback
+    // continues to use it after main() has yielded control to Emscripten.
+    static Game game;
+#else
     Game game;
+#endif
 
     if (!joinAddress.empty())
     {

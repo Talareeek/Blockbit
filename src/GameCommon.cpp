@@ -16,6 +16,9 @@
 #include "Platform.hpp"
 #include <android/native_activity.h>
 #endif
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
 
 Entity& entityWithID(UUID id, World& world)
 {
@@ -94,7 +97,9 @@ std::filesystem::path getHomePath()
 {
     std::filesystem::path directory;
 
-    #if defined(__ANDROID__)
+    #if defined(__EMSCRIPTEN__)
+        directory = "/home/web_user";
+    #elif defined(__ANDROID__)
         // ANativeActivity::internalDataPath is the app's private read/write
         // directory. It survives app updates and OS reboots. Saves and
         // settings live under this.
@@ -116,6 +121,21 @@ std::filesystem::path getHomePath()
     #endif
 
     return directory;
+}
+
+void syncPersistentStorage()
+{
+#ifdef __EMSCRIPTEN__
+    // IDBFS is asynchronous. Invoke it from the browser runtime's main thread;
+    // callers in the game and UI run there, while the simulation worker does not.
+    EM_ASM({
+        if (typeof FS !== 'undefined' && FS.syncfs) {
+            FS.syncfs(false, function(error) {
+                if (error) console.error('Blockbit: failed saving browser data', error);
+            });
+        }
+    });
+#endif
 }
 
 std::string wstringToString(const std::wstring wstring)

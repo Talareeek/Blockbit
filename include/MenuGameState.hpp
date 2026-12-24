@@ -10,6 +10,9 @@
 #include "InputField.hpp"
 #include "ServerPreview.hpp"
 #include "Packet.hpp"
+#ifdef __EMSCRIPTEN__
+#include "ClientTransport.hpp"
+#endif
 
 #include "Hotbar.hpp"
 
@@ -17,7 +20,9 @@
 #include <memory>
 #include <mutex>
 #include <string>
+#ifndef __EMSCRIPTEN__
 #include <thread>
+#endif
 #include <unordered_map>
 
 class MenuGameState : public GameState
@@ -59,7 +64,13 @@ private:
     };
 
     std::shared_ptr<ProbeState> activeProbe;
+#ifdef __EMSCRIPTEN__
+    std::unique_ptr<ClientTransport> probeClient;
+    float probeElapsed = 0.0f;
+    bool probeRequestSent = false;
+#else
     std::thread probeThread;
+#endif
 
     bb::Texture backgroundTexture;
 

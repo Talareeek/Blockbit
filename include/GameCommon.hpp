@@ -33,6 +33,8 @@ constexpr float HIT_KNOCKBACK_VERTICAL = 4.0f;
 
 constexpr unsigned int WORLD_UNIT_SIZE_FACTOR = 12;
 std::filesystem::path getHomePath();
+// Flushes browser-backed saves after filesystem writes. A no-op on native builds.
+void syncPersistentStorage();
 
 std::string wstringToString(const std::wstring wstring);
 std::wstring stringToWstring(const std::string& string);

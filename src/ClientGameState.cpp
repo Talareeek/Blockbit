@@ -352,11 +352,33 @@ ClientGameState::ClientGameState(Game* game, const std::string& host, uint16_t p
 ClientGameState::~ClientGameState()
 {
     stopLocalServerThread();
+    if (local_server)
+    {
+        try
+        {
+            local_server->saveWorld();
+            syncPersistentStorage();
+        }
+        catch (const std::exception& exception)
+        {
+            std::cerr << "[Client] Failed saving local world on exit: " << exception.what() << '\n';
+        }
+    }
     if (transport) transport->disconnect();
 
     game->getWindow().setTitle("Blockbit");
     game->getConsole().assignWorld(nullptr);
     game->getConsole().assignCommandRelay({});
+}
+
+void ClientGameState::saveLocalWorld()
+{
+    if (!local_server) return;
+    {
+        std::lock_guard<std::mutex> lock(local_server_mutex);
+        local_server->saveWorld();
+    }
+    syncPersistentStorage();
 }
 
 void ClientGameState::startLocalServerThread()
@@ -1178,6 +1200,16 @@ void ClientGameState::handleEvent(const bb::Event& event)
 void ClientGameState::update(float dt)
 {
     notifications.update(dt);
+
+    if (isLocalSession())
+    {
+        persistent_save_sync_elapsed += dt;
+        if (persistent_save_sync_elapsed >= 15.0f)
+        {
+            persistent_save_sync_elapsed = 0.0f;
+            syncPersistentStorage();
+        }
+    }
 
     if (server_unrecoverable)
     {

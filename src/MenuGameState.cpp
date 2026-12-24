@@ -16,8 +16,10 @@
 namespace
 {
     constexpr float IP_DEBOUNCE_SECONDS = 0.5f;
+#ifndef __EMSCRIPTEN__
     constexpr auto  PROBE_CONNECT_TIMEOUT = std::chrono::milliseconds(1500);
     constexpr auto  PROBE_RESPONSE_TIMEOUT = std::chrono::milliseconds(2500);
+#endif
 
     bool parseHostPort(const std::string& text, std::string& host, uint16_t& port)
     {
@@ -89,7 +91,9 @@ MenuGameState::MenuGameState(Game* game) : GameState(game), serverPreview(&statu
     packs.setColors(bb::Color(210, 210, 210), Settings::ui.main_color);
     packs.updateScreenRelative(game->getWindow().getSize());
 
+#ifndef __EMSCRIPTEN__
     backgroundTexture = generateBackground();
+#endif
 
     bb::Music background_music = std::move(AssetManager::getMusic(AssetManager::MusicID::Dream));
 
@@ -103,7 +107,9 @@ MenuGameState::MenuGameState(Game* game) : GameState(game), serverPreview(&statu
 MenuGameState::~MenuGameState()
 {
     cancelActiveProbe();
+#ifndef __EMSCRIPTEN__
     if (probeThread.joinable()) probeThread.detach();
+#endif
 
     game->jukebox.reset();
 }
@@ -111,6 +117,16 @@ MenuGameState::~MenuGameState()
 void MenuGameState::cancelActiveProbe()
 {
     if (activeProbe) activeProbe->cancelled = true;
+#ifdef __EMSCRIPTEN__
+    if (probeClient)
+    {
+        probeClient->disconnect();
+        probeClient.reset();
+    }
+    activeProbe.reset();
+    probeElapsed = 0.0f;
+    probeRequestSent = false;
+#endif
 }
 
 void MenuGameState::beginProbe(const std::string& text)
@@ -120,11 +136,27 @@ void MenuGameState::beginProbe(const std::string& text)
     if (!parseHostPort(text, host, port)) return;
 
     cancelActiveProbe();
+#ifndef __EMSCRIPTEN__
     if (probeThread.joinable()) probeThread.detach();
+#endif
 
     auto state = std::make_shared<ProbeState>();
     activeProbe = state;
 
+#ifdef __EMSCRIPTEN__
+    // Browser networking is callback driven and Emscripten pthreads are not
+    // enabled. Keep the status probe in the game tick instead of creating a
+    // worker thread while the user types an address.
+    auto client = makeClientTransport();
+    if (!client->connect(host, port))
+    {
+        activeProbe.reset();
+        return;
+    }
+    probeClient = std::move(client);
+    probeElapsed = 0.0f;
+    probeRequestSent = false;
+#else
     probeThread = std::thread([state, host, port]()
     {
         try
@@ -190,6 +222,7 @@ void MenuGameState::beginProbe(const std::string& text)
         }
         state->done = true;
     });
+#endif
 }
 
 void MenuGameState::handleEvent(const bb::Event& event)
@@ -232,6 +265,40 @@ void MenuGameState::update(float dt)
     structure_editor.update(dt);
     packs.update(dt);
 
+#ifdef __EMSCRIPTEN__
+    if (activeProbe && probeClient)
+    {
+        probeElapsed += dt;
+        if (!probeRequestSent && probeClient->isConnected())
+        {
+            probeClient->send(serializePlainPacket(PacketType::StatusRequest));
+            probeRequestSent = true;
+        }
+
+        if (probeRequestSent)
+        {
+            for (auto& received : probeClient->poll())
+            {
+                if (received.type != PacketType::StatusResponse) continue;
+                PacketReader reader(received.payload.data(), received.payload.size());
+                activeProbe->packet = deserializeStatusResponse(reader);
+                activeProbe->success = true;
+                activeProbe->done = true;
+                break;
+            }
+        }
+
+        if ((!probeRequestSent && !probeClient->isConnecting()) || probeElapsed >= 4.0f)
+            activeProbe->done = true;
+
+        if (activeProbe->done)
+        {
+            probeClient->disconnect();
+            probeClient.reset();
+        }
+    }
+#endif
+
     if (activeProbe && activeProbe->done)
     {
         if (activeProbe->success)
@@ -241,7 +308,9 @@ void MenuGameState::update(float dt)
             hasStatus = true;
         }
         activeProbe.reset();
+#ifndef __EMSCRIPTEN__
         if (probeThread.joinable()) probeThread.detach();
+#endif
     }
 
     std::string currentIp = worldList.getIpText();
@@ -274,6 +343,9 @@ void MenuGameState::render(bb::RenderWindow& window)
 {
     window.setView(bb::View(bb::FloatRect({0.0f, 0.0f}, {static_cast<float>(window.getSize().x), static_cast<float>(window.getSize().y)})));
 
+#ifdef __EMSCRIPTEN__
+    renderSky(window, bb::Color(35, 75, 135), bb::Color(130, 185, 225));
+#else
     bb::Sprite background(backgroundTexture);
     background.setPosition({0.0f, 0.0f});
     background.setScale
@@ -284,6 +356,7 @@ void MenuGameState::render(bb::RenderWindow& window)
         }
     );
     window.draw(background);
+#endif
 
     const float sidebarWidth = window.getSize().x * 0.20f;
     const float windowHeight = static_cast<float>(window.getSize().y);

@@ -1,6 +1,7 @@
 #include "../include/CreateWorldState.hpp"
 #include "../include/InputManager.hpp"
 #include "../include/Game.hpp"
+#include "../include/GameCommon.hpp"
 #include "../include/GameRegistries.hpp"
 
 #include <fstream>
@@ -246,6 +247,7 @@ void CreateWorldState::createWorld()
         std::ofstream out(path / "packs.json");
         if (out) out << packs_json.dump(4) << '\n';
     }
+    syncPersistentStorage();
 
     static thread_local std::mt19937 rng(std::random_device{}());
     unsigned int seed_value = static_cast<unsigned int>(rng());

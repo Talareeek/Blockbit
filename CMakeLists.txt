@@ -13,6 +13,13 @@ set(CMAKE_RUNTIME_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/bin)
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib)
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY ${CMAKE_BINARY_DIR}/lib)
 
+# Keep the browser build isolated from native OpenGL, socket, and dedicated
+# server dependencies. Native Linux/Windows configuration continues below.
+if(CMAKE_SYSTEM_NAME MATCHES "Emscripten")
+    include(${CMAKE_CURRENT_SOURCE_DIR}/cmake/BlockbitEmscripten.cmake)
+    return()
+endif()
+
 if(CMAKE_CXX_COMPILER_ID MATCHES "Clang|GNU")
     # Debug information: -g3 for full debug info
     # Optimization: -O0 for accurate debugging
@@ -72,7 +79,7 @@ set(USE_SYSTEM_JSON OFF CACHE BOOL "" FORCE)
 set(NO_TESTS ON CACHE BOOL "" FORCE)
 set(NO_EXAMPLES ON CACHE BOOL "" FORCE)
 set(NO_MEDIA ON CACHE BOOL "" FORCE)
-set(NO_WEBSOCKET ON CACHE BOOL "" FORCE)
+set(NO_WEBSOCKET OFF CACHE BOOL "" FORCE)
 FetchContent_Declare(libdatachannel
     GIT_REPOSITORY https://github.com/paullouisageneau/libdatachannel.git
     GIT_TAG v0.23.2

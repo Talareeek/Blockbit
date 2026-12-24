@@ -86,6 +86,7 @@ public:
     Game();
 
     void run();
+    void tick();
 
     // GAME STATES
     void pushState(GameState* sender, std::unique_ptr<GameState> state);

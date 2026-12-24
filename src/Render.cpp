@@ -2573,6 +2573,72 @@ void RenderMinimap(ClientWorld& world, bb::Vector2<double> camera, bb::RenderCon
     const float minimap_scale  = std::clamp(Settings::minimap.size, 0.02f, 1.0f);
     const float minimap_pixels = static_cast<float>(target.getSize().x) * minimap_scale;
 
+#ifdef __EMSCRIPTEN__
+    {
+    // WebGL's offscreen target path is unreliable on some browser/GPU
+    // combinations. Draw the browser minimap directly into the main target;
+    // this keeps its sky and terrain visible without sampling an FBO texture.
+    const bb::Vector2f map_position{Settings::minimap.offset_x, Settings::minimap.offset_y};
+    const bb::View previous_view = target.getView();
+    target.setView(bb::View(bb::FloatRect({0.0f, 0.0f},
+        {static_cast<float>(target.getSize().x), static_cast<float>(target.getSize().y)})));
+
+    const auto [sky_top, sky_bottom] = getSkyGradient(solarPhase(world.getDayTime(), world.days));
+    bb::VertexArray sky(bb::PrimitiveType::TriangleStrip, 4);
+    sky[0] = {{map_position.x, map_position.y}, sky_top, {}};
+    sky[1] = {{map_position.x + minimap_pixels, map_position.y}, sky_top, {}};
+    sky[2] = {{map_position.x, map_position.y + minimap_pixels}, sky_bottom, {}};
+    sky[3] = {{map_position.x + minimap_pixels, map_position.y + minimap_pixels}, sky_bottom, {}};
+    target.draw(sky);
+
+    constexpr int MAP_BLOCKS = 80;
+    const float cell = minimap_pixels / static_cast<float>(MAP_BLOCKS);
+    const int first_x = static_cast<int>(std::floor(camera.x)) - MAP_BLOCKS / 2;
+    const int first_y = static_cast<int>(std::floor(camera.y)) - MAP_BLOCKS / 2;
+    bb::VertexArray terrain(bb::PrimitiveType::Triangles);
+    for (int y = 0; y < MAP_BLOCKS; ++y)
+    {
+        for (int x = 0; x < MAP_BLOCKS; ++x)
+        {
+            const Block block = world.getBlock(first_x + x, first_y + y);
+            if (block.id == Blocks::Air) continue;
+            const auto data = blockDatabase.find(block.id);
+            if (data == blockDatabase.end() || !data->second.render) continue;
+
+            bb::Color color = BlockAtlas::getAverageColor(data->second.render->texture);
+            color.a = 255;
+            const float left = map_position.x + static_cast<float>(x) * cell;
+            const float top = map_position.y + minimap_pixels - static_cast<float>(y + 1) * cell;
+            const float right = left + cell + 0.5f;
+            const float bottom = top + cell + 0.5f;
+            terrain.append({{left, top}, color, {}});
+            terrain.append({{right, top}, color, {}});
+            terrain.append({{right, bottom}, color, {}});
+            terrain.append({{left, top}, color, {}});
+            terrain.append({{right, bottom}, color, {}});
+            terrain.append({{left, bottom}, color, {}});
+        }
+    }
+    if (terrain.getVertexCount() > 0) target.draw(terrain);
+
+    const float marker_size = std::max(cell * 1.5f, 3.0f);
+    bb::RectangleShape player_marker({marker_size, marker_size});
+    player_marker.setPosition({map_position.x + minimap_pixels * 0.5f - marker_size * 0.5f,
+                               map_position.y + minimap_pixels * 0.5f - marker_size * 0.5f});
+    player_marker.setFillColor(bb::Color::White);
+    target.draw(player_marker);
+
+    bb::RectangleShape border({minimap_pixels, minimap_pixels});
+    border.setPosition(map_position);
+    border.setFillColor(bb::Color::Transparent);
+    border.setOutlineThickness(3.0f);
+    border.setOutlineColor(bb::Color(72, 72, 72));
+    target.draw(border);
+    target.setView(previous_view);
+    return;
+    }
+#endif
+
     unsigned int tex_dim = std::min(static_cast<unsigned int>(std::max(minimap_pixels, 1.0f)), MAX_MINIMAP_TEXTURE_WIDTH);
     bb::Vector2u texture_size = {tex_dim, tex_dim};
 

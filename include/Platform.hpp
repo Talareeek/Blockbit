@@ -2,7 +2,11 @@
 #define BLOCKBIT_PLATFORM_HPP
 
 #include <SDL.h>
+#ifdef __EMSCRIPTEN__
+#include <GLES3/gl3.h>
+#else
 #include <glad/gl.h>
+#endif
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <miniaudio.h>

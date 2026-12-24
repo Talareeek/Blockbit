@@ -32,6 +32,13 @@ const Color Color::Yellow{255, 255, 0};
 
 namespace
 {
+#ifdef __EMSCRIPTEN__
+    constexpr const char* glsl_version = "#version 300 es\n";
+    constexpr const char* fragment_precision = "precision mediump float;\n";
+#else
+    constexpr const char* glsl_version = "#version 330 core\n";
+    constexpr const char* fragment_precision = "";
+#endif
     bool gl_ready = false;
 
     struct RendererState
@@ -112,7 +119,7 @@ namespace
         RendererState& state = rendererState();
         if(state.default_program) return;
 
-        static const std::string vertex_source = R"GLSL(#version 330 core
+        static const std::string vertex_source = std::string(glsl_version) + R"GLSL(
 layout(location = 0) in vec2 a_position;
 layout(location = 1) in vec4 a_color;
 layout(location = 2) in vec2 a_texcoord;
@@ -128,7 +135,7 @@ void main()
     v_color = a_color;
     gl_Position = u_projection * u_view * u_model * vec4(a_position, 0.0, 1.0);
 })GLSL";
-        static const std::string fragment_source = R"GLSL(#version 330 core
+        static const std::string fragment_source = std::string(glsl_version) + fragment_precision + R"GLSL(
 in vec2 v_texcoord;
 in vec4 v_color;
 uniform sampler2D u_texture;
@@ -476,7 +483,7 @@ bool Texture::loadFromFile(const std::string& path)
 bool Texture::loadFromImage(const Image& image)
 {
     if(image.size.x == 0 || image.size.y == 0) return false;
-    if(!data.unique()) data = std::make_shared<Data>();
+    if(data.use_count() != 1) data = std::make_shared<Data>();
 #ifdef HEADLESS_BUILD
     // Dedicated servers load pack textures to preserve content metadata and
     // dimensions, but never render them. Keep decoded pixels in CPU memory
@@ -704,8 +711,8 @@ bool Shader::loadFromFile(const std::string& path, Type)
     replaceAll("texture2D(", "texture(");
     replaceAll("texture(texture,", "texture(u_texture,");
     replaceAll("gl_FragColor", "FragColor");
-    fragment = "#version 330 core\nin vec2 v_texcoord;\nin vec4 v_color;\nout vec4 FragColor;\n" + fragment;
-    const std::string vertex = R"GLSL(#version 330 core
+    fragment = std::string(glsl_version) + fragment_precision + "in vec2 v_texcoord;\nin vec4 v_color;\nout vec4 FragColor;\n" + fragment;
+    const std::string vertex = std::string(glsl_version) + R"GLSL(
 layout(location = 0) in vec2 a_position;
 layout(location = 1) in vec4 a_color;
 layout(location = 2) in vec2 a_texcoord;
@@ -1251,8 +1258,13 @@ void RenderWindow::create(VideoMode mode, const std::string& title, State state)
     if(window) close();
     initializeSDL();
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 3);
+#ifdef __EMSCRIPTEN__
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 0);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_ES);
+#else
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+#endif
     SDL_GL_SetAttribute(SDL_GL_DOUBLEBUFFER, 1);
     SDL_GL_SetAttribute(SDL_GL_DEPTH_SIZE, 24);
     SDL_GL_SetAttribute(SDL_GL_STENCIL_SIZE, 8);
@@ -1265,8 +1277,10 @@ void RenderWindow::create(VideoMode mode, const std::string& title, State state)
     gl_context = SDL_GL_CreateContext(window);
     if(!gl_context) throw std::runtime_error(std::string("SDL_GL_CreateContext: ") + SDL_GetError());
     SDL_GL_MakeCurrent(window, gl_context);
+#ifndef __EMSCRIPTEN__
     if(!gladLoadGL(reinterpret_cast<GLADloadfunc>(SDL_GL_GetProcAddress)))
         throw std::runtime_error("Failed loading OpenGL 3.3 entry points");
+#endif
     gl_ready = true;
     SDL_GL_SetSwapInterval(1);
     int width = 0, height = 0;

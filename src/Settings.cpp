@@ -252,6 +252,8 @@ void Settings::save()
 
         std::ofstream file(path);
         file << data.dump(4);
+        file.close();
+        syncPersistentStorage();
     }
     catch(const std::exception& e)
     {

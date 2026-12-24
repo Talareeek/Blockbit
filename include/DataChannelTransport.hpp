@@ -7,16 +7,25 @@
 #include <deque>
 #include <mutex>
 #include <rtc/peerconnection.hpp>
+#include <rtc/websocket.hpp>
+#ifdef __EMSCRIPTEN__
+#include <deque>
+#include <mutex>
+#else
+#include <rtc/websocketserver.hpp>
 #include <thread>
 #include <unordered_map>
+#endif
 
 class DataChannelClientTransport final : public ClientTransport {
   mutable std::mutex mutex;
+  std::deque<ReceivedPacket> inbox;
+  std::string error;
   std::shared_ptr<rtc::PeerConnection> peer;
   std::shared_ptr<rtc::DataChannel> channel;
   std::shared_ptr<rtc::DataChannel> bulk_channel;
-  std::deque<ReceivedPacket> inbox;
-  std::string error;
+  std::shared_ptr<rtc::WebSocket> signaling;
+  std::string peer_id;
   bool connected = false, connecting = false;
 
 public:
@@ -32,6 +41,10 @@ public:
 };
 
 class DataChannelServerTransport final : public ServerTransport {
+#ifdef __EMSCRIPTEN__
+  uint16_t port;
+  bool running = false;
+#else
   struct Peer {
     std::shared_ptr<rtc::PeerConnection> pc;
     std::shared_ptr<rtc::DataChannel> realtime;
@@ -45,8 +58,20 @@ class DataChannelServerTransport final : public ServerTransport {
   mutable std::mutex mutex;
   std::unordered_map<uint32_t, Peer> peers;
   std::deque<IncomingPacket> inbox;
+  std::unique_ptr<rtc::WebSocketServer> websocket_server;
+  std::shared_ptr<rtc::WebSocket> host_signaling;
+  std::unordered_map<std::string, std::shared_ptr<rtc::WebSocket>> signal_sockets;
+  std::unordered_map<std::string, uint32_t> signal_to_game_id;
+  std::unordered_map<uint32_t, std::string> game_to_signal_id;
+  bool host_ready = false;
   void acceptLoop();
   void signalClient(std::intptr_t socket);
+  void onSignalSocket(std::shared_ptr<rtc::WebSocket> socket);
+  void onSignalMessage(const std::shared_ptr<rtc::WebSocket>& socket, const std::string& text);
+  void createHostPeer(uint32_t id);
+  void sendSignal(const std::string& to, const std::string& message);
+  void closeHostPeer(uint32_t id);
+#endif
 
 public:
   explicit DataChannelServerTransport(uint16_t p) : port(p) {}

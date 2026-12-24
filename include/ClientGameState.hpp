@@ -46,6 +46,7 @@ private:
     std::atomic<bool> stop_local_server_thread{false};
     std::atomic<bool> local_server_unrecoverable{false};
     std::mutex local_server_mutex;
+    float persistent_save_sync_elapsed = 0.0f;
     void startLocalServerThread();
     void stopLocalServerThread();
 
@@ -240,7 +241,7 @@ public:
 
     bool isLocalSession() const { return local_server.has_value(); }
 
-    void saveLocalWorld() { if (local_server) local_server->saveWorld(); }
+    void saveLocalWorld();
 
     ClientGameState(Game* game, std::filesystem::path world_path, uint16_t network_port, std::string nickname);
 

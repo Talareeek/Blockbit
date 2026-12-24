@@ -26,6 +26,9 @@
 #include <imgui.h>
 #include <imgui_impl_sdl2.h>
 #include <imgui_impl_opengl3.h>
+#ifdef __EMSCRIPTEN__
+#include <emscripten.h>
+#endif
 
 #ifdef __ANDROID__
 #include "Platform.hpp"
@@ -392,7 +395,11 @@ Game::Game()
         ImGui::DestroyContext();
         throw std::runtime_error("Failed initializing ImGui SDL2 backend");
     }
+#ifdef __EMSCRIPTEN__
+    if(!ImGui_ImplOpenGL3_Init("#version 300 es"))
+#else
     if(!ImGui_ImplOpenGL3_Init("#version 330 core"))
+#endif
     {
         ImGui_ImplSDL2_Shutdown();
         ImGui::DestroyContext();
@@ -737,37 +744,40 @@ void Game::run()
     // and short-timeout states like AuthorGameState's splash skip instantly.
     clock.restart();
 
-    while(window.isOpen())
-    {
-        if (!foreground)
-        {
-            // Backgrounded (Android home / app switcher, or desktop focus
-            // loss). Block for the next event (waitEvent) so we don't spin,
-            // drain any extras, then skip update/render. The next foreground
-            // event flips the flag and the normal loop body resumes.
-            if (const auto event = window.waitEvent())
-                processEvent(*event);
-            while (const auto event = window.pollEvent())
-                processEvent(*event);
-            clock.restart();
-            continue;
-        }
-
-        dt = clock.restart().asSeconds();
-
-        handleEvents();
-        if(!window.isOpen()) break;
-        update();
-        render();
-
-        if(settings_window.consumeAudioRequest())    applyAudioSettings();
-        if(settings_window.consumeGraphicsRequest()) applyGraphicsSettings();
-        if(settings_window.consumePointerRequest())  applyPointerSettings();
-    }
+#ifdef __EMSCRIPTEN__
+    emscripten_set_main_loop_arg([](void* game) {
+        static_cast<Game*>(game)->tick();
+    }, this, 0, 1);
+#else
+    while(window.isOpen()) tick();
+#endif
 
     ImGui_ImplOpenGL3_Shutdown();
     ImGui_ImplSDL2_Shutdown();
     ImGui::DestroyContext();
+}
+
+void Game::tick()
+{
+    if(!window.isOpen()) return;
+    if (!foreground)
+    {
+#ifndef __EMSCRIPTEN__
+        if (const auto event = window.waitEvent()) processEvent(*event);
+#endif
+        while (const auto event = window.pollEvent()) processEvent(*event);
+        clock.restart();
+        return;
+    }
+
+    dt = clock.restart().asSeconds();
+    handleEvents();
+    if(!window.isOpen()) return;
+    update();
+    render();
+    if(settings_window.consumeAudioRequest())    applyAudioSettings();
+    if(settings_window.consumeGraphicsRequest()) applyGraphicsSettings();
+    if(settings_window.consumePointerRequest())  applyPointerSettings();
 }
 
 void Game::pushState(GameState* sender, std::unique_ptr<GameState> state)
