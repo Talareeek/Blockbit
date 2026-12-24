@@ -1,7 +1,0 @@
-{
-    "category": "block",
-    "id": "blockbit:gold_ore",
-    "max_stack_size": 64,
-    "name": "Gold Ore",
-    "texture": "blockbit:gold_ore"
-}

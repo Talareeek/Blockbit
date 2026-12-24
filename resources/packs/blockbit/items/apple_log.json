@@ -1,7 +1,0 @@
-{
-    "category": "block",
-    "id": "blockbit:apple_log",
-    "max_stack_size": 64,
-    "name": "Apple Log",
-    "texture": "blockbit:apple_log"
-}

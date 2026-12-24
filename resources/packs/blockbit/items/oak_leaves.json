@@ -1,7 +1,0 @@
-{
-    "category": "block",
-    "id": "blockbit:oak_leaves",
-    "max_stack_size": 64,
-    "name": "Oak Leaves",
-    "texture": "blockbit:oak_leaves"
-}

@@ -1,7 +1,0 @@
-{
-    "id": "blockbit:diamond",
-    "max_stack_size": 64,
-    "name": "Diamond",
-    "rarity": "rare",
-    "texture": "blockbit:diamond"
-}

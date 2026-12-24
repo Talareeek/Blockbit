@@ -1,7 +1,0 @@
-{
-    "category": "block",
-    "id": "blockbit:iron_block",
-    "max_stack_size": 64,
-    "name": "Iron Block",
-    "texture": "blockbit:iron_block"
-}

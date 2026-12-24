@@ -1,7 +1,0 @@
-{
-    "category": "block",
-    "id": "blockbit:diamond_ore",
-    "max_stack_size": 64,
-    "name": "Diamond Ore",
-    "texture": "blockbit:diamond_ore"
-}

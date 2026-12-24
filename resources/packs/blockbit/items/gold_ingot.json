@@ -1,7 +1,0 @@
-{
-    "id": "blockbit:gold_ingot",
-    "max_stack_size": 64,
-    "name": "Gold Ingot",
-    "rarity": "rare",
-    "texture": "blockbit:gold_ingot"
-}

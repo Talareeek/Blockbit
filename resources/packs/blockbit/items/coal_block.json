@@ -1,7 +1,0 @@
-{
-    "category": "block",
-    "id": "blockbit:coal_block",
-    "max_stack_size": 64,
-    "name": "Coal Block",
-    "texture": "blockbit:coal_block"
-}

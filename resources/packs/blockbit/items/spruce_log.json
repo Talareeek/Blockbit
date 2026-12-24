@@ -1,7 +1,0 @@
-{
-    "category": "block",
-    "id": "blockbit:spruce_log",
-    "max_stack_size": 64,
-    "name": "Spruce Log",
-    "texture": "blockbit:spruce_log"
-}

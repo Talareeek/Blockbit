@@ -1,7 +1,0 @@
-{
-    "category": "block",
-    "id": "blockbit:cobblestone",
-    "max_stack_size": 64,
-    "name": "Cobblestone",
-    "texture": "blockbit:cobblestone"
-}
