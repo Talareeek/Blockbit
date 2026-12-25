@@ -1,4 +1,5 @@
 #include "../include/DataChannelTransport.hpp"
+#include <cerrno>
 #include <chrono>
 #include <cstring>
 #include <iostream>
@@ -99,6 +100,47 @@ void onBinary(const std::shared_ptr<rtc::DataChannel> &dc,
     }
   });
 }
+void resetChannelCallbacks(const std::shared_ptr<rtc::DataChannel>& dc) {
+  if (!dc) return;
+  dc->onOpen(nullptr);
+  dc->onClosed(nullptr);
+  dc->onError(nullptr);
+  dc->onMessage(nullptr);
+}
+void resetPeerCallbacks(const std::shared_ptr<rtc::PeerConnection>& pc) {
+  if (!pc) return;
+  pc->onStateChange(nullptr);
+  pc->onGatheringStateChange(nullptr);
+  pc->onLocalDescription(nullptr);
+  pc->onLocalCandidate(nullptr);
+  pc->onDataChannel(nullptr);
+}
+void resetWebSocketCallbacks(const std::shared_ptr<rtc::WebSocket>& ws) {
+  if (!ws) return;
+  ws->onOpen(nullptr);
+  ws->onMessage(nullptr);
+  ws->onError(nullptr);
+  ws->onClosed(nullptr);
+}
+const char* peerStateName(rtc::PeerConnection::State state) {
+  switch (state) {
+  case rtc::PeerConnection::State::New: return "new";
+  case rtc::PeerConnection::State::Connecting: return "connecting";
+  case rtc::PeerConnection::State::Connected: return "connected";
+  case rtc::PeerConnection::State::Disconnected: return "disconnected";
+  case rtc::PeerConnection::State::Failed: return "failed";
+  case rtc::PeerConnection::State::Closed: return "closed";
+  }
+  return "unknown";
+}
+const char* gatheringStateName(rtc::PeerConnection::GatheringState state) {
+  switch (state) {
+  case rtc::PeerConnection::GatheringState::New: return "new";
+  case rtc::PeerConnection::GatheringState::InProgress: return "in-progress";
+  case rtc::PeerConnection::GatheringState::Complete: return "complete";
+  }
+  return "unknown";
+}
 } // namespace
 DataChannelClientTransport::~DataChannelClientTransport() { disconnect(); }
 bool DataChannelClientTransport::connect(const std::string &host,
@@ -118,12 +160,16 @@ bool DataChannelClientTransport::connect(const std::string &host,
     auto p = std::make_shared<rtc::PeerConnection>(rtc::Configuration{});
     auto ws = std::make_shared<rtc::WebSocket>();
     p->onStateChange([this](rtc::PeerConnection::State state) {
+      std::cout << "[WebRTC][client] peer state: " << peerStateName(state) << '\n';
       if (state == rtc::PeerConnection::State::Failed || state == rtc::PeerConnection::State::Closed) {
         std::lock_guard<std::mutex> l(mutex);
         connected = false;
         connecting = false;
         if (error.empty()) error = "WebRTC peer connection closed";
       }
+    });
+    p->onGatheringStateChange([](rtc::PeerConnection::GatheringState state) {
+      std::cout << "[WebRTC][client] ICE gathering: " << gatheringStateName(state) << '\n';
     });
     p->onLocalDescription([this](const rtc::Description& description) {
       std::shared_ptr<rtc::WebSocket> socket;
@@ -133,9 +179,14 @@ bool DataChannelClientTransport::connect(const std::string &host,
         socket = signaling;
         target = peer_id;
       }
-      if (socket && socket->isOpen() && !target.empty())
-        socket->send(Json{{"type", description.typeString()}, {"to", "host"},
-                          {"sdp", static_cast<std::string>(description)}}.dump());
+      if (!socket || !socket->isOpen() || target.empty()) {
+        std::cerr << "[WebRTC][client] dropping local " << description.typeString()
+                  << " (ws_open=" << (socket && socket->isOpen())
+                  << ", peer_id=\"" << target << "\")\n";
+        return;
+      }
+      socket->send(Json{{"type", description.typeString()}, {"to", "host"},
+                        {"sdp", static_cast<std::string>(description)}}.dump());
     });
     p->onLocalCandidate([this](const rtc::Candidate& candidate) {
       std::shared_ptr<rtc::WebSocket> socket;
@@ -145,27 +196,37 @@ bool DataChannelClientTransport::connect(const std::string &host,
         socket = signaling;
         target = peer_id;
       }
-      if (socket && socket->isOpen() && !target.empty())
-        socket->send(Json{{"type", "candidate"}, {"to", "host"},
-                          {"candidate", candidate.candidate()}, {"mid", candidate.mid()}}.dump());
+      if (!socket || !socket->isOpen() || target.empty()) {
+        std::cerr << "[WebRTC][client] dropping local candidate (ws_open="
+                  << (socket && socket->isOpen()) << ", peer_id=\"" << target << "\")\n";
+        return;
+      }
+      std::cout << "[WebRTC][client] local candidate: " << candidate.candidate() << '\n';
+      socket->send(Json{{"type", "candidate"}, {"to", "host"},
+                        {"candidate", candidate.candidate()}, {"mid", candidate.mid()}}.dump());
     });
     p->onDataChannel([this](std::shared_ptr<rtc::DataChannel> dc) {
+      const std::string label = dc->label();
+      std::cout << "[WebRTC][client] received data channel: " << label << '\n';
       {
         std::lock_guard<std::mutex> l(mutex);
-        if (dc->label() == "blockbit-bulk")
+        if (label == "blockbit-bulk")
           bulk_channel = dc;
         else
           channel = dc;
       }
-      dc->onOpen([this] {
+      dc->onOpen([this, label] {
+        std::cout << "[WebRTC][client] data channel open: " << label << '\n';
         std::lock_guard<std::mutex> l(mutex);
         if (channel && bulk_channel && channel->isOpen() &&
             bulk_channel->isOpen()) {
           connected = true;
           connecting = false;
+          std::cout << "[WebRTC][client] connected (both data channels open)\n";
         }
       });
-      dc->onClosed([this] {
+      dc->onClosed([this, label] {
+        std::cout << "[WebRTC][client] data channel closed: " << label << '\n';
         std::lock_guard<std::mutex> l(mutex);
         connected = false;
         connecting = false;
@@ -186,6 +247,7 @@ bool DataChannelClientTransport::connect(const std::string &host,
       signaling = ws;
     }
     ws->onOpen([this, ws] {
+      std::cout << "[WebRTC][client] signaling WebSocket open, sending join\n";
       if (!ws->send(Json{{"type", "join"}, {"role", "client"}, {"protocol", 1}}.dump())) {
         std::lock_guard<std::mutex> l(mutex);
         connecting = false;
@@ -199,41 +261,49 @@ bool DataChannelClientTransport::connect(const std::string &host,
         const Json message = Json::parse(*text);
         const std::string type = message.at("type").get<std::string>();
         if (type == "joined") {
+          const std::string assigned = message.at("peerId").get<std::string>();
+          std::cout << "[WebRTC][client] signaling joined as " << assigned << '\n';
           std::lock_guard<std::mutex> l(mutex);
-          peer_id = message.at("peerId").get<std::string>();
+          peer_id = assigned;
         } else if (type == "offer" || type == "answer") {
+          // Auto-negotiation is enabled on the client peer connection, so
+          // setRemoteDescription(Offer) automatically generates and sets the
+          // local Answer and transitions signaling state to Stable.
           p->setRemoteDescription(rtc::Description(message.at("sdp").get<std::string>(), type));
-#ifndef __EMSCRIPTEN__
-          if (type == "offer") p->setLocalDescription(rtc::Description::Type::Answer);
-#endif
         } else if (type == "candidate") {
           p->addRemoteCandidate(rtc::Candidate(message.at("candidate").get<std::string>(),
                                                message.value("mid", std::string{})));
         } else if (type == "error") {
           std::lock_guard<std::mutex> l(mutex);
           error = message.value("message", std::string("Signaling server error"));
+          std::cerr << "[WebRTC][client] signaling error: " << error << '\n';
           connecting = false;
         }
       } catch (const std::exception& e) {
+        std::cerr << "[WebRTC][client] invalid signaling message: " << e.what() << '\n';
         std::lock_guard<std::mutex> l(mutex);
         error = std::string("Invalid signaling message: ") + e.what();
         connecting = false;
       }
     });
     ws->onError([this](std::string message) {
+      std::cerr << "[WebRTC][client] signaling WebSocket error: " << message << '\n';
       std::lock_guard<std::mutex> l(mutex);
       error = "Signaling WebSocket error: " + message;
       connecting = false;
       connected = false;
     });
     ws->onClosed([this] {
+      std::cout << "[WebRTC][client] signaling WebSocket closed\n";
       std::lock_guard<std::mutex> l(mutex);
       if ((connecting || connected) && error.empty()) error = "Signaling WebSocket closed";
       connecting = false;
       connected = false;
     });
     const uint16_t signaling_port = static_cast<uint16_t>(port + 1);
-    ws->open("ws://" + host + ":" + std::to_string(signaling_port) + "/client");
+    const std::string url = "ws://" + host + ":" + std::to_string(signaling_port) + "/client";
+    std::cout << "[WebRTC][client] connecting signaling to " << url << '\n';
+    ws->open(url);
     return true;
   } catch (const std::exception &e) {
     std::lock_guard<std::mutex> l(mutex);
@@ -257,6 +327,10 @@ void DataChannelClientTransport::disconnect() {
     peer_id.clear();
     inbox.clear();
   }
+  resetChannelCallbacks(realtime);
+  resetChannelCallbacks(bulk);
+  resetPeerCallbacks(p);
+  resetWebSocketCallbacks(ws);
   if (realtime) realtime->close();
   if (bulk) bulk->close();
   if (p) p->close();
@@ -294,6 +368,10 @@ bool DataChannelClientTransport::isConnecting() const {
 void DataChannelServerTransport::start() {
   if (running)
     return;
+  if (port == UINT16_MAX) {
+    std::cerr << "[WebRTC] WebSocket signaling requires an available port+1\n";
+    return;
+  }
 #ifdef _WIN32
   WSADATA w{};
   const int wsa_result = WSAStartup(MAKEWORD(2, 2), &w);
@@ -303,12 +381,61 @@ void DataChannelServerTransport::start() {
     return;
   }
 #endif
-  listener = socket(AF_INET, SOCK_STREAM, 0);
-  if (listener == BAD_SOCKET) {
-    std::cerr << "[WebRTC] signaling socket creation failed\n";
+  try {
+    rtc::WebSocketServer::Configuration ws_config;
+    ws_config.port = static_cast<uint16_t>(port + 1);
+    websocket_server = std::make_unique<rtc::WebSocketServer>(ws_config);
+    websocket_server->onClient([this](std::shared_ptr<rtc::WebSocket> ws) {
+      if (!running) {
+        ws->close();
+        return;
+      }
+      onSignalSocket(std::move(ws));
+    });
+    auto host_ws = std::make_shared<rtc::WebSocket>();
+    host_ws->onOpen([this, host_ws] {
+      if (!running) return;
+      std::cout << "[WebRTC][server] host self-signaling WebSocket open\n";
+      host_ws->send(Json{{"type", "join"}, {"role", "host"}, {"protocol", 1}}.dump());
+    });
+    host_ws->onMessage([this, host_ws](rtc::message_variant message) {
+      if (!running) return;
+      if (const auto* text = std::get_if<std::string>(&message))
+        onSignalMessage(host_ws, *text);
+    });
+    host_ws->onError([](std::string error) {
+      std::cerr << "[WebRTC][server] host signaling WebSocket error: " << error << '\n';
+    });
+    host_ws->onClosed([] {
+      std::cout << "[WebRTC][server] host signaling WebSocket closed\n";
+    });
+    {
+      std::lock_guard<std::mutex> l(mutex);
+      host_signaling = host_ws;
+    }
+    running = true;
+    host_ws->open("ws://127.0.0.1:" + std::to_string(port + 1) + "/host");
+    std::cout << "[WebRTC] WebSocket signaling listening on port " << port + 1 << '\n';
+  } catch (const std::exception& e) {
+    running = false;
+    websocket_server.reset();
+    {
+      std::lock_guard<std::mutex> l(mutex);
+      host_signaling.reset();
+    }
+    std::cerr << "[WebRTC] could not start WebSocket signaling on port "
+              << port + 1 << ": " << e.what() << '\n';
 #ifdef _WIN32
     WSACleanup();
 #endif
+    return;
+  }
+
+  // Legacy raw-TCP signaling listener (kept for backwards compatibility;
+  // failure here does not prevent WebSocket signaling on port+1 from running).
+  listener = socket(AF_INET, SOCK_STREAM, 0);
+  if (listener == BAD_SOCKET) {
+    std::cerr << "[WebRTC] legacy TCP signaling socket creation failed\n";
     return;
   }
   int yes = 1;
@@ -320,77 +447,58 @@ void DataChannelServerTransport::start() {
   a.sin_port = htons(port);
   if (bind(listener, reinterpret_cast<sockaddr *>(&a), sizeof(a)) < 0 ||
       listen(listener, 32) < 0) {
+    std::cerr << "[WebRTC] legacy TCP signaling could not bind port " << port
+              << " (" << std::strerror(errno) << "); WebSocket signaling on port "
+              << port + 1 << " remains active\n";
     closeSocket(listener);
     listener = BAD_SOCKET;
-    std::cerr << "[WebRTC] could not listen for TCP signaling on port "
-              << port << " (port may already be in use)\n";
-#ifdef _WIN32
-    WSACleanup();
-#endif
     return;
   }
-  running = true;
   std::cout << "[WebRTC] TCP signaling listening on port " << port << '\n';
   accept_thread = std::thread(&DataChannelServerTransport::acceptLoop, this);
-  if (port == UINT16_MAX) {
-    std::cerr << "[WebRTC] WebSocket signaling requires an available port+1\n";
-    return;
-  }
-  try {
-    rtc::WebSocketServer::Configuration ws_config;
-    ws_config.port = static_cast<uint16_t>(port + 1);
-    websocket_server = std::make_unique<rtc::WebSocketServer>(ws_config);
-    websocket_server->onClient([this](std::shared_ptr<rtc::WebSocket> ws) {
-      onSignalSocket(std::move(ws));
-    });
-    host_signaling = std::make_shared<rtc::WebSocket>();
-    host_signaling->onOpen([this] {
-      std::shared_ptr<rtc::WebSocket> ws;
-      {
-        std::lock_guard<std::mutex> l(mutex);
-        ws = host_signaling;
-      }
-      if (ws) ws->send(Json{{"type", "join"}, {"role", "host"}, {"protocol", 1}}.dump());
-    });
-    host_signaling->onMessage([this](rtc::message_variant message) {
-      if (const auto* text = std::get_if<std::string>(&message))
-        onSignalMessage(host_signaling, *text);
-    });
-    host_signaling->onError([](std::string error) {
-      std::cerr << "[WebRTC] host signaling WebSocket error: " << error << '\n';
-    });
-    host_signaling->open("ws://127.0.0.1:" + std::to_string(port + 1) + "/host");
-    std::cout << "[WebRTC] WebSocket signaling listening on port " << port + 1 << '\n';
-  } catch (const std::exception& e) {
-    std::cerr << "[WebRTC] could not start WebSocket signaling: " << e.what() << '\n';
-  }
 }
 void DataChannelServerTransport::stop() {
   if (!running.exchange(false))
     return;
+  if (listener != BAD_SOCKET) {
 #ifndef _WIN32
-  shutdown(listener, SHUT_RDWR);
+    shutdown(listener, SHUT_RDWR);
 #endif
-  closeSocket(listener);
-  listener = BAD_SOCKET;
+    closeSocket(listener);
+    listener = BAD_SOCKET;
+  }
   if (accept_thread.joinable())
     accept_thread.join();
-  if (host_signaling) host_signaling->close();
-  host_signaling.reset();
-  if (websocket_server) websocket_server->stop();
-  websocket_server.reset();
   std::unordered_map<uint32_t, Peer> closing;
+  std::unordered_map<std::string, std::shared_ptr<rtc::WebSocket>> closing_sockets;
+  std::shared_ptr<rtc::WebSocket> host_ws;
   {
     std::lock_guard<std::mutex> l(mutex);
     closing.swap(peers);
-    signal_sockets.clear();
+    closing_sockets.swap(signal_sockets);
+    host_ws = std::move(host_signaling);
     signal_to_game_id.clear();
     game_to_signal_id.clear();
     host_ready = false;
     inbox.clear();
   }
+  if (websocket_server) {
+    websocket_server->onClient(nullptr);
+    websocket_server->stop();
+    websocket_server.reset();
+  }
+  resetWebSocketCallbacks(host_ws);
+  if (host_ws) host_ws->close();
+  for (auto& [id, ws] : closing_sockets) {
+    (void)id;
+    resetWebSocketCallbacks(ws);
+    if (ws) ws->close();
+  }
   for (auto &[id, p] : closing) {
     (void)id;
+    resetChannelCallbacks(p.realtime);
+    resetChannelCallbacks(p.bulk);
+    resetPeerCallbacks(p.pc);
     if (p.realtime)
       p.realtime->close();
     if (p.bulk)
@@ -500,10 +608,12 @@ void DataChannelServerTransport::signalClient(std::intptr_t raw) {
 }
 void DataChannelServerTransport::onSignalSocket(std::shared_ptr<rtc::WebSocket> socket) {
   socket->onMessage([this, socket](rtc::message_variant message) {
+    if (!running) return;
     if (const auto* text = std::get_if<std::string>(&message))
       onSignalMessage(socket, *text);
   });
   socket->onClosed([this, socket] {
+    if (!running) return;
     std::string peer_id;
     uint32_t game_id = 0;
     bool was_host = false;
@@ -530,6 +640,7 @@ void DataChannelServerTransport::onSignalSocket(std::shared_ptr<rtc::WebSocket> 
       }
     }
     if (was_host) {
+      std::cout << "[WebRTC][server] host signaling socket disconnected\n";
       std::vector<uint32_t> ids;
       {
         std::lock_guard<std::mutex> l(mutex);
@@ -538,6 +649,7 @@ void DataChannelServerTransport::onSignalSocket(std::shared_ptr<rtc::WebSocket> 
       }
       for (uint32_t id : ids) closeHostPeer(id);
     } else if (!peer_id.empty()) {
+      std::cout << "[WebRTC][server] client signaling disconnected: " << peer_id << '\n';
       closeHostPeer(game_id);
       sendSignal("host", Json{{"type", "leave"}, {"peerId", peer_id}}.dump());
     }
@@ -546,6 +658,7 @@ void DataChannelServerTransport::onSignalSocket(std::shared_ptr<rtc::WebSocket> 
 
 void DataChannelServerTransport::onSignalMessage(
     const std::shared_ptr<rtc::WebSocket>& socket, const std::string& text) {
+  if (!running) return;
   try {
     Json message = Json::parse(text);
     const std::string type = message.at("type").get<std::string>();
@@ -586,6 +699,7 @@ void DataChannelServerTransport::onSignalMessage(
           signal_sockets["host"] = socket;
           host_ready = true;
         }
+        std::cout << "[WebRTC][server] host signaling registered\n";
         socket->send(Json{{"type", "joined"}, {"peerId", "host"}}.dump());
         return;
       }
@@ -605,10 +719,12 @@ void DataChannelServerTransport::onSignalMessage(
           }
         }
         if (!ready) {
+          std::cerr << "[WebRTC][server] rejected client join: host not ready\n";
           socket->send(Json{{"type", "error"}, {"message", "Game host is not ready"}}.dump());
           socket->close();
           return;
         }
+        std::cout << "[WebRTC][server] client joined signaling as " << peer_id << '\n';
         socket->send(Json{{"type", "joined"}, {"peerId", peer_id}, {"hostPeerId", "host"}}.dump());
         sendSignal("host", Json{{"type", "peer_joined"}, {"peerId", peer_id}}.dump());
         return;
@@ -663,16 +779,23 @@ void DataChannelServerTransport::onSignalMessage(
 }
 
 void DataChannelServerTransport::sendSignal(const std::string& to, const std::string& text) {
+  if (!running) return;
   std::shared_ptr<rtc::WebSocket> destination;
   try {
     Json message = Json::parse(text);
     {
       std::lock_guard<std::mutex> l(mutex);
       auto it = signal_sockets.find(to);
-      if (it == signal_sockets.end()) return;
+      if (it == signal_sockets.end()) {
+        std::cerr << "[WebRTC][server] signaling destination not found: " << to << '\n';
+        return;
+      }
       destination = it->second;
     }
-    if (!destination->isOpen()) return;
+    if (!destination->isOpen()) {
+      std::cerr << "[WebRTC][server] signaling destination closed: " << to << '\n';
+      return;
+    }
     Json routed = message;
     routed["to"] = to;
     routed["from"] = "host";
@@ -702,13 +825,20 @@ void DataChannelServerTransport::createHostPeer(uint32_t id) {
       sendSignal(peer_id, message.dump());
     });
     pc->onLocalCandidate([this, peer_id](const rtc::Candidate& candidate) {
+      std::cout << "[WebRTC][server] local candidate for " << peer_id << ": "
+                << candidate.candidate() << '\n';
       Json message{{"type", "candidate"}, {"to", peer_id},
                    {"candidate", candidate.candidate()}, {"mid", candidate.mid()}};
       sendSignal(peer_id, message.dump());
     });
     pc->onStateChange([this, id](rtc::PeerConnection::State state) {
+      std::cout << "[WebRTC][server] peer " << id << " state: " << peerStateName(state) << '\n';
       if (state == rtc::PeerConnection::State::Failed || state == rtc::PeerConnection::State::Closed)
         closeHostPeer(id);
+    });
+    pc->onGatheringStateChange([id](rtc::PeerConnection::GatheringState state) {
+      std::cout << "[WebRTC][server] peer " << id << " ICE gathering: "
+                << gatheringStateName(state) << '\n';
     });
     rtc::DataChannelInit realtime_init;
     realtime_init.reliability.unordered = true;
@@ -746,6 +876,9 @@ void DataChannelServerTransport::closeHostPeer(uint32_t id) {
     peer = std::move(it->second);
     peers.erase(it);
   }
+  resetChannelCallbacks(peer.realtime);
+  resetChannelCallbacks(peer.bulk);
+  resetPeerCallbacks(peer.pc);
   if (peer.realtime) peer.realtime->close();
   if (peer.bulk) peer.bulk->close();
   if (peer.pc) peer.pc->close();
@@ -791,6 +924,9 @@ void DataChannelServerTransport::disconnect(uint32_t id) {
     p = std::move(i->second);
     peers.erase(i);
   }
+  resetChannelCallbacks(p.realtime);
+  resetChannelCallbacks(p.bulk);
+  resetPeerCallbacks(p.pc);
   if (p.realtime)
     p.realtime->close();
   if (p.bulk)

@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+
+<html lang="en-us">
+
+  <head>
+
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Blockbit</title>
+
+    <style>
+
+      html, body
+      {
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #000;
+      }
+
+      canvas#canvas
+      {
+        display: block;
+        width: 100vw;
+        height: 100vh;
+        outline: none;
+        background-color: black;
+      }
+
+      #loading-screen
+      {
+        position: fixed;
+        inset: 0;
+        background: #000000 url('https://private-user-images.githubusercontent.com/195676354/705592741-cfc445bf-3eff-4796-8aa1-a91dae45f134.png?jwt=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmF3LmdpdGh1YnVzZXJjb250ZW50LmNvbSIsImtleSI6ImtleTUiLCJleHAiOjE3OTgyMTA4ODYsIm5iZiI6MTc5ODIxMDU4NiwicGF0aCI6Ii8xOTU2NzYzNTQvNzA1NTkyNzQxLWNmYzQ0NWJmLTNlZmYtNDc5Ni04YWExLWE5MWRhZTQ1ZjEzNC5wbmc_WC1BbXotQWxnb3JpdGhtPUFXUzQtSE1BQy1TSEEyNTYmWC1BbXotQ3JlZGVudGlhbD1BS0lBVkNPRFlMU0E1M1BRSzRaQSUyRjIwMjYxMjI1JTJGdXMtZWFzdC0xJTJGczMlMkZhd3M0X3JlcXVlc3QmWC1BbXotRGF0ZT0yMDI2MTIyNVQxNDU2MjZaJlgtQW16LUV4cGlyZXM9MzAwJlgtQW16LVNpZ25hdHVyZT1iM2JmNTVjZGExZTM0MWM0MzY5NTk1OWUzNDg2ZjE3NWE3ZDQzZTZlNzZiNGMxNzc3MzhmMTkyZWU4OTdkMmQzJlgtQW16LVNpZ25lZEhlYWRlcnM9aG9zdCZyZXNwb25zZS1jb250ZW50LXR5cGU9aW1hZ2UlMkZwbmcifQ.bl-yXLS-eOXgCLS1VhwybvAN69n-FIBcTffBz6eFcvY');
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
+        color: #fff;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        font-family: sans-serif;
+        z-index: 10;
+      }
+
+      #loading-text
+      {
+        margin-bottom: 12px;
+        font-size: 30px;
+        color: #7c22dc;
+        font-weight: bold;
+      }
+
+      #loading-bar-track
+      {
+        width: 300px;
+        height: 50px;
+        background: #333;
+        border-radius: 3px;
+        overflow: hidden;
+      }
+
+      #loading-bar
+      {
+        height: 100%;
+        width: 0%;
+        background: #7c22dc;
+        transition: width 0.1s linear;
+      }
+
+      #social-links
+      {
+        position: absolute;
+        top: 16px;
+        right: 16px;
+        display: flex;
+        gap: 10px;
+        z-index: 20;
+      }
+
+      #social-links a
+      {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        background: rgba(0, 0, 0, 0.55);
+        color: #fff;
+        text-decoration: none;
+        border: 1px solid rgba(255, 255, 255, 0.15);
+        transition: background 0.15s ease, transform 0.15s ease;
+      }
+
+      #social-links a:hover
+      {
+        background: rgba(255, 255, 255, 0.15);
+        transform: translateY(-1px);
+      }
+
+      #social-links svg
+      {
+        width: 18px;
+        height: 18px;
+        fill: currentColor;
+        flex-shrink: 0;
+      }
+
+    </style>
+
+  </head>
+
+  <body>
+
+    <div id="loading-screen">
+
+      <div id="social-links">
+
+        <a href="https://github.com/Talareeek/Blockbit" target="_blank" rel="noopener noreferrer" title="GitHub">
+          <svg viewBox="0 0 16 16"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38
+            0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01
+            1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95
+            0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27
+            2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82
+            1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2
+            0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8z"/></svg>
+        </a>
+
+        <a href="https://discord.gg/vr8ZVHRvz2" target="_blank" rel="noopener noreferrer" title="Discord">
+          <svg viewBox="0 0 16 16"><path d="M13.545 2.907a13.2 13.2 0 0 0-3.257-1.011.05.05 0 0 0-.052.025c-.141.25-.297.577-.406.833a12.2 12.2 0 0 0-3.658 0 8 8 0 0 0-.412-.833.05.05 0 0 0-.052-.025c-1.125.194-2.22.534-3.257 1.011a.04.04 0 0 0-.021.018C.356 6.024-.213 9.047.066 12.032q.003.022.021.037a13.3 13.3 0 0 0 3.995 2.02.05.05 0 0 0 .056-.019q.463-.63.818-1.329a.05.05 0 0 0-.01-.059l-.018-.011a9 9 0 0 1-1.248-.595.05.05 0 0 1-.02-.066l.015-.019q.127-.095.248-.195a.05.05 0 0 1 .051-.007c2.619 1.196 5.454 1.196 8.041 0a.05.05 0 0 1 .053.007q.121.1.248.195a.05.05 0 0 1-.004.085 8 8 0 0 1-1.249.594.05.05 0 0 0-.03.03.05.05 0 0 0 .003.041c.24.465.515.909.817 1.329a.05.05 0 0 0 .056.019 13.2 13.2 0 0 0 4.001-2.02.05.05 0 0 0 .021-.037c.334-3.451-.559-6.449-2.366-9.106a.03.03 0 0 0-.02-.019m-8.198 7.307c-.789 0-1.438-.724-1.438-1.613s.637-1.613 1.438-1.613c.807 0 1.45.73 1.438 1.613 0 .889-.637 1.613-1.438 1.613m5.316 0c-.788 0-1.438-.724-1.438-1.613s.637-1.613 1.438-1.613c.807 0 1.451.73 1.438 1.613 0 .889-.631 1.613-1.438 1.613"/></svg>
+        </a>
+
+      </div>
+
+      <div id="loading-text">LOADING</div>
+      <div id="loading-bar-track">
+        <div id="loading-bar"></div>
+      </div>
+
+    </div>
+
+    <canvas id="canvas" oncontextmenu="event.preventDefault()" tabindex="-1"></canvas>
+
+    <script src="coi-serviceworker.js"></script>
+
+    <script type="text/javascript">
+      var canvasElement = document.getElementById('canvas');
+      var loadingScreen = document.getElementById('loading-screen');
+      var loadingText = document.getElementById('loading-text');
+      var loadingBar = document.getElementById('loading-bar');
+
+      canvasElement.addEventListener("webglcontextlost", (e) => {
+        alert('WebGL context lost. You will need to reload the page.');
+        e.preventDefault();
+      }, false);
+
+      function setStatus(text) {
+        var m = text.match(/([^(]+)\((\d+(\.\d+)?)\/(\d+)\)/);
+        if (m) {
+          var percent = Math.round((parseFloat(m[2]) / parseFloat(m[4])) * 100);
+          loadingBar.style.width = percent + '%';
+          loadingText.innerHTML = 'Ładowanie... ' + percent + '%';
+        } else if (text) {
+          loadingText.innerHTML = text;
+        }
+      }
+
+#if MODULARIZE && !EXPORT_ES6
+      var moduleArgs = {
+#else
+      var Module = {
+#endif
+        canvas: canvasElement,
+        setStatus: setStatus,
+        totalDependencies: 0,
+        monitorRunDependencies(left) {
+          this.totalDependencies = Math.max(this.totalDependencies, left);
+          setStatus(left ? 'Preparing... (' + (this.totalDependencies - left) + '/' + this.totalDependencies + ')' : '');
+          if (!left) {
+            loadingScreen.style.display = 'none';
+          }
+        }
+      };
+
+      window.onerror = window.onunhandledrejection = () => {
+        loadingText.innerHTML = 'Exception';
+      };
+    </script>
+    {{{ SCRIPT }}}
+#if MODULARIZE && !EXPORT_ES6
+    <script type="text/javascript">
+      {{{ EXPORT_NAME }}}(moduleArgs);
+    </script>
+#endif
+
+  </body>
+</html>
