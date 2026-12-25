@@ -14,7 +14,7 @@ A 2D sandbox game written in **C++20** with **SDL2** and **OpenGL 3.3**, inspire
 ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux-lightgrey)
 
 ## Join the community
-<a href="https://discord.gg/Ayt2abHuN"><img width="75%" alt="discord" src="https://github.com/user-attachments/assets/138cdb9a-fa5a-4546-89d6-eb9e9614f6a2"/></a>
+<a href="https://discord.gg/vr8ZVHRvz2"><img width="75%" alt="discord" src="https://github.com/user-attachments/assets/138cdb9a-fa5a-4546-89d6-eb9e9614f6a2"/></a>
 
 ---
 

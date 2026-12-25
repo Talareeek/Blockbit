@@ -121,6 +121,7 @@ target_link_libraries(Blockbit PRIVATE
     glm::glm PNG::PNG tinyxml2::tinyxml2
     nlohmann_json::nlohmann_json ${BLOCKBIT_WASM_ZSTD} datachannel-wasm)
 target_compile_options(Blockbit PRIVATE -Wall -pthread "SHELL:-s USE_SDL=2")
+
 target_link_options(Blockbit PRIVATE
     "SHELL:-pthread"
     "SHELL:-s PTHREAD_POOL_SIZE=4"
@@ -128,14 +129,19 @@ target_link_options(Blockbit PRIVATE
     "SHELL:-s USE_WEBGL2=1"
     "SHELL:-s FULL_ES3=1"
     "SHELL:-s ALLOW_MEMORY_GROWTH=1"
-    # datachannel-wasm's JS glue reads Module.HEAPU8 when binary messages
-    # arrive over signaling or data channels.
+
     "SHELL:-s EXPORTED_RUNTIME_METHODS=HEAPU8"
     "SHELL:-s FORCE_FILESYSTEM=1"
     "SHELL:-lidbfs.js"
-    # World rendering, GUI state and serialization have substantially deeper
-    # C++ call stacks than Emscripten's 64 KiB default.
+
     "SHELL:-s STACK_SIZE=2097152"
+
     "SHELL:--pre-js ${CMAKE_CURRENT_SOURCE_DIR}/cmake/wasm_persistence.js"
-    "SHELL:--preload-file ${CMAKE_SOURCE_DIR}/resources@/resources")
+    "SHELL:--preload-file ${CMAKE_SOURCE_DIR}/resources@/resources"
+
+    "SHELL:--shell-file ${CMAKE_SOURCE_DIR}/emscripten/shell.html"
+)
+
+set_target_properties(Blockbit PROPERTIES SUFFIX ".html")
+
 set_target_properties(Blockbit PROPERTIES SUFFIX ".html")

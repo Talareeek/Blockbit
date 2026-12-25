@@ -48,6 +48,10 @@ Blockbit
 Blockbit.exe
 /saves/
 /inspector/inspector
+/build-emscripten/
+/emscripten/
+/emsdk/
+
 
 /.vscode/
 .gitignore
