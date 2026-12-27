@@ -895,8 +895,18 @@ void DataChannelServerTransport::send(uint32_t id, std::vector<char> b,
     if (i != peers.end())
       c = lane == TransportLane::Bulk ? i->second.bulk : i->second.realtime;
   }
-  if (c && c->isOpen() && !b.empty())
+  if (c && c->isOpen() && !b.empty()) {
+    // Realtime snapshots are sent at the server tick rate on an unreliable
+    // channel. If a remote peer's SCTP send queue backs up, drop stale
+    // snapshots instead of letting libdatachannel's send queue grow unbounded.
+    if (lane == TransportLane::Realtime &&
+        static_cast<PacketType>(static_cast<uint8_t>(b[0])) == PacketType::Snapshot) {
+      constexpr std::size_t MAX_REALTIME_BUFFERED_BYTES = 128 * 1024;
+      if (c->bufferedAmount() > MAX_REALTIME_BUFFERED_BYTES)
+        return;
+    }
     c->send(reinterpret_cast<const rtc::byte *>(b.data()), b.size());
+  }
 }
 void DataChannelServerTransport::broadcast(const std::vector<char> &b) {
   broadcast(b, TransportLane::Realtime);

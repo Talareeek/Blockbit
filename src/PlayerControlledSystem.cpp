@@ -369,7 +369,6 @@ void PlayerControlledSystem(World& world, float dt)
         }
         else player.eating_time = 0.0f;
         player.since_last_attack += dt;
-        player.dirty = true;
 
         if(player.mid_usage && player.since_last_use >= 0.2f)
         {

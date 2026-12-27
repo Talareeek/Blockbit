@@ -531,7 +531,6 @@ void GameServer::processIncoming()
 
                     auto& player_component = world.getEntity(entity_it->second).getComponent<PlayerControlledComponent>();
                     player_component.cursor_position = {client_snapshot.cursor_x, client_snapshot.cursor_y};
-                    player_component.dirty = true;
 
                     break;
                 }

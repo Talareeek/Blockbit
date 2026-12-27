@@ -35,6 +35,10 @@ namespace
 
         if(!world.isChunkLoaded(t.chunkPosition())) return;
 
+        const bb::Vector2<double> prev_position = t.position;
+        const bb::Vector2<double> prev_velocity = c.velocity;
+        const bool prev_on_ground = c.onGround;
+
         const double damping_x_mult = std::exp(-PhysicsComponent::damping.x * dt);
         const double damping_y_base = -PhysicsComponent::damping.y * dt;
 
@@ -215,8 +219,10 @@ namespace
         c.acceleration = {c.force.x * inv_mass, c.force.y * inv_mass};
         c.force = {0.0, 0.0};
         t.render_position = t.position;
-        c.dirty = true;
-        t.dirty = true;
+        if(c.velocity != prev_velocity || c.onGround != prev_on_ground)
+            c.dirty = true;
+        if(t.position != prev_position)
+            t.dirty = true;
     }
 }
 

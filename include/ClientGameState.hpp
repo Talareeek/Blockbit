@@ -149,6 +149,13 @@ private:
     // ClientData::last_input_seq_applied on the server. Non-decreasing.
     uint64_t last_input_seq_applied = 0;
 
+    // Throttle idle empty InputPackets and unchanged ClientSnapshotPackets
+    // while keeping a short trailing burst after movement/actions stop so the
+    // unreliable realtime channel doesn't leave the server with stale state.
+    uint8_t idle_empty_input_batches_remaining = 0;
+    std::optional<bb::Vector2<double>> last_sent_cursor;
+    std::chrono::steady_clock::time_point last_cursor_sent_at{};
+
     // Replays `pending_inputs` on top of the current (freshly applied) state
     // of the local player entity. Called at the end of applySnapshot once
     // the authoritative TransformComponent/PhysicsComponent have been

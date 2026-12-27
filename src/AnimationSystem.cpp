@@ -20,6 +20,8 @@ void AnimationSystem(World& world, float dt)
         if (clip_it == animation.animations.end()) continue;
 
         auto& clip = clip_it->second;
+        const uint32_t prev_frame = animation.currentFrame;
+        const bb::IntRect prev_uv = render.uv;
 
         animation.timer += dt;
 
@@ -45,7 +47,9 @@ void AnimationSystem(World& world, float dt)
             animation.frameSize
         };
 
-        animation.dirty = true;
-        render.dirty = true;
+        if (animation.currentFrame != prev_frame)
+            animation.dirty = true;
+        if (render.uv.position != prev_uv.position || render.uv.size != prev_uv.size)
+            render.dirty = true;
     }
 }

@@ -1000,10 +1000,29 @@ void ClientGameState::sendTickInputs()
                       std::make_move_iterator(gamepad_frame.end()));
     }
 
-    // We still want to send EMPTY input batches once reconciliation is on —
-    // the seq is used to acknowledge the server's progress and to keep the
-    // pending queue draining even when the player isn't pressing anything.
     const float tick_step = 1.0f / static_cast<float>(tick_rate);
+
+    const bool has_inputs = !inputs.empty();
+    if (has_inputs)
+    {
+        idle_empty_input_batches_remaining = 4;
+    }
+    else if (pending_inputs.empty() && idle_empty_input_batches_remaining == 0)
+    {
+        // Truly idle and already acknowledged by the server — keep local
+        // prediction updated (clears move_intent / regens stamina) without
+        // spamming empty InputPackets at tick_rate.
+        if (local_player_entity_id.has_value() && local_world.doesEntityExist(local_player_entity_id.value()))
+        {
+            applyLocalPlayerInputPrediction(local_world, inputs,
+                                            local_player_entity_id.value(), tick_step);
+        }
+        return;
+    }
+    else if (idle_empty_input_batches_remaining > 0)
+    {
+        --idle_empty_input_batches_remaining;
+    }
 
     const uint64_t seq = next_input_seq++;
 
@@ -1436,6 +1455,7 @@ void ClientGameState::update(float dt)
                       .getComponent<TransformComponent>().center();
         }
         ClientSnapshotPacket packet = {.cursor_x = aim.x, .cursor_y = aim.y};
+        const bb::Vector2<double> sent_cursor = aim;
 #else
         bb::Vector2<double> cursor_world;
         if (gamepad.isCursorActive())
@@ -1455,9 +1475,18 @@ void ClientGameState::update(float dt)
             cursor_world = getMouseWorldPosition(camera, game->getWindow());
         }
         ClientSnapshotPacket packet = {.cursor_x = cursor_world.x, .cursor_y = cursor_world.y};
+        const bb::Vector2<double> sent_cursor = cursor_world;
 #endif
 
-        transport->send(serializePacket(packet));
+        const auto cursor_now = std::chrono::steady_clock::now();
+        const bool cursor_changed = !last_sent_cursor.has_value() || *last_sent_cursor != sent_cursor;
+        const bool cursor_refresh = (cursor_now - last_cursor_sent_at) >= std::chrono::milliseconds(250);
+        if (cursor_changed || cursor_refresh)
+        {
+            transport->send(serializePacket(packet));
+            last_sent_cursor = sent_cursor;
+            last_cursor_sent_at = cursor_now;
+        }
 
         since_last_tick -= tick_step;
     }
