@@ -22,6 +22,13 @@
 #include <functional>
 #include <cstdint>
 
+struct RemovalLogEntry
+{
+    uint64_t tick;
+    UUID id;
+};
+inline std::deque<RemovalLogEntry> removal_log;
+
 enum class ServerMode
 {
     Listen,
@@ -32,6 +39,9 @@ struct ClientData
 {
     std::unordered_set<int> known_chunks;
     std::unordered_set<UUID> known_entities;
+
+    uint64_t last_acked_tick = 0;
+
     PlayerIdentity identity;
 
     std::unique_ptr<ServerView> content_view;
@@ -229,6 +239,7 @@ public:
 
 
     uint16_t getTickRate() const;
+    uint64_t getTick() const { return tick; }
 
     float getTickStep() const;
 

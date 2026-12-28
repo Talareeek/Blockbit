@@ -140,7 +140,7 @@ namespace
     }
 }
 
-void PlayerControlledSystem(World& world, float dt)
+void PlayerControlledSystem(World& world, float dt, uint64_t tick)
 {
     static std::random_device rd;
     static std::mt19937 rng(rd());
@@ -182,7 +182,7 @@ void PlayerControlledSystem(World& world, float dt)
                 {
                     existing->remaining_duration = 180.0f;
                 }
-                effects.dirty = true;
+                effects.markModified(tick);
             }
         }
 
@@ -204,11 +204,11 @@ void PlayerControlledSystem(World& world, float dt)
                     transform.position.x += dir.x * NOCLIP_SPEED * dt;
                     transform.position.y += dir.y * NOCLIP_SPEED * dt;
                     transform.render_position = transform.position;
-                    transform.dirty = true;
+                    transform.markModified(tick);
                 }
 
                 player.jump = false;
-                player.dirty = true;
+                player.markModified(tick);
             }
 
             physics.velocity = {0.0, 0.0};
@@ -227,7 +227,7 @@ void PlayerControlledSystem(World& world, float dt)
                 animation.currentState = desired;
                 animation.currentFrame = 0;
                 animation.timer = 0.0f;
-                animation.dirty = true;
+                animation.markModified(tick);
             }
         }
 
@@ -240,7 +240,7 @@ void PlayerControlledSystem(World& world, float dt)
         if(!player.mid_attack && player.mining_time != 0.0f)
         {
             player.mining_time = 0.0f;
-            player.dirty = true;
+            player.markModified(tick);
         }
 
         if(player.mid_attack)
@@ -258,7 +258,7 @@ void PlayerControlledSystem(World& world, float dt)
                 player.mining_time = 0.0f;
             }
 
-            player.dirty = true;
+            player.markModified(tick);
 
             bb::Vector2i block_position = player.mining_block;
 
@@ -289,7 +289,7 @@ void PlayerControlledSystem(World& world, float dt)
 
                 if(player.mining_time >= block_mining_time && world.getBlock(block_position.x, block_position.y).id != Blocks::Air && blockDatabase[world.getBlock(block_position.x, block_position.y).id].breakable && isBlockInRange(transform, block_position, 4.0f))
                 {
-                    player.dirty = true;
+                    player.markModified(tick);
 
                     const Block broken = world.getBlock(block_position.x, block_position.y);
                     const bool ripe_apple = broken.id == Blocks::Apple_Leaves && LeafState::unpack(broken.metadata).apple;
@@ -318,7 +318,7 @@ void PlayerControlledSystem(World& world, float dt)
                     if(item_data.tool.has_value() && item_data.maxDurability.has_value())
                     {
                         damageItem(inventory.inventory.slots[inventory.selectedSlot], 1);
-                        inventory.dirty = true;
+                        inventory.markModified(tick);
                     }
 
                     player.mining_time = 0.0f;
@@ -356,12 +356,12 @@ void PlayerControlledSystem(World& world, float dt)
                     {
                         hunger.hunger = std::min(hunger.max_hunger, hunger.hunger + std::max(0.0f, food_data.food->hunger));
                         hunger.saturation = std::min(100.0f, hunger.saturation + std::max(0.0f, food_data.food->saturation));
-                        hunger.dirty = true;
+                        hunger.markModified(tick);
                         if (--food_slot.quantity <= 0) food_slot = ItemStack{};
-                        inv.dirty = true;
+                        inv.markModified(tick);
                         player.eating_time = 0.0f;
                     }
-                    player.dirty = true;
+                    player.markModified(tick);
                     continue;
                 }
             }
@@ -419,7 +419,7 @@ void PlayerControlledSystem(World& world, float dt)
                 player.pending_view_opens.push_back(std::make_unique<ServerChestView>(block_position, id));
                 player.mid_usage = false;
                 player.since_last_use = 0.0f;
-                player.dirty = true;
+                player.markModified(tick);
                 continue;
             }
 
@@ -428,7 +428,7 @@ void PlayerControlledSystem(World& world, float dt)
                 player.pending_view_opens.push_back(std::make_unique<ServerCraftingView>(block_position, id));
                 player.mid_usage = false;
                 player.since_last_use = 0.0f;
-                player.dirty = true;
+                player.markModified(tick);
                 continue;
             }
 
@@ -437,7 +437,7 @@ void PlayerControlledSystem(World& world, float dt)
                 player.pending_view_opens.push_back(std::make_unique<ServerUpgradeView>(block_position, id));
                 player.mid_usage = false;
                 player.since_last_use = 0.0f;
-                player.dirty = true;
+                player.markModified(tick);
                 continue;
             }
 
@@ -454,7 +454,7 @@ void PlayerControlledSystem(World& world, float dt)
                     player.pending_view_opens.push_back(std::make_unique<ServerFurnaceView>(block_position, id));
                     player.mid_usage = false;
                     player.since_last_use = 0.0f;
-                    player.dirty = true;
+                    player.markModified(tick);
                     continue;
                 }
             }
@@ -496,7 +496,7 @@ void PlayerControlledSystem(World& world, float dt)
                 if(!collides && canPlaceBlock(world, placing, block_position))
                 {
                     selected.quantity--;
-                    inventory.dirty = true;
+                    inventory.markModified(tick);
 
                     uint16_t placed_metadata = 0;
                     if (placing == Blocks::And_Gate || placing == Blocks::Or_Gate || placing == Blocks::Not_Gate)
@@ -516,14 +516,14 @@ void PlayerControlledSystem(World& world, float dt)
                 // item hasn't been ported yet so the legacy onUse lambda
                 // still runs.
                 if (data.behavior.type != ItemBehaviorType::None)
-                    consumed = dispatchItemUse(data.behavior, world, player.cursor_position, id, selected);
+                    consumed = dispatchItemUse(data.behavior, world, player.cursor_position, id, selected, tick);
                 else
                     consumed = data.onUse(world, player.cursor_position, id, selected);
 
                 if (consumed)
                 {
                     selected.quantity--;
-                    inventory.dirty = true;
+                    inventory.markModified(tick);
                 }
             }
 
@@ -533,13 +533,13 @@ void PlayerControlledSystem(World& world, float dt)
         if(player.drops)
         {
             player.drops = false;
-            player.dirty = true;
+            player.markModified(tick);
 
             auto& stack = inventory.inventory.slots[inventory.selectedSlot];
 
             if(stack.empty()) break;
 
-            inventory.dirty = true;
+            inventory.markModified(tick);
 
             ItemStack to_drop;
             if(player.drops_full_stack || stack.isUnique())
@@ -576,10 +576,10 @@ void PlayerControlledSystem(World& world, float dt)
             }
 
             inventory.selectedSlot %= 9;
-            inventory.dirty = true;
+            inventory.markModified(tick);
 
             player.change_slot = std::nullopt;
-            player.dirty = true;
+            player.markModified(tick);
         }
     }
 }

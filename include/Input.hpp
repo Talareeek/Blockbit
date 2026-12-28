@@ -51,7 +51,7 @@ struct Input
 std::vector<Input> getInputs(const World& world, bb::Vector2<double> camera, const bb::RenderWindow& window);
 std::vector<Input> getInputsFromEvent(const bb::Event& event, bb::Vector2<double> camera, const bb::RenderWindow& window);
 
-void processWorldInputs(World& world, std::vector<Input> inputs, UUID id);
+void processWorldInputs(World& world, std::vector<Input> inputs, UUID id, uint64_t tick);
 
 // Client-side player prediction. Applies ONLY movement-related inputs
 // (MOVE, JUMP) to the local player's physics so motion feels instant;
@@ -59,7 +59,7 @@ void processWorldInputs(World& world, std::vector<Input> inputs, UUID id);
 // correct position via the next snapshot.
 // dt is the tick step: used to mirror the server-side StaminaSystem so the
 // sprint-latch gate (via since_last_drain) stays in sync between snapshots.
-void applyLocalPlayerInputPrediction(World& world, const std::vector<Input>& inputs, UUID id, float dt);
+void applyLocalPlayerInputPrediction(World& world, const std::vector<Input>& inputs, UUID id, float dt, uint64_t tick);
 
 // Applies the player's stored move_intent (last known movement direction +
 // sprint flag) as force every tick, regardless of whether a new input batch
@@ -67,6 +67,6 @@ void applyLocalPlayerInputPrediction(World& world, const std::vector<Input>& inp
 // server (and the client's prediction) keep executing the player's last
 // expressed intent until a new batch changes it. dt is the tick step; used
 // to mirror the StaminaSystem sprint-latch gate between snapshots.
-void applyMoveIntent(World& world, UUID id, float dt);
+void applyMoveIntent(World& world, UUID id, float dt, uint64_t tick);
 
 #endif // INPUT_HPP

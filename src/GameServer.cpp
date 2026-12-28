@@ -294,7 +294,7 @@ void GameServer::syncConnections()
         {
             if (it->second.content_view)
             {
-                it->second.content_view->onClose(world);
+                it->second.content_view->onClose(world, tick);
                 it->second.content_view.reset();
             }
             PlayerIdentity identity = it->second.identity;
@@ -544,7 +544,7 @@ void GameServer::processIncoming()
                     auto& view = client_it->second.content_view;
                     if (!view) break;
 
-                    view->handleViewEvent(world, ViewEventData{view_event.sender, view_event.action, std::move(view_event.payload)});
+                    view->handleViewEvent(world, ViewEventData{view_event.sender, view_event.action, std::move(view_event.payload)}, tick);
 
                     break;
                 }
@@ -557,7 +557,7 @@ void GameServer::processIncoming()
 
                     if (client_it->second.content_view)
                     {
-                        client_it->second.content_view->onClose(world);
+                        client_it->second.content_view->onClose(world, tick);
                         client_it->second.content_view.reset();
                     }
 
@@ -571,6 +571,14 @@ void GameServer::processIncoming()
                     if (client_it == clients.end()) break;
 
                     handleAdminRequest(packet.clientId, client_it->second.identity.display_name, request);
+                    break;
+                }
+                case PacketType::SnapshotAck:
+                {
+                    auto ack = deserializeSnapshotAck(reader);
+                    auto it = clients.find(packet.clientId);
+                    if (it != clients.end() && ack.tick > it->second.last_acked_tick)
+                        it->second.last_acked_tick = ack.tick;
                     break;
                 }
                 default:
@@ -613,11 +621,25 @@ void GameServer::broadcastParticleBursts()
 
 void GameServer::broadcastSnapshot()
 {
+    // Record deletions before clearing world.dead_entities, so a client that
+    // hasn't acked this tick yet still gets told about them on a later tick
+    // (this is the removal-log, needed because a dead entity has no state
+    // left to re-read the way last_modified_tick lets us do for components).
+    for (UUID id : world.dead_entities)
+    {
+        removal_log.push_back({tick, id});
+    }
+
+    const uint64_t retention_ticks = tick_rate * 5; // keep ~5s of removal history
+    while (!removal_log.empty() && removal_log.front().tick + retention_ticks < tick)
+    {
+        removal_log.pop_front();
+    }
+
     if (clients.empty())
     {
         world.new_entities.clear();
         world.dead_entities.clear();
-        for (auto& [id, entity] : world.getEntities()) entity.clearDirty();
         return;
     }
 
@@ -625,6 +647,11 @@ void GameServer::broadcastSnapshot()
 
     for (auto& [client_id, data] : clients)
     {
+        if (!removal_log.empty() && data.last_acked_tick != 0 && data.last_acked_tick < removal_log.front().tick)
+        {
+            data.known_entities.clear();
+        }
+
         SnapshotPacket snapshot;
         snapshot.tick = tick;
         snapshot.last_input_seq = data.last_input_seq_applied;
@@ -636,7 +663,7 @@ void GameServer::broadcastSnapshot()
         {
             if (data.known_entities.contains(id))
             {
-                Tag update = entity.serializeForClientUpdate();
+                Tag update = entity.serializeForClientUpdate(data.last_acked_tick);
                 if (!update.get<TagCompound>().empty())
                 {
                     snapshot.updated_entities.emplace(id, std::move(update));
@@ -649,21 +676,19 @@ void GameServer::broadcastSnapshot()
             }
         }
 
-        for (UUID id : world.dead_entities)
+        for (const auto& entry : removal_log)
         {
-            if (data.known_entities.erase(id) > 0)
+            if (entry.tick > data.last_acked_tick && data.known_entities.erase(entry.id) > 0)
             {
-                snapshot.removed_entities.insert(id);
+                snapshot.removed_entities.insert(entry.id);
             }
         }
 
-        transport->send(client_id, serializePacket(snapshot));
+        transport->send(client_id, serializePacket(snapshot), TransportLane::Realtime);
     }
 
     world.new_entities.clear();
     world.dead_entities.clear();
-
-    for (auto& [id, entity] : world.getEntities()) entity.clearDirty();
 }
 
 void GameServer::dispatchPendingViewOpens()
@@ -687,12 +712,12 @@ void GameServer::dispatchPendingViewOpens()
 
             ViewType type = requested->type();
 
-            if (data.content_view) data.content_view->onClose(world);
+            if (data.content_view) data.content_view->onClose(world, tick);
             data.content_view = std::move(requested);
 
             transport->send(client_id, serializePacket(OpenViewPacket{type}));
 
-            data.content_view->onOpen(world);
+            data.content_view->onOpen(world, tick);
 
             // Any content updates the view queued in its constructor are
             // flushed in updateContentViews() right after this.
@@ -708,13 +733,13 @@ void GameServer::updateContentViews()
 
         if (data.content_view->shouldClose(world))
         {
-            data.content_view->onClose(world);
+            data.content_view->onClose(world, tick);
             data.content_view.reset();
             transport->send(client_id, serializePacket(CloseViewPacket{}));
             continue;
         }
 
-        data.content_view->update(world);
+        data.content_view->update(world, tick);
 
         auto updates = data.content_view->drainPendingContentUpdates();
 
@@ -754,6 +779,8 @@ void GameServer::update(float dt)
     {
         notifications.update(dt);
         update_clock.restart();
+
+        ++tick;
 
         syncConnections();
         processIncoming();
@@ -797,7 +824,7 @@ void GameServer::update(float dt)
                 auto& batch = queue.front();
                 if (batch.seq > client_it->second.last_input_seq_applied)
                     client_it->second.last_input_seq_applied = batch.seq;
-                processWorldInputs(world, std::move(batch.inputs), iterator->second);
+                processWorldInputs(world, std::move(batch.inputs), iterator->second, tick);
                 queue.pop_front();
             }
 
@@ -806,27 +833,27 @@ void GameServer::update(float dt)
             // view of player motion from "impulsive bursts whenever a batch
             // lands" into a continuous drive: the player's last expressed
             // direction stays in effect until a new batch overwrites it.
-            applyMoveIntent(world, iterator->second, dt);
+            applyMoveIntent(world, iterator->second, dt, tick);
         }
 
         ChunkLoadSystem(world, dt);
-        AISystem(world, dt);
-        ExplosiveSystem(world, dt);
-        EffectsSystem(world, dt);
-        OxygenSystem(world, dt);
-        HungerSystem(world, dt);
-        HealthSystem(world, dt);
-        StaminaSystem(world, dt);
-        PhysicsSystem(world, dt);
+        AISystem(world, dt, tick);
+        ExplosiveSystem(world, dt, tick);
+        EffectsSystem(world, dt, tick);
+        OxygenSystem(world, dt, tick);
+        HungerSystem(world, dt, tick);
+        HealthSystem(world, dt, tick);
+        StaminaSystem(world, dt, tick);
+        PhysicsSystem(world, dt, tick);
         FallingBlockSystem(world);
-        PlayerControlledSystem(world, dt);
-        InventorySystem(world);
+        PlayerControlledSystem(world, dt, tick);
+        InventorySystem(world, tick);
         ChunkUnloadSystem(world);
         DaycycleSystem(world, dt);
-        WeatherSystem(world, dt);
-        AnimationSystem(world, dt);
+        WeatherSystem(world, dt, tick);
+        AnimationSystem(world, dt, tick);
 
-        TransformSystem(world);
+        TransformSystem(world, tick);
 
         for(auto& [client_id, data] : clients)
         {
@@ -835,7 +862,7 @@ void GameServer::update(float dt)
 
             if (data.content_view)
             {
-                data.content_view->onClose(world);
+                data.content_view->onClose(world, tick);
                 data.content_view.reset();
                 transport->send(client_id, serializePacket(CloseViewPacket{}));
             }
@@ -859,8 +886,6 @@ void GameServer::update(float dt)
         }
 
         MobSpawnSystem(world, dt);
-
-        tick++;
 
         updatePlayerEntityConnections();
 
@@ -1580,7 +1605,7 @@ void GameServer::handleAdminRequest(uint32_t client_id, const std::string& nickn
                     {
                         if (compound.find(component->name()) != compound.end())
                         {
-                            component->dirty = true;
+                            component->markModified(tick);
                         }
                     }
                 }

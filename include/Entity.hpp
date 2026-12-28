@@ -37,8 +37,17 @@ public:
     template<typename T>
     void addComponent(T component)
     {
-        static_assert(std::is_base_of<Component, T>::value, "T must derive from Component");
+        static_assert(std::is_base_of<Component, T>::value, "[EXCEPTION] T must derive from Component");
         components[typeid(T)] = std::make_unique<T>(std::move(component));
+    }
+
+    template<typename T>
+    void addComponent(T component, uint64_t tick)
+    {
+        static_assert(std::is_base_of<Component, T>::value, "[EXCEPTION] T must derive from Component");
+        auto ptr = std::make_unique<T>(std::move(component));
+        ptr->markModified(tick);
+        components[typeid(T)] = std::move(ptr);
     }
 
     template<typename T>
@@ -63,18 +72,16 @@ public:
     void deserializeFromStorage(Tag& tag);
 
     Tag serializeForClientInit() const;
-    Tag serializeForClientUpdate() const;
+    Tag serializeForClientUpdate(uint64_t since_tick) const;
 
     void deserializeFromClientInit(Tag& tag);
 
     void applyUpdate(const Tag& tag);
-    void clearDirty();
 
     Entity cloneAs(UUID newId) const
     {
         Entity e(newId);
-        for (auto& [type, comp] : components)
-            e.components[type] = comp->clone();
+        for (auto& [type, comp] : components) e.components[type] = comp->clone();
         return e;
     }
 };

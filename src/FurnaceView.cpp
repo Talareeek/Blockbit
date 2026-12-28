@@ -115,7 +115,7 @@ ItemStack* ServerFurnaceView::resolveSlotTarget(World& world, uint16_t slot)
     return &inventory->inventory.slots[index];
 }
 
-void ServerFurnaceView::handleLeftClick(World& world, uint16_t slot)
+void ServerFurnaceView::handleLeftClick(World& world, uint16_t slot, uint64_t tick)
 {
     ItemStack* target = resolveSlotTarget(world, slot);
     if (!target) return;
@@ -149,12 +149,12 @@ void ServerFurnaceView::handleLeftClick(World& world, uint16_t slot)
         std::swap(stack, cursor_stack);
     }
 
-    if (auto* inv = getInventoryComponent(world, inventory_owner)) inv->dirty = true;
+    if (auto* inv = getInventoryComponent(world, inventory_owner)) inv->markModified(tick);
     if (slot < FURNACE_VIEW_PLAYER_OFFSET)
         if (auto* furnace = getFurnace(world, furnace_position)) furnace->dirty = true;
 }
 
-void ServerFurnaceView::handleRightClick(World& world, uint16_t slot)
+void ServerFurnaceView::handleRightClick(World& world, uint16_t slot, uint64_t tick)
 {
     ItemStack* target = resolveSlotTarget(world, slot);
     if (!target) return;
@@ -207,23 +207,23 @@ void ServerFurnaceView::handleRightClick(World& world, uint16_t slot)
         std::swap(stack, cursor_stack);
     }
 
-    if (auto* inv = getInventoryComponent(world, inventory_owner)) inv->dirty = true;
+    if (auto* inv = getInventoryComponent(world, inventory_owner)) inv->markModified(tick);
     if (slot < FURNACE_VIEW_PLAYER_OFFSET)
         if (auto* furnace = getFurnace(world, furnace_position)) furnace->dirty = true;
 }
 
-void ServerFurnaceView::handleViewEvent(World& world, const ViewEventData& event_data)
+void ServerFurnaceView::handleViewEvent(World& world, const ViewEventData& event_data, uint64_t tick)
 {
     if (event_data.sender >= FURNACE_VIEW_CURSOR_SLOT) return;
 
     switch (static_cast<FurnaceViewAction>(event_data.action))
     {
-        case FurnaceViewAction::LeftClick:  handleLeftClick(world, event_data.sender);  break;
-        case FurnaceViewAction::RightClick: handleRightClick(world, event_data.sender); break;
+        case FurnaceViewAction::LeftClick:  handleLeftClick(world, event_data.sender, tick);  break;
+        case FurnaceViewAction::RightClick: handleRightClick(world, event_data.sender, tick); break;
     }
 }
 
-void ServerFurnaceView::update(World& world)
+void ServerFurnaceView::update(World& world, uint64_t tick)
 {
     FurnaceBlockEntity* furnace = getFurnace(world, furnace_position);
     InventoryComponent* inventory = getInventoryComponent(world, inventory_owner);
@@ -276,7 +276,7 @@ void ServerFurnaceView::update(World& world)
     }
 }
 
-void ServerFurnaceView::onOpen(World& world)
+void ServerFurnaceView::onOpen(World& world, uint64_t tick)
 {
     FurnaceBlockEntity* furnace = getFurnace(world, furnace_position);
     InventoryComponent* inventory = getInventoryComponent(world, inventory_owner);
@@ -315,7 +315,7 @@ void ServerFurnaceView::onOpen(World& world)
     pushSlotUpdate(FURNACE_VIEW_CURSOR_SLOT, cursor_stack);
 }
 
-void ServerFurnaceView::onClose(World& world)
+void ServerFurnaceView::onClose(World& world, uint64_t tick)
 {
     if (FurnaceBlockEntity* furnace = getFurnace(world, furnace_position))
     {
@@ -330,7 +330,7 @@ void ServerFurnaceView::onClose(World& world)
 
     auto& inventory = player.getComponent<InventoryComponent>().inventory;
     ItemStack leftover = inventory.addStackWithLeftover(cursor_stack);
-    player.getComponent<InventoryComponent>().dirty = true;
+    player.getComponent<InventoryComponent>().markModified(tick);
 
     cursor_stack = {Items::None, 0};
 

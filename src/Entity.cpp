@@ -63,20 +63,6 @@ Tag Entity::serializeForClientInit() const
     return Tag(compound);
 }
 
-Tag Entity::serializeForClientUpdate() const
-{
-    TagCompound compound;
-
-    for (const auto& [type_index, component] : components)
-    {
-        if (component->side() == ComponentSide::Server) continue;
-        if (!component->dirty) continue;
-        compound[component->name()] = component->serializeForTransport();
-    }
-
-    return Tag(compound);
-}
-
 void Entity::applyUpdate(const Tag& tag)
 {
     const TagCompound& compound = tag.get<TagCompound>();
@@ -87,14 +73,6 @@ void Entity::applyUpdate(const Tag& tag)
         if (it == compound.end()) continue;
 
         component->deserializeFromTransport(it->second);
-    }
-}
-
-void Entity::clearDirty()
-{
-    for (auto& [type_index, component] : components)
-    {
-        component->dirty = false;
     }
 }
 
@@ -302,4 +280,18 @@ void Entity::deserializeFromClientInit(Tag& tag)
             addComponent<EffectsComponent>(c);
         }
     }
+}
+
+Tag Entity::serializeForClientUpdate(uint64_t since_tick) const
+{
+    TagCompound compound;
+
+    for (const auto& [type_index, component] : components)
+    {
+        if (component->side() == ComponentSide::Server) continue;
+        if (component->last_modified_tick <= since_tick) continue;
+        compound[component->name()] = component->serializeForTransport();
+    }
+
+    return Tag(compound);
 }

@@ -7,8 +7,7 @@
 
 #include <algorithm>
 #include <cmath>
-#include <codecvt>
-#include <locale>
+#include <cstdint>
 #include <stdexcept>
 #include <string>
 

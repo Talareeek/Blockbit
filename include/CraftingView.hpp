@@ -44,10 +44,10 @@ private:
 
     void pushSlotUpdate(uint16_t target, const ItemStack& stack);
 
-    void handleLeftClick(World& world, uint16_t slot);
-    void handleRightClick(World& world, uint16_t slot);
-    void handleCraft(World& world, const ItemStack& requested);
-    void handleCraftAll(World& world, const ItemStack& requested);
+    void handleLeftClick(World& world, uint16_t slot, uint64_t tick);
+    void handleRightClick(World& world, uint16_t slot, uint64_t tick);
+    void handleCraft(World& world, const ItemStack& requested, uint64_t tick);
+    void handleCraftAll(World& world, const ItemStack& requested, uint64_t tick);
 
     static bool decodeStack(const std::vector<uint8_t>& payload, ItemStack& out);
 
@@ -57,10 +57,10 @@ public:
 
     ViewType type() const override { return ViewType::Crafting; }
 
-    void handleViewEvent(World& world, const ViewEventData& event_data) override;
-    void update(World& world) override;
-    void onOpen(World& world) override;
-    void onClose(World& world) override;
+    void handleViewEvent(World& world, const ViewEventData& event_data, uint64_t tick) override;
+    void update(World& world, uint64_t tick) override;
+    void onOpen(World& world, uint64_t tick) override;
+    void onClose(World& world, uint64_t tick) override;
     bool shouldClose(World& world) const override;
 
     std::deque<SetContentData> drainPendingContentUpdates() override;

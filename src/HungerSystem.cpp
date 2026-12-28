@@ -26,7 +26,7 @@ void applyExhaustion(HungerComponent& hunger)
 }
 }
 
-void HungerSystem(ServerWorld& world, float dt)
+void HungerSystem(ServerWorld& world, float dt, uint64_t tick)
 {
     for(auto& [id, entity] : world.getEntities())
     {
@@ -78,7 +78,7 @@ void HungerSystem(ServerWorld& world, float dt)
                       health.health < health.max_health)
                 {
                     ++health.health;
-                    health.dirty = true;
+                    health.markModified(tick);
                     hunger.exhaustion += HungerComponent::REGENERATION_EXHAUSTION;
                     hunger.regeneration_accumulator -= REGENERATION_INTERVAL;
                     applyExhaustion(hunger);
@@ -102,7 +102,7 @@ void HungerSystem(ServerWorld& world, float dt)
                     hunger.damage_accumulator -= static_cast<float>(damage);
                     health.health = health.health > damage ? health.health - damage : 0;
                     health.since_last_damaged = 0.0f;
-                    health.dirty = true;
+                    health.markModified(tick);
                 }
             }
         }
@@ -110,6 +110,6 @@ void HungerSystem(ServerWorld& world, float dt)
         if(previous_hunger != hunger.hunger ||
            previous_saturation != hunger.saturation ||
            previous_exhaustion != hunger.exhaustion)
-            hunger.dirty = true;
+            hunger.markModified(tick);
     }
 }

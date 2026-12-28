@@ -87,7 +87,7 @@ namespace
         return -1;
     }
 
-    void trySpawnLightning(ServerWorld& world, float dt)
+    void trySpawnLightning(ServerWorld& world, float dt, uint64_t tick)
     {
         // One Bernoulli trial per loaded chunk per tick, probability scaled by
         // dt. Thunder is a precondition — lightning can't strike in clear or
@@ -124,19 +124,19 @@ namespace
             TransformComponent transform(
                 bb::Vector2<double>{static_cast<double>(wx), static_cast<double>(top_y + 1)},
                 bb::Vector2<double>{0.2, 1.0});
-            bolt.addComponent<TransformComponent>(std::move(transform));
+            bolt.addComponent<TransformComponent>(std::move(transform), tick);
 
             LightningBoltComponent lightning;
             lightning.lifetime_remaining = LIGHTNING_LIFETIME_SECONDS;
             lightning.seed               = static_cast<uint32_t>(rng()());
             lightning.height             = randomInRange(32.0f, 48.0f);
-            bolt.addComponent<LightningBoltComponent>(std::move(lightning));
+            bolt.addComponent<LightningBoltComponent>(std::move(lightning), tick);
 
             world.addEntity(std::move(bolt));
         }
     }
 
-    void tickLightningEntities(ServerWorld& world, float dt)
+    void tickLightningEntities(ServerWorld& world, float dt, uint64_t tick)
     {
         std::vector<UUID> to_remove;
 
@@ -146,7 +146,7 @@ namespace
 
             auto& bolt = entity.getComponent<LightningBoltComponent>();
             bolt.lifetime_remaining -= dt;
-            bolt.dirty = true;
+            bolt.markModified(tick);
 
             if (bolt.lifetime_remaining <= 0.0f) to_remove.push_back(id);
         }
@@ -155,7 +155,7 @@ namespace
     }
 }
 
-void WeatherSystem(ServerWorld& world, float dt)
+void WeatherSystem(ServerWorld& world, float dt, uint64_t tick)
 {
     // Distinguish "timer legitimately expired" from "timer was never seeded"
     // (fresh world or old save without the field). Only the former should
@@ -170,6 +170,6 @@ void WeatherSystem(ServerWorld& world, float dt)
         world.weatherTimer = rollDurationFor(world.weather);
     }
 
-    if (world.weather == WeatherState::Thunder) trySpawnLightning(world, dt);
-    tickLightningEntities(world, dt);
+    if (world.weather == WeatherState::Thunder) trySpawnLightning(world, dt, tick);
+    tickLightningEntities(world, dt, tick);
 }

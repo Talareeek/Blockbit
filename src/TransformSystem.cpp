@@ -5,7 +5,7 @@
 #include "../include/Entity.hpp"
 #include "../include/ServerWorld.hpp"
 
-void TransformSystem(ServerWorld& world)
+void TransformSystem(ServerWorld& world, uint64_t tick)
 {
     for(auto& [id, entity] : world.getEntities())
     {
@@ -53,7 +53,7 @@ void TransformSystem(ServerWorld& world)
 
             health.health -= 1;
             health.since_last_damaged = 0.0f;
-            health.dirty = true;
+            health.markModified(tick);
         }
     }
 }

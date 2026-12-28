@@ -498,8 +498,7 @@ std::unordered_map<std::wstring, Command> commandDatabase =
             }
 
             auto& transform = target.getComponent<TransformComponent>();
-            transform.teleport(destination);
-            transform.dirty = true;
+            transform.teleport(destination, server.getTick());
 
             std::wostringstream msg;
             msg << L"Teleported " << utf8tow(target_nick)
@@ -544,7 +543,7 @@ std::unordered_map<std::wstring, Command> commandDatabase =
 
             auto& inv_component = target.getComponent<InventoryComponent>();
             bool fully_added = addItem(inv_component.inventory, *item_id, quantity);
-            inv_component.dirty = true;
+            inv_component.markModified(server.getTick());
 
             std::wostringstream msg;
             msg << L"Gave " << quantity << L"x " << utf8tow(itemDatabase[*item_id].name)
@@ -641,7 +640,7 @@ std::unordered_map<std::wstring, Command> commandDatabase =
                 }
                 ++given;
             }
-            inv_component.dirty = true;
+            inv_component.markModified(server.getTick());
 
             std::wostringstream msg;
             msg << L"Gave " << given << L"x Magic Bottle (" << effect_name
@@ -937,7 +936,7 @@ std::unordered_map<std::wstring, Command> commandDatabase =
                 throw CommandException{"Entity has no PhysicsComponent."};
 
             entity.getComponent<PhysicsComponent>().velocity += bb::Vector2<double>(x, y);
-            entity.getComponent<PhysicsComponent>().dirty = true;
+            entity.getComponent<PhysicsComponent>().markModified(requireServer(context).getTick());
         }
     }},
 
@@ -1079,13 +1078,13 @@ std::unordered_map<std::wstring, Command> commandDatabase =
 
             player.noclip = !player.noclip;
             player.jump = false;
-            player.dirty = true;
+            player.markModified(server.getTick());
 
             physics.isStatic = player.noclip;
             physics.isGravityActive = !player.noclip;
             physics.velocity = {0.0f, 0.0f};
             physics.force = {0.0f, 0.0f};
-            physics.dirty = true;
+            physics.markModified(server.getTick());
 
             std::wstring state = player.noclip ? L"enabled" : L"disabled";
             context.reply(L"Noclip " + state + L" for " + utf8tow(target_nick));

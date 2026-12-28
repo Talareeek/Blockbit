@@ -6,7 +6,7 @@
 #include <algorithm>
 #include <vector>
 
-void EffectsSystem(ServerWorld& world, float dt)
+void EffectsSystem(ServerWorld& world, float dt, uint64_t tick)
 {
     for (auto& [id, entity] : world.getEntities())
     {
@@ -26,7 +26,7 @@ void EffectsSystem(ServerWorld& world, float dt)
 
             if (instance.since_last_tick >= instance.interval)
             {
-                EffectRegistry::tick(instance.id, world, entity, instance, dt);
+                EffectRegistry::tick(instance.id, world, entity, instance, dt, tick);
                 instance.since_last_tick = 0.0f;
                 mutated = true;
             }
@@ -48,6 +48,6 @@ void EffectsSystem(ServerWorld& world, float dt)
 
         if (effects.effects.size() != before) mutated = true;
 
-        if (mutated) effects.dirty = true;
+        if (mutated) effects.markModified(tick);
     }
 }

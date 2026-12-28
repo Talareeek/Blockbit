@@ -153,7 +153,7 @@ namespace
     constexpr float AI_MAX_CHASE_RANGE_MUL = 2.0f;
 }
 
-void AISystem(ServerWorld& world, float dt)
+void AISystem(ServerWorld& world, float dt, uint64_t tick)
 {
     auto& entities = world.getEntities();
     auto players = collectValidPlayers(world);
@@ -175,7 +175,7 @@ void AISystem(ServerWorld& world, float dt)
         if (ai.moveSpeedFactor <= 0.0f)
         {
             ai.moveSpeedFactor = 0.82f + frand01() * 0.36f;
-            ai.dirty = true;
+            ai.markModified(tick);
         }
 
         ai.stateTimer    += dt;
@@ -310,12 +310,12 @@ void AISystem(ServerWorld& world, float dt)
                                         ? hp.health - AIComponent::ATTACK_DAMAGE
                                         : 0;
                             hp.since_last_damaged = 0.0f;
-                            hp.dirty = true;
+                            hp.markModified(tick);
 
                             auto& tp = te->getComponent<PhysicsComponent>();
                             tp.velocity.x += static_cast<double>(dir) * AI_KNOCKBACK_X;
                             tp.velocity.y  = std::max(tp.velocity.y, AI_KNOCKBACK_Y);
-                            tp.dirty = true;
+                            tp.markModified(tick);
                         }
                     }
                     ai.attackCooldown = AIComponent::ATTACK_INTERVAL;
@@ -345,7 +345,7 @@ void AISystem(ServerWorld& world, float dt)
             }
         }
 
-        if (moved) physics.dirty = true;
+        if (moved) physics.markModified(tick);
 
         if (entity.hasComponent<AnimationComponent>())
         {
@@ -366,9 +366,9 @@ void AISystem(ServerWorld& world, float dt)
             }
 
             if (prev_state != animation.currentState || prev_dir != animation.direction)
-                animation.dirty = true;
+                animation.markModified(tick);
         }
 
-        if (old_state != ai.state) ai.dirty = true;
+        if (old_state != ai.state) ai.markModified(tick);
     }
 }

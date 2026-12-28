@@ -22,8 +22,8 @@ struct TransformComponent : public Component
 
     bb::Vector2<double> render_position;
 
-    void teleport(const bb::Vector2<double>& position);
-    void move(const bb::Vector2<double>& offset);
+    void teleport(const bb::Vector2<double>& position, uint64_t tick);
+    void move(const bb::Vector2<double>& offset, uint64_t tick);
 
     TransformComponent() = default;
 

@@ -3,6 +3,6 @@
 
 #include "ServerWorld.hpp"
 
-extern void ExplosiveSystem(ServerWorld& world, float dt);
+extern void ExplosiveSystem(ServerWorld& world, float dt, uint64_t tick);
 
 #endif // EXPLOSIVE_SYSTEM_HPP

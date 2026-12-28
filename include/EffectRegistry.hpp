@@ -24,9 +24,9 @@ struct EffectDefinition
 
     // Fired once per `instance.interval` seconds by EffectsSystem. The registry
     // is responsible for doing whatever the effect does (damaging, healing,
-    // spawning particles, etc.) and flipping component `dirty` flags on
+    // spawning particles, etc.) and marking touched components modified on
     // whatever it touched.
-    std::function<void(World& world, Entity& entity, EffectInstance& instance, float dt)> tick;
+    std::function<void(World& world, Entity& entity, EffectInstance& instance, float dt, uint64_t tick)> tick;
 };
 
 class EffectRegistry
@@ -42,7 +42,7 @@ public:
     static bool contains(EffectID id);
     static const EffectDefinition& get(EffectID id);
 
-    static void tick(EffectID id, World& world, Entity& entity, EffectInstance& instance, float dt);
+    static void tick(EffectID id, World& world, Entity& entity, EffectInstance& instance, float dt, uint64_t tick);
 };
 
 #endif // EFFECT_REGISTRY_HPP

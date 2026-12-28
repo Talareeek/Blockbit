@@ -8,7 +8,7 @@
 #include <algorithm>
 #include <vector>
 
-void InventorySystem(ServerWorld& world)
+void InventorySystem(ServerWorld& world, uint64_t tick)
 {
     {
         std::vector<UUID> item_ids;
@@ -57,10 +57,10 @@ void InventorySystem(ServerWorld& world)
                 bItem.item.quantity -= move;
 
                 bb::Vector2<double> midCenter = (aCenter + bCenter) / 2.0;
-                aTransform.teleport(midCenter - aTransform.size / 2.0);
+                aTransform.teleport(midCenter - aTransform.size / 2.0, tick);
 
-                aItem.dirty = true;
-                bItem.dirty = true;
+                aItem.markModified(tick);
+                bItem.markModified(tick);
 
                 if(bItem.item.quantity == 0)
                 {
@@ -92,15 +92,15 @@ void InventorySystem(ServerWorld& world)
             if(itemTransform.intersects(inventoryTransform.position, inventoryTransform.size))
             {
                 item.item = inventory.inventory.addItemWithLeftover(item.item.itemID, item.item.quantity);
-                item.dirty = true;
-                inventory.dirty = true;
+                item.markModified(tick);
+                inventory.markModified(tick);
             }
         }
 
         if(item.item.empty())
         {
             entity.getComponent<ItemComponent>() = ItemComponent{{Items::None, 0}};
-            item.dirty = true;
+            item.markModified(tick);
         }
     }
 

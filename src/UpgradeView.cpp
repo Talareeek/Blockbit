@@ -107,7 +107,7 @@ ItemStack* ServerUpgradeView::resolveSlotTarget(World& world, uint16_t slot)
     return &inv->inventory.slots[index];
 }
 
-void ServerUpgradeView::takeOutput(World& world)
+void ServerUpgradeView::takeOutput(World& world, uint64_t tick)
 {
     if (!isUpgradableTool(input_stack.itemID) || input_stack.quantity == 0) return;
 
@@ -146,14 +146,14 @@ void ServerUpgradeView::takeOutput(World& world)
     ruby_stack.quantity -= cost;
     if (ruby_stack.quantity == 0) ruby_stack = {Items::None, 0};
 
-    if (auto* inv = getInventoryComponent(world, inventory_owner)) inv->dirty = true;
+    if (auto* inv = getInventoryComponent(world, inventory_owner)) inv->markModified(tick);
 }
 
-void ServerUpgradeView::handleLeftClick(World& world, uint16_t slot)
+void ServerUpgradeView::handleLeftClick(World& world, uint16_t slot, uint64_t tick)
 {
     if (slot == UPGRADE_VIEW_OUTPUT_SLOT)
     {
-        takeOutput(world);
+        takeOutput(world, tick);
         return;
     }
 
@@ -200,10 +200,10 @@ void ServerUpgradeView::handleLeftClick(World& world, uint16_t slot)
         std::swap(stack, cursor_stack);
     }
 
-    if (auto* inv = getInventoryComponent(world, inventory_owner)) inv->dirty = true;
+    if (auto* inv = getInventoryComponent(world, inventory_owner)) inv->markModified(tick);
 }
 
-void ServerUpgradeView::handleRightClick(World& world, uint16_t slot)
+void ServerUpgradeView::handleRightClick(World& world, uint16_t slot, uint64_t tick)
 {
     if (slot == UPGRADE_VIEW_OUTPUT_SLOT) return;
 
@@ -268,21 +268,21 @@ void ServerUpgradeView::handleRightClick(World& world, uint16_t slot)
         std::swap(stack, cursor_stack);
     }
 
-    if (auto* inv = getInventoryComponent(world, inventory_owner)) inv->dirty = true;
+    if (auto* inv = getInventoryComponent(world, inventory_owner)) inv->markModified(tick);
 }
 
-void ServerUpgradeView::handleViewEvent(World& world, const ViewEventData& event_data)
+void ServerUpgradeView::handleViewEvent(World& world, const ViewEventData& event_data, uint64_t tick)
 {
     if (event_data.sender >= UPGRADE_VIEW_CURSOR_SLOT) return;
 
     switch (static_cast<UpgradeViewAction>(event_data.action))
     {
-        case UpgradeViewAction::LeftClick:  handleLeftClick(world, event_data.sender);  break;
-        case UpgradeViewAction::RightClick: handleRightClick(world, event_data.sender); break;
+        case UpgradeViewAction::LeftClick:  handleLeftClick(world, event_data.sender, tick);  break;
+        case UpgradeViewAction::RightClick: handleRightClick(world, event_data.sender, tick); break;
     }
 }
 
-void ServerUpgradeView::update(World& world)
+void ServerUpgradeView::update(World& world, uint64_t tick)
 {
     if (!(last_input == input_stack))
     {
@@ -322,7 +322,7 @@ void ServerUpgradeView::update(World& world)
     }
 }
 
-void ServerUpgradeView::onOpen(World& world)
+void ServerUpgradeView::onOpen(World& world, uint64_t tick)
 {
     last_input  = input_stack;
     last_ruby   = ruby_stack;
@@ -346,7 +346,7 @@ void ServerUpgradeView::onOpen(World& world)
     pushSlotUpdate(UPGRADE_VIEW_CURSOR_SLOT, cursor_stack);
 }
 
-void ServerUpgradeView::onClose(World& world)
+void ServerUpgradeView::onClose(World& world, uint64_t tick)
 {
     if (!world.doesEntityExist(inventory_owner)) return;
 
@@ -371,7 +371,7 @@ void ServerUpgradeView::onClose(World& world)
     reclaim(ruby_stack);
     reclaim(cursor_stack);
 
-    player.getComponent<InventoryComponent>().dirty = true;
+    player.getComponent<InventoryComponent>().markModified(tick);
 }
 
 bool ServerUpgradeView::shouldClose(World& world) const

@@ -17,6 +17,7 @@ bool dispatchItemUse(const ItemBehavior& behavior,
                      World& world,
                      bb::Vector2<double> mouse,
                      UUID user,
-                     const ItemStack& stack);
+                     const ItemStack& stack,
+                     uint64_t tick);
 
 #endif // ITEM_BEHAVIOR_HPP

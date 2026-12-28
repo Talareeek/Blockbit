@@ -10,7 +10,7 @@
 
 #include <algorithm>
 
-void HealthSystem(ServerWorld& world, float dt)
+void HealthSystem(ServerWorld& world, float dt, uint64_t tick)
 {
     std::vector<UUID> toDelete;
 
@@ -37,13 +37,13 @@ void HealthSystem(ServerWorld& world, float dt)
             {
                 health.since_last_damaged = HealthComponent::DAMAGE_FLASH_DURATION;
             }
-            health.dirty = true;
+            health.markModified(tick);
         }
 
         if(health.max_health > health.base_max_health)
         {
             health.base_max_health = health.max_health;
-            health.dirty = true;
+            health.markModified(tick);
         }
 
         if(health.max_health < health.base_max_health)
@@ -65,7 +65,7 @@ void HealthSystem(ServerWorld& world, float dt)
                 {
                     health.max_health += 1;
                     health.since_last_restore -= RESTORE_INTERVAL;
-                    health.dirty = true;
+                    health.markModified(tick);
                 }
                 if(health.max_health >= health.base_max_health) health.since_last_restore = 0.0f;
             }

@@ -5,6 +5,6 @@
 #include "Entity.hpp"
 #include <vector>
 
-extern void InventorySystem(ServerWorld& world);
+extern void InventorySystem(ServerWorld& world, uint64_t tick);
 
 #endif // INVENTORY_SYSTEM_HPP

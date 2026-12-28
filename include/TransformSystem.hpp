@@ -3,6 +3,6 @@
 
 #include "ServerWorld.hpp"
 
-extern void TransformSystem(ServerWorld& world);
+extern void TransformSystem(ServerWorld& world, uint64_t tick);
 
 #endif // TRANSFORM_SYSTEM_HPP

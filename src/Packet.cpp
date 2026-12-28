@@ -893,3 +893,17 @@ ParticleBurstPacket deserializeParticleBurst(PacketReader& r)
     p.arg      = r.readString();
     return p;
 }
+
+std::vector<char> serializePacket(const SnapshotAckPacket& p)
+{
+    PacketWriter w(PacketType::SnapshotAck);
+    w.write(p.tick);
+    return w.release();
+}
+
+SnapshotAckPacket deserializeSnapshotAck(PacketReader& r)
+{
+    SnapshotAckPacket p;
+    p.tick = r.read<uint64_t>();
+    return p;
+}

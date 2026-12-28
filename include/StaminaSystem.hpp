@@ -3,6 +3,6 @@
 
 #include "ServerWorld.hpp"
 
-extern void StaminaSystem(ServerWorld& world, float dt);
+extern void StaminaSystem(ServerWorld& world, float dt, uint64_t tick);
 
 #endif // STAMINA_SYSTEM_HPP

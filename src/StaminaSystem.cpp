@@ -4,7 +4,7 @@
 
 #include <algorithm>
 
-void StaminaSystem(ServerWorld& world, float dt)
+void StaminaSystem(ServerWorld& world, float dt, uint64_t tick)
 {
     for(auto& [id, entity] : world.getEntities())
     {
@@ -19,7 +19,7 @@ void StaminaSystem(ServerWorld& world, float dt)
         {
             stamina.stamina = std::max(0.0f, stamina.stamina - StaminaComponent::DRAIN_RATE * dt);
             stamina.since_last_drain = 0.0f;
-            stamina.dirty = true;
+            stamina.markModified(tick);
         }
         else
         {
@@ -30,7 +30,7 @@ void StaminaSystem(ServerWorld& world, float dt)
             else if(stamina.stamina < stamina.maxStamina)
             {
                 stamina.stamina = std::min(stamina.maxStamina, stamina.stamina + StaminaComponent::REGEN_RATE * dt);
-                stamina.dirty = true;
+                stamina.markModified(tick);
             }
         }
 

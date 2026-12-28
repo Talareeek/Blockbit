@@ -545,6 +545,12 @@ void ClientGameState::applySnapshot(const SnapshotPacket& snapshot)
     // pending inputs and replay the rest so the visible position is a
     // forward-prediction, not a lag-behind correction.
     reconcileLocalPlayer();
+
+    if (transport)
+    {
+        transport->send(serializePacket(SnapshotAckPacket{snapshot.tick}),
+                        TransportLane::Realtime);
+    }
 }
 
 void ClientGameState::reconcileLocalPlayer()
@@ -572,9 +578,9 @@ void ClientGameState::reconcileLocalPlayer()
     for (const auto& batch : pending_inputs)
     {
         applyLocalPlayerInputPrediction(local_world, batch.inputs,
-                                        local_player_entity_id.value(), tick_step);
-        applyMoveIntent(local_world, local_player_entity_id.value(), tick_step);
-        stepEntityPhysics(player_entity, local_world, tick_step);
+                                        local_player_entity_id.value(), tick_step, latest_tick);
+        applyMoveIntent(local_world, local_player_entity_id.value(), tick_step, latest_tick);
+        stepEntityPhysics(player_entity, local_world, tick_step, latest_tick);
     }
 }
 
@@ -1015,7 +1021,7 @@ void ClientGameState::sendTickInputs()
         if (local_player_entity_id.has_value() && local_world.doesEntityExist(local_player_entity_id.value()))
         {
             applyLocalPlayerInputPrediction(local_world, inputs,
-                                            local_player_entity_id.value(), tick_step);
+                                            local_player_entity_id.value(), tick_step, latest_tick);
         }
         return;
     }
@@ -1043,7 +1049,7 @@ void ClientGameState::sendTickInputs()
     if (local_player_entity_id.has_value() && local_world.doesEntityExist(local_player_entity_id.value()))
     {
         applyLocalPlayerInputPrediction(local_world, pending_inputs.back().inputs,
-                                        local_player_entity_id.value(), tick_step);
+                                        local_player_entity_id.value(), tick_step, latest_tick);
     }
 
     InputPacket packet;
@@ -1098,8 +1104,8 @@ void ClientGameState::onTick(float tick_step)
     if (local_player_entity_id.has_value() && local_world.doesEntityExist(local_player_entity_id.value()))
     {
         auto& player_entity = local_world.getEntity(local_player_entity_id.value());
-        applyMoveIntent(local_world, local_player_entity_id.value(), tick_step);
-        stepEntityPhysics(player_entity, local_world, tick_step);
+        applyMoveIntent(local_world, local_player_entity_id.value(), tick_step, latest_tick);
+        stepEntityPhysics(player_entity, local_world, tick_step, latest_tick);
     }
 
     drainViewEventsAndSend(content_view.get(), transport.get());
@@ -1423,7 +1429,7 @@ void ClientGameState::update(float dt)
         // + stepEntityPhysics) and re-integrated during reconciliation. Any
         // other NetworkInterpolationComponent-owning entities short-circuit
         // at the top of PhysicsSystem.
-        PhysicsSystem(local_world, tick_step,
+        PhysicsSystem(local_world, tick_step, latest_tick,
                       local_player_entity_id.value_or(UUID{}));
 
         bb::View game_view(
@@ -1507,7 +1513,7 @@ void ClientGameState::update(float dt)
         }
     }
 
-    AnimationSystem(local_world, dt);
+    AnimationSystem(local_world, dt, latest_tick);
 
     updateAmbientParticles(dt);
     updateFootstepParticles(dt);

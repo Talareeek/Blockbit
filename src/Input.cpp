@@ -135,7 +135,7 @@ std::vector<Input> getInputsFromEvent(const bb::Event& event, bb::Vector2<double
     return inputs;
 }
 
-void applyLocalPlayerInputPrediction(World& world, const std::vector<Input>& inputs, UUID id, float dt)
+void applyLocalPlayerInputPrediction(World& world, const std::vector<Input>& inputs, UUID id, float dt, uint64_t tick)
 {
     if(!world.doesEntityExist(id)) return;
     auto& entity = world.getEntity(id);
@@ -237,7 +237,7 @@ void applyLocalPlayerInputPrediction(World& world, const std::vector<Input>& inp
     }
 }
 
-void applyMoveIntent(World& world, UUID id, float /*dt*/)
+void applyMoveIntent(World& world, UUID id, float /*dt*/, uint64_t tick)
 {
     if(!world.doesEntityExist(id)) return;
     auto& entity = world.getEntity(id);
@@ -278,21 +278,21 @@ void applyMoveIntent(World& world, UUID id, float /*dt*/)
     int block_x = (int)std::floor(transform.position.x + transform.size.x / 2.0f);
     int block_y = (int)std::floor(transform.position.y);
     physics.force.x += 45.0f * dir_x * multiplier / blockDatabase[world.getBlock(block_x, block_y).id].drag;
-    physics.dirty = true;
+    physics.markModified(tick);
 
     if(dir_x < 0.0f)
     {
         animation.direction = AnimationComponent::Direction::Left;
-        animation.dirty = true;
+        animation.markModified(tick);
     }
     else
     {
         animation.direction = AnimationComponent::Direction::Right;
-        animation.dirty = true;
+        animation.markModified(tick);
     }
 }
 
-void processWorldInputs(World& world, std::vector<Input> inputs, UUID id)
+void processWorldInputs(World& world, std::vector<Input> inputs, UUID id, uint64_t tick)
 {
     auto& entity = world.getEntity(id);
 
@@ -333,7 +333,7 @@ void processWorldInputs(World& world, std::vector<Input> inputs, UUID id)
         {
             player.move_intent = new_intent;
             player.move_sprint = new_sprint;
-            player.dirty = true;
+            player.markModified(tick);
         }
     }
 
@@ -351,7 +351,7 @@ void processWorldInputs(World& world, std::vector<Input> inputs, UUID id)
                 if(player.noclip)
                 {
                     player.jump = true;
-                    player.dirty = true;
+                    player.markModified(tick);
                     break;
                 }
 
@@ -368,14 +368,14 @@ void processWorldInputs(World& world, std::vector<Input> inputs, UUID id)
                     physics.force.y += 60.0f * jump_mul;
                     player.pending_exhaustion += HungerComponent::JUMP_EXHAUSTION;
                 }
-                physics.dirty = true;
+                physics.markModified(tick);
 
                 break;
             }
             case InputType::ATTACK_START:
             {
                 player.mid_attack = true;
-                player.dirty = true;
+                player.markModified(tick);
 
                 const auto& held = inventory.inventory.slots[inventory.selectedSlot];
                 const ItemData& held_data = itemDatabase[held.itemID];
@@ -444,7 +444,7 @@ void processWorldInputs(World& world, std::vector<Input> inputs, UUID id)
                                            ? target_health.health - hit_damage
                                            : 0;
                     target_health.since_last_damaged = 0.0f;
-                    target_health.dirty = true;
+                    target_health.markModified(tick);
 
                     if(target_entity.hasComponent<PhysicsComponent>())
                     {
@@ -470,7 +470,7 @@ void processWorldInputs(World& world, std::vector<Input> inputs, UUID id)
 
                         target_physics.velocity.x += direction.x * strength;
                         target_physics.velocity.y += HIT_KNOCKBACK_VERTICAL;
-                        target_physics.dirty = true;
+                        target_physics.markModified(tick);
                     }
                 }
 
@@ -479,21 +479,21 @@ void processWorldInputs(World& world, std::vector<Input> inputs, UUID id)
             case InputType::USE_START:
             {
                 player.mid_usage = true;
-                player.dirty = true;
+                player.markModified(tick);
 
                 break;
             }
             case InputType::ATTACK_STOP:
             {
                 player.mid_attack = false;
-                player.dirty = true;
+                player.markModified(tick);
 
                 break;
             }
             case InputType::USE_STOP:
             {
                 player.mid_usage = false;
-                player.dirty = true;
+                player.markModified(tick);
 
                 break;
             }
@@ -501,21 +501,21 @@ void processWorldInputs(World& world, std::vector<Input> inputs, UUID id)
             {
                 player.drops = true;
                 player.drops_full_stack = std::get<bool>(input.value);
-                player.dirty = true;
+                player.markModified(tick);
 
                 break;
             }
             case InputType::CHANGE_SLOT:
             {
                 player.change_slot = std::get<ChangeSlotData>(input.value);
-                player.dirty = true;
+                player.markModified(tick);
 
                 break;
             }
             case InputType::OPEN_INVENTORY:
             {
                 player.pending_view_opens.push_back(std::make_unique<ServerInventoryView>(id));
-                player.dirty = true;
+                player.markModified(tick);
 
                 break;
             }

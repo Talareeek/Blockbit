@@ -3,6 +3,6 @@
 
 #include "ServerWorld.hpp"
 
-void HungerSystem(ServerWorld& world, float dt);
+void HungerSystem(ServerWorld& world, float dt, uint64_t tick);
 
 #endif // HUNGER_SYSTEM_HPP

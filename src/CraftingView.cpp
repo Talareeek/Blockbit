@@ -141,7 +141,7 @@ void ServerCraftingView::pushSlotUpdate(uint16_t target, const ItemStack& stack)
     pending.push_back(SetContentData{target, encodeStack(stack)});
 }
 
-void ServerCraftingView::handleLeftClick(World& world, uint16_t slot)
+void ServerCraftingView::handleLeftClick(World& world, uint16_t slot, uint64_t tick)
 {
     if (slot >= 36) return;
     if (!world.doesEntityExist(inventory_owner)) return;
@@ -174,10 +174,10 @@ void ServerCraftingView::handleLeftClick(World& world, uint16_t slot)
         std::swap(stack, cursor_stack);
     }
 
-    component.dirty = true;
+    component.markModified(tick);
 }
 
-void ServerCraftingView::handleRightClick(World& world, uint16_t slot)
+void ServerCraftingView::handleRightClick(World& world, uint16_t slot, uint64_t tick)
 {
     if (slot >= 36) return;
     if (!world.doesEntityExist(inventory_owner)) return;
@@ -230,10 +230,10 @@ void ServerCraftingView::handleRightClick(World& world, uint16_t slot)
         std::swap(stack, cursor_stack);
     }
 
-    component.dirty = true;
+    component.markModified(tick);
 }
 
-void ServerCraftingView::handleCraft(World& world, const ItemStack& requested)
+void ServerCraftingView::handleCraft(World& world, const ItemStack& requested, uint64_t tick)
 {
     if (!recipes.contains(requested)) return;
     if (!world.doesEntityExist(inventory_owner)) return;
@@ -248,10 +248,10 @@ void ServerCraftingView::handleCraft(World& world, const ItemStack& requested)
     if (maxCraftableByIngredients(inventory, recipe) == 0) return;
 
     performCraftOnce(inventory, requested, recipe);
-    component.dirty = true;
+    component.markModified(tick);
 }
 
-void ServerCraftingView::handleCraftAll(World& world, const ItemStack& requested)
+void ServerCraftingView::handleCraftAll(World& world, const ItemStack& requested, uint64_t tick)
 {
     if (!recipes.contains(requested)) return;
     if (!world.doesEntityExist(inventory_owner)) return;
@@ -273,35 +273,35 @@ void ServerCraftingView::handleCraftAll(World& world, const ItemStack& requested
         ++times;
     }
 
-    if (times > 0) component.dirty = true;
+    if (times > 0) component.markModified(tick);
 }
 
-void ServerCraftingView::handleViewEvent(World& world, const ViewEventData& event_data)
+void ServerCraftingView::handleViewEvent(World& world, const ViewEventData& event_data, uint64_t tick)
 {
     switch (static_cast<CraftingViewAction>(event_data.action))
     {
         case CraftingViewAction::LeftClick:
-            if (event_data.sender < CRAFTING_VIEW_CURSOR_SLOT) handleLeftClick(world, event_data.sender);
+            if (event_data.sender < CRAFTING_VIEW_CURSOR_SLOT) handleLeftClick(world, event_data.sender, tick);
             break;
         case CraftingViewAction::RightClick:
-            if (event_data.sender < CRAFTING_VIEW_CURSOR_SLOT) handleRightClick(world, event_data.sender);
+            if (event_data.sender < CRAFTING_VIEW_CURSOR_SLOT) handleRightClick(world, event_data.sender, tick);
             break;
         case CraftingViewAction::Craft:
         {
             ItemStack requested{Items::None, 0};
-            if (decodeStack(event_data.payload, requested)) handleCraft(world, requested);
+            if (decodeStack(event_data.payload, requested)) handleCraft(world, requested, tick);
             break;
         }
         case CraftingViewAction::CraftAll:
         {
             ItemStack requested{Items::None, 0};
-            if (decodeStack(event_data.payload, requested)) handleCraftAll(world, requested);
+            if (decodeStack(event_data.payload, requested)) handleCraftAll(world, requested, tick);
             break;
         }
     }
 }
 
-void ServerCraftingView::update(World& world)
+void ServerCraftingView::update(World& world, uint64_t tick)
 {
     if (!world.doesEntityExist(inventory_owner)) return;
     auto& entity = world.getEntity(inventory_owner);
@@ -326,7 +326,7 @@ void ServerCraftingView::update(World& world)
     }
 }
 
-void ServerCraftingView::onOpen(World& world)
+void ServerCraftingView::onOpen(World& world, uint64_t tick)
 {
     if (!world.doesEntityExist(inventory_owner)) return;
     auto& entity = world.getEntity(inventory_owner);
@@ -344,7 +344,7 @@ void ServerCraftingView::onOpen(World& world)
     pushSlotUpdate(CRAFTING_VIEW_CURSOR_SLOT, cursor_stack);
 }
 
-void ServerCraftingView::onClose(World& world)
+void ServerCraftingView::onClose(World& world, uint64_t tick)
 {
     if (cursor_stack.empty()) return;
     if (!world.doesEntityExist(inventory_owner)) return;
@@ -354,7 +354,7 @@ void ServerCraftingView::onClose(World& world)
 
     auto& inventory = player.getComponent<InventoryComponent>().inventory;
     ItemStack leftover = inventory.addStackWithLeftover(cursor_stack);
-    player.getComponent<InventoryComponent>().dirty = true;
+    player.getComponent<InventoryComponent>().markModified(tick);
 
     cursor_stack = {Items::None, 0};
 

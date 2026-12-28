@@ -4,7 +4,7 @@
 #include "../include/TransformComponent.hpp"
 #include "../include/World.hpp"
 
-void AnimationSystem(World& world, float dt)
+void AnimationSystem(World& world, float dt, uint64_t tick)
 {
     for(auto& [id, entity] : world.getEntities())
     {
@@ -48,8 +48,8 @@ void AnimationSystem(World& world, float dt)
         };
 
         if (animation.currentFrame != prev_frame)
-            animation.dirty = true;
+            animation.markModified(tick);
         if (render.uv.position != prev_uv.position || render.uv.size != prev_uv.size)
-            render.dirty = true;
+            render.markModified(tick);
     }
 }

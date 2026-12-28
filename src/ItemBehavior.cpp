@@ -230,7 +230,7 @@ bool handleIgnite(const IgniteParams& p,
     return false;
 }
 
-bool handleConsumeEffect(World& world, UUID user, const ItemStack& stack)
+bool handleConsumeEffect(World& world, UUID user, const ItemStack& stack, uint64_t tick)
 {
     if (!stack.instanceID.has_value()) return false;
 
@@ -265,7 +265,7 @@ bool handleConsumeEffect(World& world, UUID user, const ItemStack& stack)
         e.magnitude          = bottle->magnitude;
         effects.effects.push_back(e);
     }
-    effects.dirty = true;
+    effects.markModified(tick);
     return true;
 }
 
@@ -275,7 +275,8 @@ bool dispatchItemUse(const ItemBehavior& behavior,
                      World& world,
                      bb::Vector2<double> mouse,
                      UUID user,
-                     const ItemStack& stack)
+                     const ItemStack& stack,
+                     uint64_t tick)
 {
     switch (behavior.type)
     {
@@ -298,7 +299,7 @@ bool dispatchItemUse(const ItemBehavior& behavior,
             return false;
 
         case ItemBehaviorType::ConsumeEffect:
-            return handleConsumeEffect(world, user, stack);
+            return handleConsumeEffect(world, user, stack, tick);
     }
     return false;
 }

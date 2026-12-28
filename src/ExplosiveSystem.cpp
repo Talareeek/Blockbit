@@ -17,7 +17,7 @@ namespace
     constexpr float RADIUS_JITTER = 0.6f;
 }
 
-void ExplosiveSystem(ServerWorld& world, float dt)
+void ExplosiveSystem(ServerWorld& world, float dt, uint64_t tick)
 {
     static thread_local std::mt19937 rng(std::random_device{}());
     std::uniform_real_distribution<float> jitter_dist(-RADIUS_JITTER, RADIUS_JITTER);
@@ -48,7 +48,7 @@ void ExplosiveSystem(ServerWorld& world, float dt)
 
         auto& explosive = entity.getComponent<ExplosiveComponent>();
         explosive.timer += dt;
-        explosive.dirty = true;
+        explosive.markModified(tick);
 
         if(explosive.timer < explosive.fuseTime) continue;
 
@@ -90,7 +90,7 @@ void ExplosiveSystem(ServerWorld& world, float dt)
                 uint8_t dmg = static_cast<uint8_t>(std::min<float>(damage, 255.0f));
                 other_health.health = (other_health.health > dmg) ? static_cast<uint8_t>(other_health.health - dmg) : 0;
                 other_health.since_last_damaged = 0.0f;
-                other_health.dirty = true;
+                other_health.markModified(tick);
             }
 
             if(other.hasComponent<PhysicsComponent>())
@@ -99,7 +99,7 @@ void ExplosiveSystem(ServerWorld& world, float dt)
                 impulse *= 0.85 + unit_dist(rng) * 0.3;
                 auto& other_physics = other.getComponent<PhysicsComponent>();
                 other_physics.velocity += bb::Vector2<double>(dir.x, dir.y - 0.6) * impulse;
-                other_physics.dirty = true;
+                other_physics.markModified(tick);
             }
         }
 

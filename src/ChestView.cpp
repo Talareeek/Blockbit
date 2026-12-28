@@ -70,7 +70,7 @@ void ServerChestView::pushSlotUpdate(uint16_t slot, const ItemStack& stack)
     pending.push_back(SetContentData{slot, encodeStack(stack)});
 }
 
-void ServerChestView::handleLeftClick(World& world, uint16_t slot)
+void ServerChestView::handleLeftClick(World& world, uint16_t slot, uint64_t tick)
 {
     ChestBlockEntity* chest = getChest(world, chest_position);
     InventoryComponent* inventory = getInventoryComponent(world, inventory_owner);
@@ -114,14 +114,14 @@ void ServerChestView::handleLeftClick(World& world, uint16_t slot)
         std::swap(stack, cursor_stack);
     }
 
-    inventory->dirty = true;
+    inventory->markModified(tick);
     if (slot < CHEST_VIEW_PLAYER_OFFSET)
     {
         chest->dirty = true;
     }
 }
 
-void ServerChestView::handleRightClick(World& world, uint16_t slot)
+void ServerChestView::handleRightClick(World& world, uint16_t slot, uint64_t tick)
 {
     ChestBlockEntity* chest = getChest(world, chest_position);
     InventoryComponent* inventory = getInventoryComponent(world, inventory_owner);
@@ -185,25 +185,25 @@ void ServerChestView::handleRightClick(World& world, uint16_t slot)
         std::swap(stack, cursor_stack);
     }
 
-    inventory->dirty = true;
+    inventory->markModified(tick);
     if (slot < CHEST_VIEW_PLAYER_OFFSET)
     {
         chest->dirty = true;
     }
 }
 
-void ServerChestView::handleViewEvent(World& world, const ViewEventData& event_data)
+void ServerChestView::handleViewEvent(World& world, const ViewEventData& event_data, uint64_t tick)
 {
     if (event_data.sender >= CHEST_VIEW_CURSOR_SLOT) return;
 
     switch (static_cast<ChestViewAction>(event_data.action))
     {
-        case ChestViewAction::LeftClick:  handleLeftClick(world, event_data.sender);  break;
-        case ChestViewAction::RightClick: handleRightClick(world, event_data.sender); break;
+        case ChestViewAction::LeftClick:  handleLeftClick(world, event_data.sender, tick);  break;
+        case ChestViewAction::RightClick: handleRightClick(world, event_data.sender, tick); break;
     }
 }
 
-void ServerChestView::update(World& world)
+void ServerChestView::update(World& world, uint64_t tick)
 {
     ChestBlockEntity* chest = getChest(world, chest_position);
     InventoryComponent* inventory = getInventoryComponent(world, inventory_owner);
@@ -246,7 +246,7 @@ void ServerChestView::update(World& world)
     }
 }
 
-void ServerChestView::onOpen(World& world)
+void ServerChestView::onOpen(World& world, uint64_t tick)
 {
     ChestBlockEntity* chest = getChest(world, chest_position);
     InventoryComponent* inventory = getInventoryComponent(world, inventory_owner);
@@ -287,7 +287,7 @@ void ServerChestView::onOpen(World& world)
     pushSlotUpdate(CHEST_VIEW_CURSOR_SLOT, cursor_stack);
 }
 
-void ServerChestView::onClose(World& world)
+void ServerChestView::onClose(World& world, uint64_t tick)
 {
     ChestBlockEntity* chest = getChest(world, chest_position);
     if (chest)
@@ -312,7 +312,7 @@ void ServerChestView::onClose(World& world)
 
     auto& inventory = player.getComponent<InventoryComponent>().inventory;
     ItemStack leftover = inventory.addStackWithLeftover(cursor_stack);
-    player.getComponent<InventoryComponent>().dirty = true;
+    player.getComponent<InventoryComponent>().markModified(tick);
 
     cursor_stack = {Items::None, 0};
 

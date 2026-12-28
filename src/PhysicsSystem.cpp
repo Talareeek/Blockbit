@@ -26,7 +26,7 @@ namespace
         return (v < static_cast<double>(i)) ? i - 1 : i;
     }
 
-    void stepOne(Entity& entity, World& world, double dt)
+    void stepOne(Entity& entity, World& world, double dt, uint64_t tick)
     {
         auto& c = entity.getComponent<PhysicsComponent>();
         if(c.isStatic) return;
@@ -210,7 +210,7 @@ namespace
             uint32_t damage = static_cast<uint32_t>((fall_impact_v - PhysicsComponent::SAFE_FALL_VELOCITY) * PhysicsComponent::FALL_DAMAGE_MULTIPLIER);
             health.health = (health.health > damage) ? health.health - damage : 0;
             health.since_last_damaged = 0.0f;
-            health.dirty = true;
+            health.markModified(tick);
         }
 
         c.velocity.x = vx;
@@ -220,9 +220,9 @@ namespace
         c.force = {0.0, 0.0};
         t.render_position = t.position;
         if(c.velocity != prev_velocity || c.onGround != prev_on_ground)
-            c.dirty = true;
+            c.markModified(tick);
         if(t.position != prev_position)
-            t.dirty = true;
+            t.markModified(tick);
     }
 }
 
@@ -233,15 +233,15 @@ bool isSubmerged(World& world, const TransformComponent& transform)
     return blockDatabase[world.getBlock(cx, cy).id].liquid;
 }
 
-void stepEntityPhysics(Entity& entity, World& world, float deltaTime)
+void stepEntityPhysics(Entity& entity, World& world, float deltaTime, uint64_t tick)
 {
     const double dt = static_cast<double>(deltaTime);
     if(dt <= 0.0) return;
     if(!entity.hasComponent<PhysicsComponent>() || !entity.hasComponent<TransformComponent>()) return;
-    stepOne(entity, world, dt);
+    stepOne(entity, world, dt, tick);
 }
 
-void PhysicsSystem(World& world, float deltaTime, const UUID& skip_entity)
+void PhysicsSystem(World& world, float deltaTime, uint64_t tick, const UUID& skip_entity)
 {
     const double dt = static_cast<double>(deltaTime);
     if(dt <= 0.0) return;
@@ -263,6 +263,6 @@ void PhysicsSystem(World& world, float deltaTime, const UUID& skip_entity)
         // components, so this branch is a no-op there.
         if(entity.hasComponent<NetworkInterpolationComponent>()) continue;
 
-        stepOne(entity, world, dt);
+        stepOne(entity, world, dt, tick);
     }
 }

@@ -150,9 +150,9 @@ void LocalAdminSession::writeEntity(UUID id, const Tag& component_compound, Writ
     auto& entity = server->getWorld().getEntity(id);
     entity.applyUpdate(component_compound);
 
-    // applyUpdate deserializes without touching dirty flags; the whole point
-    // of an admin edit is for the client to see the change on the next
-    // snapshot, so re-dirty every component we just overwrote.
+    // applyUpdate deserializes without touching last_modified_tick; the whole
+    // point of an admin edit is for the client to see the change on the next
+    // snapshot, so mark every component we just overwrote as modified.
     if (component_compound.type() == TagType::T_COMPOUND)
     {
         const TagCompound& compound = component_compound.get<TagCompound>();
@@ -160,7 +160,7 @@ void LocalAdminSession::writeEntity(UUID id, const Tag& component_compound, Writ
         {
             if (compound.find(component->name()) != compound.end())
             {
-                component->dirty = true;
+                component->markModified(server->getTick());
             }
         }
     }

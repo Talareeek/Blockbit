@@ -65,7 +65,9 @@ enum class PacketType : uint8_t
     // local packs don't match (missing, wrong version, or modified files).
     PackList,
 
-    NotificationOverride
+    NotificationOverride,
+
+    SnapshotAck
 };
 
 // Admin RPC opcodes. Shared between request and response so the response
@@ -252,6 +254,11 @@ struct ViewEventPacket
     std::vector<uint8_t> payload;
 };
 
+struct SnapshotAckPacket
+{
+    uint64_t tick;
+};
+
 // One-shot visual effect broadcast. `arg` carries a full block key when the
 // effect uses block-specific visuals.
 struct ParticleBurstPacket
@@ -397,4 +404,8 @@ AdminRequestPacket  deserializeAdminRequest(PacketReader& r);
 AdminResponsePacket deserializeAdminResponse(PacketReader& r);
 
 ParticleBurstPacket deserializeParticleBurst(PacketReader& r);
+
+std::vector<char> serializePacket(const SnapshotAckPacket& p);
+SnapshotAckPacket deserializeSnapshotAck(PacketReader& r);
+
 #endif // PACKET_HPP

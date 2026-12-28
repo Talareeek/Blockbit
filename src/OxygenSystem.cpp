@@ -6,7 +6,7 @@
 #include "../include/TransformComponent.hpp"
 #include "../include/PhysicsSystem.hpp"
 
-void OxygenSystem(ServerWorld& world, float dt)
+void OxygenSystem(ServerWorld& world, float dt, uint64_t tick)
 {
     for(auto& [id, entity] : world.getEntities())
     {
@@ -20,7 +20,7 @@ void OxygenSystem(ServerWorld& world, float dt)
         if(isSubmerged(world, transform)) oxygen.oxygen = std::max(0.0f, oxygen.oxygen - OxygenComponent::DRAIN_RATE * dt);
         else oxygen.oxygen = std::min(OxygenComponent::DEFAULT_MAX, oxygen.oxygen + OxygenComponent::REGEN_RATE * dt);
 
-        if(previous_oxygen != oxygen.oxygen) oxygen.dirty = true;
+        if(previous_oxygen != oxygen.oxygen) oxygen.markModified(tick);
 
         if(!entity.hasComponent<HealthComponent>()) continue;
         

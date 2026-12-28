@@ -55,8 +55,8 @@ private:
     void pushProgressUpdate(uint16_t slot, float remaining, float total);
 
     ItemStack* resolveSlotTarget(World& world, uint16_t slot);
-    void handleLeftClick(World& world, uint16_t slot);
-    void handleRightClick(World& world, uint16_t slot);
+    void handleLeftClick(World& world, uint16_t slot, uint64_t tick);
+    void handleRightClick(World& world, uint16_t slot, uint64_t tick);
 
 public:
 
@@ -64,10 +64,10 @@ public:
 
     ViewType type() const override { return ViewType::Furnace; }
 
-    void handleViewEvent(World& world, const ViewEventData& event_data) override;
-    void update(World& world) override;
-    void onOpen(World& world) override;
-    void onClose(World& world) override;
+    void handleViewEvent(World& world, const ViewEventData& event_data, uint64_t tick) override;
+    void update(World& world, uint64_t tick) override;
+    void onOpen(World& world, uint64_t tick) override;
+    void onClose(World& world, uint64_t tick) override;
     bool shouldClose(World& world) const override;
 
     std::deque<SetContentData> drainPendingContentUpdates() override;

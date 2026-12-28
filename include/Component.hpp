@@ -14,7 +14,12 @@ enum class ComponentSide : uint8_t
 
 struct Component
 {
-    bool dirty = true;
+    uint64_t last_modified_tick = 0;
+
+    void markModified(uint64_t tick)
+    {
+        last_modified_tick = tick;
+    }
 
     virtual std::string name() const = 0;
 
