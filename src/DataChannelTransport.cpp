@@ -401,14 +401,14 @@ void DataChannelClientTransport::send(std::vector<char> buffer)
 
 void DataChannelClientTransport::send(std::vector<char> buffer, TransportLane lane)
 {
-    std::shared_ptr<rtc::DataChannel> channel;
+    std::shared_ptr<rtc::DataChannel> selected;
     {
         std::lock_guard<std::mutex> l(mutex);
 
-        channel = (lane == TransportLane::Bulk) ? bulk_channel : channel;
+        selected = (lane == TransportLane::Bulk) ? bulk_channel : channel;
     }
 
-    if (channel && channel->isOpen() && !buffer.empty()) channel->send(reinterpret_cast<const rtc::byte*>(buffer.data()), buffer.size());
+    if (selected && selected->isOpen() && !buffer.empty()) selected->send(reinterpret_cast<const rtc::byte*>(buffer.data()), buffer.size());
 }
 
 std::vector<ReceivedPacket> DataChannelClientTransport::poll()
