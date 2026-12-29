@@ -42,6 +42,10 @@ struct ClientData
 
     uint64_t last_acked_tick = 0;
 
+    // Token bucket pacing bulk chunk streaming so a joining/moving client is
+    // not flooded with all 19 nearby chunks in a single server tick.
+    double chunk_stream_tokens = 32.0 * 1024.0;
+
     PlayerIdentity identity;
 
     std::unique_ptr<ServerView> content_view;
@@ -128,7 +132,7 @@ private:
     void deactivatePlayerFor(const PlayerIdentity& identity);
 
     void sendChunkTo(uint32_t client_id, int around_chunk_position);
-    void streamChunksToClients();
+    void streamChunksToClients(float dt);
 
     void syncConnections();
     void processIncoming();

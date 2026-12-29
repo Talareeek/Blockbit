@@ -250,7 +250,7 @@ ClientGameState::ClientGameState(Game* game, std::filesystem::path world_path, u
 
     transport = std::move(loopback_pair.clientSide);
     transport->connect("loopback", 0);
-    transport->send(serializePacket(LoginPacket{this->identity}));
+    transport->send(serializePacket(LoginPacket{this->identity}), TransportLane::Control);
     login_sent = true;
 
     was_connected = true;
@@ -260,7 +260,7 @@ ClientGameState::ClientGameState(Game* game, std::filesystem::path world_path, u
     chat_ui.setOnSend([this](std::wstring message)
     {
         if (!transport || !transport->isConnected()) return;
-        transport->send(serializePacket(ChatMessagePacket{std::move(message)}));
+        transport->send(serializePacket(ChatMessagePacket{std::move(message)}), TransportLane::Control);
     });
 
     // Slash-prefixed input in Console → server, so operator/requires_* checks
@@ -269,7 +269,7 @@ ClientGameState::ClientGameState(Game* game, std::filesystem::path world_path, u
     game->getConsole().assignCommandRelay([this](const std::wstring& command)
     {
         if (!transport || !transport->isConnected()) return;
-        transport->send(serializePacket(CommandMessagePacket{command}));
+        transport->send(serializePacket(CommandMessagePacket{command}), TransportLane::Control);
     });
 }
 
@@ -303,7 +303,7 @@ ClientGameState::ClientGameState(Game* game, std::string name, unsigned int seed
 
     transport = std::move(loopback_pair.clientSide);
     transport->connect("loopback", 0);
-    transport->send(serializePacket(LoginPacket{this->identity}));
+    transport->send(serializePacket(LoginPacket{this->identity}), TransportLane::Control);
     login_sent = true;
 
     was_connected = true;
@@ -313,7 +313,7 @@ ClientGameState::ClientGameState(Game* game, std::string name, unsigned int seed
     chat_ui.setOnSend([this](std::wstring message)
     {
         if (!transport || !transport->isConnected()) return;
-        transport->send(serializePacket(ChatMessagePacket{std::move(message)}));
+        transport->send(serializePacket(ChatMessagePacket{std::move(message)}), TransportLane::Control);
     });
 
     // Slash-prefixed input in Console → server, so operator/requires_* checks
@@ -322,7 +322,7 @@ ClientGameState::ClientGameState(Game* game, std::string name, unsigned int seed
     game->getConsole().assignCommandRelay([this](const std::wstring& command)
     {
         if (!transport || !transport->isConnected()) return;
-        transport->send(serializePacket(CommandMessagePacket{command}));
+        transport->send(serializePacket(CommandMessagePacket{command}), TransportLane::Control);
     });
 }
 
@@ -343,7 +343,7 @@ ClientGameState::ClientGameState(Game* game, const std::string& host, uint16_t p
     chat_ui.setOnSend([this](std::wstring message)
     {
         if (!transport || !transport->isConnected()) return;
-        transport->send(serializePacket(ChatMessagePacket{std::move(message)}));
+        transport->send(serializePacket(ChatMessagePacket{std::move(message)}), TransportLane::Control);
     });
 
     game->getConsole().writeLine(L"[Client] Will attempt connection to " + std::wstring(remote_address.begin(), remote_address.end()));
@@ -456,7 +456,16 @@ void ClientGameState::tryInitializePlayerUI()
 
 void ClientGameState::applySnapshot(const SnapshotPacket& snapshot)
 {
+    // Snapshots travel on the unreliable unordered realtime lane. Drop any
+    // duplicate or out-of-order older snapshot before it can roll back
+    // latest_tick, ACKs, or authoritative entity state.
+    if (snapshots_received > 0 && snapshot.tick <= latest_tick)
+        return;
+
     latest_tick = snapshot.tick;
+    ++snapshots_received;
+    last_snapshot_received_at = std::chrono::steady_clock::now();
+    has_received_snapshot = true;
 
     if (snapshot.last_input_seq > last_input_seq_applied)
         last_input_seq_applied = snapshot.last_input_seq;
@@ -549,7 +558,8 @@ void ClientGameState::applySnapshot(const SnapshotPacket& snapshot)
     if (transport)
     {
         transport->send(serializePacket(SnapshotAckPacket{snapshot.tick}),
-                        TransportLane::Realtime);
+                        TransportLane::Control);
+        if (snapshot.tick > last_acked_tick) last_acked_tick = snapshot.tick;
     }
 }
 
@@ -580,6 +590,7 @@ void ClientGameState::reconcileLocalPlayer()
         applyLocalPlayerInputPrediction(local_world, batch.inputs,
                                         local_player_entity_id.value(), tick_step, latest_tick);
         applyMoveIntent(local_world, local_player_entity_id.value(), tick_step, latest_tick);
+        applyLocalPlayerStaminaPrediction(local_world, local_player_entity_id.value(), tick_step);
         stepEntityPhysics(player_entity, local_world, tick_step, latest_tick);
     }
 }
@@ -754,8 +765,6 @@ void ClientGameState::processIncoming()
                 case PacketType::Snapshot:
                 {
                     auto snapshot = deserializeSnapshot(reader);
-                    last_snapshot_received_at = std::chrono::steady_clock::now();
-                    has_received_snapshot = true;
                     applySnapshot(snapshot);
 
                     break;
@@ -985,12 +994,12 @@ void ClientGameState::updateViewTransform()
     view_scale = static_cast<float>(scale);
 }
 
-void ClientGameState::sendTickInputs()
+void ClientGameState::sendTickInputs(bool poll_inputs)
 {
     if (!transport || !transport->isConnected()) return;
     if (my_entity_id == UUID()) return;
 
-    if (!free_camera)
+    if (poll_inputs && !free_camera)
     {
         auto polled = getInputs(local_world, camera, game->getWindow());
         inputs.insert(inputs.end(), std::make_move_iterator(polled.begin()), std::make_move_iterator(polled.end()));
@@ -1058,7 +1067,7 @@ void ClientGameState::sendTickInputs()
     packet.inputs = std::move(inputs);
     inputs.clear();
 
-    transport->send(serializePacket(packet));
+    transport->send(serializePacket(packet), TransportLane::Control);
 }
 
 static void drainViewEventsAndSend(ClientView* view, ClientTransport* transport)
@@ -1073,7 +1082,7 @@ static void drainViewEventsAndSend(ClientView* view, ClientTransport* transport)
         packet.action  = event_data.action;
         packet.payload = std::move(event_data.payload);
 
-        transport->send(serializePacket(packet));
+        transport->send(serializePacket(packet), TransportLane::Control);
     }
 }
 
@@ -1089,22 +1098,33 @@ void ClientGameState::onTick(float tick_step)
     else
     {
         inputs.clear();
+        // Opening chat / a pause while moving used to stop polling inputs
+        // without telling the server, leaving the last move_intent latched.
+        // Flush a neutral batch (still bounded by the idle burst counter) so
+        // both sides stop together.
+        if (transport && transport->isConnected() && my_entity_id != UUID() &&
+            idle_empty_input_batches_remaining > 0)
+        {
+            sendTickInputs(false);
+        }
     }
 
     // Local player physics runs here — NOT inside PhysicsSystem's iteration
     // (which skips this entity). Having a single integration site makes
     // prediction + replay coherent: sendTickInputs updates the player's
-    // move intent, applyMoveIntent translates intent -> force, and
-    // stepEntityPhysics integrates. applySnapshot's reconcile replays the
-    // same (intent update -> intent apply -> step) sequence. Done every
-    // tick so gravity/velocity keep advancing even when acceptsPlayerInput
-    // is false (chat, pause, view open) and movement stays continuous
-    // across ticks where no input batch was built this frame — same
-    // continuity the server now has via its own applyMoveIntent call.
+    // move intent, applyMoveIntent translates intent -> force, stamina
+    // prediction mirrors the server's StaminaSystem, and stepEntityPhysics
+    // integrates. applySnapshot's reconcile replays the same sequence. Done
+    // every tick so gravity/velocity keep advancing even when
+    // acceptsPlayerInput is false (chat, pause, view open) and movement
+    // stays continuous across ticks where no input batch was built this
+    // frame — same continuity the server now has via its own
+    // applyMoveIntent call.
     if (local_player_entity_id.has_value() && local_world.doesEntityExist(local_player_entity_id.value()))
     {
         auto& player_entity = local_world.getEntity(local_player_entity_id.value());
         applyMoveIntent(local_world, local_player_entity_id.value(), tick_step, latest_tick);
+        applyLocalPlayerStaminaPrediction(local_world, local_player_entity_id.value(), tick_step);
         stepEntityPhysics(player_entity, local_world, tick_step, latest_tick);
     }
 
@@ -1137,7 +1157,7 @@ void ClientGameState::handleEvent(const bb::Event& event)
             {
                 if (transport && transport->isConnected())
                 {
-                    transport->send(serializePacket(CloseViewPacket{}));
+                    transport->send(serializePacket(CloseViewPacket{}), TransportLane::Control);
                 }
                 content_view.reset();
                 view_close_cooldown = 0.3f;
@@ -1293,7 +1313,7 @@ void ClientGameState::update(float dt)
 
             if (was_connected && !login_sent && transport->isConnected())
             {
-                transport->send(serializePacket(LoginPacket{identity}));
+                transport->send(serializePacket(LoginPacket{identity}), TransportLane::Control);
                 login_sent = true;
                 std::cerr << "[Client] Sent Login as \"" << identity.display_name << "\"\n";
             }
@@ -1486,10 +1506,11 @@ void ClientGameState::update(float dt)
 
         const auto cursor_now = std::chrono::steady_clock::now();
         const bool cursor_changed = !last_sent_cursor.has_value() || *last_sent_cursor != sent_cursor;
+        const bool cursor_due = (cursor_now - last_cursor_sent_at) >= std::chrono::milliseconds(33);
         const bool cursor_refresh = (cursor_now - last_cursor_sent_at) >= std::chrono::milliseconds(250);
-        if (cursor_changed || cursor_refresh)
+        if ((cursor_changed && cursor_due) || cursor_refresh)
         {
-            transport->send(serializePacket(packet));
+            transport->send(serializePacket(packet), TransportLane::Control);
             last_sent_cursor = sent_cursor;
             last_cursor_sent_at = cursor_now;
         }
@@ -1878,6 +1899,7 @@ void ClientGameState::render(bb::RenderWindow& window)
 
     // DEBUG OVERLAYS
     if (Settings::debug.render_hitboxes)      RenderEntityHitboxes(local_world, camera, window);
+    if (debug)                                RenderPlayerHitboxesClientPosition(local_world, camera, window);
     if (Settings::debug.render_chunk_borders) RenderChunkBorders(camera, window);
     if (Settings::debug.render_vectors)       RenderPhysicsVectors(local_world, camera, window);
 
@@ -2037,6 +2059,12 @@ std::string ClientGameState::debugString()
         const auto elapsed = std::chrono::steady_clock::now() - last_snapshot_received_at;
         const auto milliseconds = std::chrono::duration_cast<std::chrono::milliseconds>(elapsed).count();
         debug_string += "SLT: " + std::to_string(milliseconds) + " ms\n";
+        debug_string += "TICK: " + std::to_string(latest_tick) +
+                        " LAST ACKED TICK: " + std::to_string(last_acked_tick) + '\n';
+        debug_string += "SNAPSHOTS: " + std::to_string(snapshots_received) +
+                        " PENDING INPUTS: " + std::to_string(pending_inputs.size()) + '\n';
+        debug_string += "INPUT SEQ APPLIED: " + std::to_string(last_input_seq_applied) +
+                        " SENT: " + std::to_string(next_input_seq > 0 ? next_input_seq - 1 : 0) + '\n';
     }
     else
     {

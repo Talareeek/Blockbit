@@ -71,11 +71,13 @@ bool DataChannelClientTransport::connect(const std::string& host, uint16_t port)
       {
         std::lock_guard<std::mutex> lock(mutex);
         if (dc->label() == "blockbit-bulk") bulk_channel = dc;
+        else if (dc->label() == "blockbit-control") control_channel = dc;
         else channel = dc;
       }
       dc->onOpen([this] {
         std::lock_guard<std::mutex> lock(mutex);
-        if (channel && bulk_channel && channel->isOpen() && bulk_channel->isOpen()) {
+        if (channel && control_channel && bulk_channel &&
+            channel->isOpen() && control_channel->isOpen() && bulk_channel->isOpen()) {
           connected = true;
           connecting = false;
         }
@@ -157,7 +159,7 @@ bool DataChannelClientTransport::connect(const std::string& host, uint16_t port)
 
 void DataChannelClientTransport::disconnect() {
   std::shared_ptr<rtc::PeerConnection> pc;
-  std::shared_ptr<rtc::DataChannel> realtime, bulk;
+  std::shared_ptr<rtc::DataChannel> realtime, control, bulk;
   std::shared_ptr<rtc::WebSocket> ws;
   {
     std::lock_guard<std::mutex> lock(mutex);
@@ -165,12 +167,14 @@ void DataChannelClientTransport::disconnect() {
     connecting = false;
     pc = std::move(peer);
     realtime = std::move(channel);
+    control = std::move(control_channel);
     bulk = std::move(bulk_channel);
     ws = std::move(signaling);
     peer_id.clear();
     inbox.clear();
   }
   if (realtime) realtime->close();
+  if (control) control->close();
   if (bulk) bulk->close();
   if (pc) pc->close();
   if (ws) ws->close();
@@ -183,7 +187,12 @@ void DataChannelClientTransport::send(std::vector<char> bytes, TransportLane lan
   std::shared_ptr<rtc::DataChannel> dc;
   {
     std::lock_guard<std::mutex> lock(mutex);
-    dc = lane == TransportLane::Bulk ? bulk_channel : channel;
+    if (lane == TransportLane::Bulk)
+      dc = bulk_channel;
+    else if (lane == TransportLane::Control)
+      dc = control_channel;
+    else
+      dc = channel;
   }
   if (dc && dc->isOpen() && !bytes.empty())
     dc->send(reinterpret_cast<const rtc::byte*>(bytes.data()), bytes.size());

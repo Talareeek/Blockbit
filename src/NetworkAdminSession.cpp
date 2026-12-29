@@ -12,7 +12,7 @@ uint32_t NetworkAdminSession::sendRequest(AdminOp op, std::vector<uint8_t> paylo
     AdminRequestPacket packet{ id, op, std::move(payload) };
     if (transport && transport->isConnected())
     {
-        transport->send(serializePacket(packet));
+        transport->send(serializePacket(packet), TransportLane::Control);
     }
     return id;
 }

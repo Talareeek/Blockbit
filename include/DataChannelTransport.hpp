@@ -30,6 +30,7 @@ class DataChannelClientTransport final : public ClientTransport
     std::shared_ptr<rtc::PeerConnection> peer;
 
     std::shared_ptr<rtc::DataChannel> channel;
+    std::shared_ptr<rtc::DataChannel> control_channel;
     std::shared_ptr<rtc::DataChannel> bulk_channel;
 
     std::shared_ptr<rtc::WebSocket> signaling;
@@ -67,6 +68,7 @@ class DataChannelServerTransport final : public ServerTransport
     struct Peer {
     std::shared_ptr<rtc::PeerConnection> pc;
     std::shared_ptr<rtc::DataChannel> realtime;
+    std::shared_ptr<rtc::DataChannel> control;
     std::shared_ptr<rtc::DataChannel> bulk;
     };
     uint16_t port;

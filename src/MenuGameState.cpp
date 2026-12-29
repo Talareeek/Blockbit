@@ -185,7 +185,7 @@ void MenuGameState::beginProbe(const std::string& text)
                 return;
             }
 
-            client->send(serializePlainPacket(PacketType::StatusRequest));
+            client->send(serializePlainPacket(PacketType::StatusRequest), TransportLane::Control);
 
             auto deadline = std::chrono::steady_clock::now() + PROBE_RESPONSE_TIMEOUT;
             while (!state->cancelled && client->isConnected() && std::chrono::steady_clock::now() < deadline)
@@ -271,7 +271,7 @@ void MenuGameState::update(float dt)
         probeElapsed += dt;
         if (!probeRequestSent && probeClient->isConnected())
         {
-            probeClient->send(serializePlainPacket(PacketType::StatusRequest));
+            probeClient->send(serializePlainPacket(PacketType::StatusRequest), TransportLane::Control);
             probeRequestSent = true;
         }
 

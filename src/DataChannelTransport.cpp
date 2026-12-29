@@ -262,18 +262,21 @@ bool DataChannelClientTransport::connect(const std::string &host,
                             {
                                 std::lock_guard<std::mutex> l(mutex);
                                 if (label == "blockbit-bulk")
-                                bulk_channel = dc;
+                                    bulk_channel = dc;
+                                else if (label == "blockbit-control")
+                                    control_channel = dc;
                                 else
-                                channel = dc;
+                                    channel = dc;
                             }
                             dc->onOpen([this, label] {
                                 std::cout << "[WebRTC][client] data channel open: " << label << '\n';
                                 std::lock_guard<std::mutex> l(mutex);
-                                if (channel && bulk_channel && channel->isOpen() &&
-                                bulk_channel->isOpen()) {
+                                if (channel && control_channel && bulk_channel &&
+                                    channel->isOpen() && control_channel->isOpen() &&
+                                    bulk_channel->isOpen()) {
                                     connected = true;
                                     connecting = false;
-                                    std::cout << "[WebRTC][client] connected (both data channels open)\n";
+                                    std::cout << "[WebRTC][client] connected (all data channels open)\n";
                                 }
                             });
                             dc->onClosed([this, label] {
@@ -367,7 +370,7 @@ bool DataChannelClientTransport::connect(const std::string &host,
 void DataChannelClientTransport::disconnect()
 {
     std::shared_ptr<rtc::PeerConnection> p;
-    std::shared_ptr<rtc::DataChannel> realtime, bulk;
+    std::shared_ptr<rtc::DataChannel> realtime, control, bulk;
     std::shared_ptr<rtc::WebSocket> ws;
     {
         std::lock_guard<std::mutex> l(mutex);
@@ -375,17 +378,21 @@ void DataChannelClientTransport::disconnect()
         connecting = false;
         p = std::move(peer);
         realtime = std::move(channel);
+        control = std::move(control_channel);
         bulk = std::move(bulk_channel);
         ws = std::move(signaling);
         peer_id.clear();
         inbox.clear();
     }
     resetChannelCallbacks(realtime);
+    resetChannelCallbacks(control);
     resetChannelCallbacks(bulk);
     resetPeerCallbacks(p);
     resetWebSocketCallbacks(ws);
     if (realtime)
         realtime->close();
+    if (control)
+        control->close();
     if (bulk)
         bulk->close();
     if (p)
@@ -405,7 +412,12 @@ void DataChannelClientTransport::send(std::vector<char> buffer, TransportLane la
     {
         std::lock_guard<std::mutex> l(mutex);
 
-        selected = (lane == TransportLane::Bulk) ? bulk_channel : channel;
+        if (lane == TransportLane::Bulk)
+            selected = bulk_channel;
+        else if (lane == TransportLane::Control)
+            selected = control_channel;
+        else
+            selected = channel;
     }
 
     if (selected && selected->isOpen() && !buffer.empty()) selected->send(reinterpret_cast<const rtc::byte*>(buffer.data()), buffer.size());
@@ -577,10 +589,13 @@ void DataChannelServerTransport::stop()
     {
         (void)id;
         resetChannelCallbacks(p.realtime);
+        resetChannelCallbacks(p.control);
         resetChannelCallbacks(p.bulk);
         resetPeerCallbacks(p.pc);
         if (p.realtime)
             p.realtime->close();
+        if (p.control)
+            p.control->close();
         if (p.bulk)
             p.bulk->close();
         if (p.pc)
@@ -632,11 +647,13 @@ void DataChannelServerTransport::signalClient(std::intptr_t raw)
         realtime_init.reliability.unordered = true;
         realtime_init.reliability.maxRetransmits = 0;
         auto realtime = pc->createDataChannel("blockbit-realtime", realtime_init);
+        rtc::DataChannelInit control_init;
+        auto control = pc->createDataChannel("blockbit-control", control_init);
         rtc::DataChannelInit bulk_init;
         auto bulk = pc->createDataChannel("blockbit-bulk", bulk_init);
         {
             std::lock_guard<std::mutex> l(mutex);
-            peers[id] = {pc, realtime, bulk};
+            peers[id] = {pc, realtime, control, bulk};
         }
         pc->onStateChange([this, id](rtc::PeerConnection::State st)
                           {
@@ -656,6 +673,7 @@ void DataChannelServerTransport::signalClient(std::intptr_t raw)
                 inbox.push_back({id, t, std::move(b)});
         };
         onBinary(realtime, on_packet);
+        onBinary(control, on_packet);
         onBinary(bulk, on_packet);
         auto offer = waitSdp(pc, rtc::Description::Type::Offer);
         if (!sendLine(s, nlohmann::json{{"sdp", offer}}.dump()))
@@ -979,6 +997,8 @@ void DataChannelServerTransport::createHostPeer(uint32_t id)
         realtime_init.reliability.unordered = true;
         realtime_init.reliability.maxRetransmits = 0;
         auto realtime = pc->createDataChannel("blockbit-realtime", realtime_init);
+        rtc::DataChannelInit control_init;
+        auto control = pc->createDataChannel("blockbit-control", control_init);
         auto bulk = pc->createDataChannel("blockbit-bulk");
         auto on_packet = [this, id](std::vector<char> bytes)
         {
@@ -991,10 +1011,11 @@ void DataChannelServerTransport::createHostPeer(uint32_t id)
                 inbox.push_back({id, type, std::move(bytes)});
         };
         onBinary(realtime, on_packet);
+        onBinary(control, on_packet);
         onBinary(bulk, on_packet);
         {
             std::lock_guard<std::mutex> l(mutex);
-            peers[id] = {pc, realtime, bulk};
+            peers[id] = {pc, realtime, control, bulk};
         }
 #ifndef __EMSCRIPTEN__
         pc->setLocalDescription(rtc::Description::Type::Offer);
@@ -1019,10 +1040,13 @@ void DataChannelServerTransport::closeHostPeer(uint32_t id)
         peers.erase(it);
     }
     resetChannelCallbacks(peer.realtime);
+    resetChannelCallbacks(peer.control);
     resetChannelCallbacks(peer.bulk);
     resetPeerCallbacks(peer.pc);
     if (peer.realtime)
         peer.realtime->close();
+    if (peer.control)
+        peer.control->close();
     if (peer.bulk)
         peer.bulk->close();
     if (peer.pc)
@@ -1040,7 +1064,14 @@ void DataChannelServerTransport::send(uint32_t id, std::vector<char> b,
         std::lock_guard<std::mutex> l(mutex);
         auto i = peers.find(id);
         if (i != peers.end())
-            c = lane == TransportLane::Bulk ? i->second.bulk : i->second.realtime;
+        {
+            if (lane == TransportLane::Bulk)
+                c = i->second.bulk;
+            else if (lane == TransportLane::Control)
+                c = i->second.control;
+            else
+                c = i->second.realtime;
+        }
     }
     if (c && c->isOpen() && !b.empty())
     {
@@ -1088,10 +1119,13 @@ void DataChannelServerTransport::disconnect(uint32_t id)
         peers.erase(i);
     }
     resetChannelCallbacks(p.realtime);
+    resetChannelCallbacks(p.control);
     resetChannelCallbacks(p.bulk);
     resetPeerCallbacks(p.pc);
     if (p.realtime)
         p.realtime->close();
+    if (p.control)
+        p.control->close();
     if (p.bulk)
         p.bulk->close();
     if (p.pc)
@@ -1102,7 +1136,8 @@ std::vector<uint32_t> DataChannelServerTransport::clientIds()
     std::lock_guard<std::mutex> l(mutex);
     std::vector<uint32_t> o;
     for (auto &[id, p] : peers)
-        if (p.realtime && p.realtime->isOpen())
+        if (p.realtime && p.control && p.bulk &&
+            p.realtime->isOpen() && p.control->isOpen() && p.bulk->isOpen())
             o.push_back(id);
     return o;
 }

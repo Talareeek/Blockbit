@@ -27,6 +27,10 @@ extern void RenderBlockOutline(World& world, const bb::Vector2<double> camera, c
 
 extern void RenderEntityHitboxes(World& world, const bb::Vector2<double> camera, bb::RenderWindow& window);
 
+// Draws blue hitboxes at the authoritative/client-side TransformComponent::position
+// of player-controlled entities, ignoring the interpolated render_position.
+extern void RenderPlayerHitboxesClientPosition(World& world, const bb::Vector2<double> camera, bb::RenderWindow& window);
+
 extern void RenderChunkBorders(const bb::Vector2<double> camera, bb::RenderWindow& window);
 
 // Draws resultant force, acceleration, and velocity vectors as colored arrows

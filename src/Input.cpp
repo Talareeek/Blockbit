@@ -23,6 +23,7 @@
 #include "Platform.hpp"
 
 #include <iostream>
+#include <algorithm>
 #include <cmath>
 #include <limits>
 #include <random>
@@ -135,7 +136,7 @@ std::vector<Input> getInputsFromEvent(const bb::Event& event, bb::Vector2<double
     return inputs;
 }
 
-void applyLocalPlayerInputPrediction(World& world, const std::vector<Input>& inputs, UUID id, float dt, uint64_t tick)
+void applyLocalPlayerInputPrediction(World& world, const std::vector<Input>& inputs, UUID id, float /*dt*/, uint64_t tick)
 {
     if(!world.doesEntityExist(id)) return;
     auto& entity = world.getEntity(id);
@@ -175,23 +176,6 @@ void applyLocalPlayerInputPrediction(World& world, const std::vector<Input>& inp
         }
     }
 
-    // Client-side stamina drain prediction (mirrors server StaminaSystem one
-    // tick). Done once per tick here — NOT inside applyMoveIntent, because
-    // applyMoveIntent also runs on the server where StaminaSystem is already
-    // the authoritative drain path and a second drain here would double it.
-    bool predicted_sprint_this_tick = false;
-    if(std::abs(player.move_intent.x) > 0.01f && player.move_sprint
-       && entity.hasComponent<StaminaComponent>()
-       && (!entity.hasComponent<HungerComponent>() ||
-           entity.getComponent<HungerComponent>().hunger > 30.0f))
-    {
-        const auto& stamina = entity.getComponent<StaminaComponent>();
-        const float gate = (stamina.since_last_drain <= 0.0f)
-                           ? 0.0f
-                           : StaminaComponent::MIN_TO_START_SPRINT;
-        if(stamina.stamina > gate) predicted_sprint_this_tick = true;
-    }
-
     for(const auto& input : inputs)
     {
         switch(input.type)
@@ -222,19 +206,32 @@ void applyLocalPlayerInputPrediction(World& world, const std::vector<Input>& inp
         }
     }
 
-    if(entity.hasComponent<StaminaComponent>())
+}
+
+void applyLocalPlayerStaminaPrediction(World& world, UUID id, float dt)
+{
+    if(!world.doesEntityExist(id)) return;
+    auto& entity = world.getEntity(id);
+    if(!entity.hasComponent<StaminaComponent>()) return;
+
+    auto& stamina = entity.getComponent<StaminaComponent>();
+    if(stamina.sprint_requested && stamina.stamina > 0.0f)
     {
-        auto& stamina = entity.getComponent<StaminaComponent>();
-        if(predicted_sprint_this_tick && stamina.stamina > 0.0f)
-        {
-            stamina.stamina = std::max(0.0f, stamina.stamina - StaminaComponent::DRAIN_RATE * dt);
-            stamina.since_last_drain = 0.0f;
-        }
-        else if(stamina.since_last_drain < StaminaComponent::REGEN_DELAY)
+        stamina.stamina = std::max(0.0f, stamina.stamina - StaminaComponent::DRAIN_RATE * dt);
+        stamina.since_last_drain = 0.0f;
+    }
+    else
+    {
+        if(stamina.since_last_drain < StaminaComponent::REGEN_DELAY)
         {
             stamina.since_last_drain += dt;
         }
+        else if(stamina.stamina < stamina.maxStamina)
+        {
+            stamina.stamina = std::min(stamina.maxStamina, stamina.stamina + StaminaComponent::REGEN_RATE * dt);
+        }
     }
+    stamina.sprint_requested = false;
 }
 
 void applyMoveIntent(World& world, UUID id, float /*dt*/, uint64_t tick)

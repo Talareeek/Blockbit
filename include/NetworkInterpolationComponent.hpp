@@ -19,6 +19,9 @@ struct NetworkInterpolationComponent : public Component
 
     void pushSample(uint64_t tick, bb::Vector2<double> position, bb::Angle rotation)
     {
+        // Keep the history strictly ordered by tick. A duplicate or stale
+        // update must not create a zero/negative span for the interpolator.
+        if (!history.empty() && tick <= history.back().tick) return;
         history.push_back({tick, position, rotation});
         while (history.size() > MAX_SAMPLES) history.pop_front();
     }

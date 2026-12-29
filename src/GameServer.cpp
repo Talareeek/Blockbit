@@ -195,46 +195,71 @@ void GameServer::sendChunkTo(uint32_t client_id, int around_chunk_position)
     }
 }
 
-void GameServer::streamChunksToClients()
+void GameServer::streamChunksToClients(float dt)
 {
-    for(auto& [client_id, data] : clients)
+    constexpr double CHUNK_STREAM_RATE_BYTES_PER_SECOND = 384.0 * 1024.0;
+    constexpr double CHUNK_STREAM_BURST_BYTES            = 32.0 * 1024.0;
+
+    for (auto& [client_id, data] : clients)
     {
-        if(identity_to_entity.contains(data.identity.id))
+        data.chunk_stream_tokens = std::min(
+            CHUNK_STREAM_BURST_BYTES,
+            data.chunk_stream_tokens +
+                CHUNK_STREAM_RATE_BYTES_PER_SECOND * static_cast<double>(dt));
+
+        if (!identity_to_entity.contains(data.identity.id)) continue;
+        Entity& entity = world.getEntity(identity_to_entity[data.identity.id]);
+        if (!entity.hasComponent<TransformComponent>()) continue;
+
+        int player_chunk = entity.getComponent<TransformComponent>().chunkPosition();
+        auto& known_chunks = data.known_chunks;
+        auto& chunks = world.getChunks();
+
+        // Collect what this client is still missing, then send nearest first
+        // while the token bucket allows. Chunks are loaded gradually by
+        // ChunkLoadSystem, so this never blocks the server generating all 19
+        // columns for a joining player in one tick.
+        std::vector<int> needed;
+        needed.reserve(ServerWorld::LAZY_DISTANCE * 2 + 1);
+        for (int chunk_position = player_chunk - ServerWorld::LAZY_DISTANCE;
+             chunk_position <= player_chunk + ServerWorld::LAZY_DISTANCE;
+             ++chunk_position)
         {
-            Entity& entity = world.getEntity(identity_to_entity[data.identity.id]);
+            auto iterator = chunks.find(chunk_position);
+            // A chunk may have been sent to this client earlier and then
+            // evicted from server memory. The client still has its copy,
+            // but the server must reload it and stream it again when it
+            // comes back into range.
+            if (known_chunks.contains(chunk_position) && iterator != chunks.end()) continue;
+            if (iterator == chunks.end() || !iterator->second.generated) continue;
+            needed.push_back(chunk_position);
+        }
 
-            if(!entity.hasComponent<TransformComponent>()) continue;
+        std::sort(needed.begin(), needed.end(),
+                  [player_chunk](int a, int b)
+                  {
+                      const int da = std::abs(a - player_chunk);
+                      const int db = std::abs(b - player_chunk);
+                      if (da != db) return da < db;
+                      return a < b;
+                  });
 
-            int player_chunk = entity.getComponent<TransformComponent>().chunkPosition();
+        for (int chunk_position : needed)
+        {
+            if (data.chunk_stream_tokens <= 0.0) break;
 
-            auto& known_chunks = data.known_chunks;
-            auto& chunks = world.getChunks();
+            auto iterator = chunks.find(chunk_position);
+            if (iterator == chunks.end() || !iterator->second.generated) continue;
 
-            for (int chunk_position = player_chunk - ServerWorld::LAZY_DISTANCE; chunk_position <= player_chunk + ServerWorld::LAZY_DISTANCE; ++chunk_position)
-            {
-                auto iterator = chunks.find(chunk_position);
-                // A chunk may have been sent to this client earlier and then
-                // evicted from server memory. The client still has its copy,
-                // but the server must reload it and stream it again when it
-                // comes back into range.
-                if (known_chunks.contains(chunk_position) && iterator != chunks.end()) continue;
-
-                if (iterator == chunks.end())
-                {
-                    world.loadOrCreateChunk(chunk_position);
-                    iterator = chunks.find(chunk_position);
-                }
-                if (iterator == chunks.end() || !iterator->second.generated) continue;
-
-                ChunkPacket initialization;
-                initialization.chunk = iterator->second;
-                transport->send(client_id, serializePacket(initialization), TransportLane::Bulk);
-                known_chunks.insert(chunk_position);
-            }
+            ChunkPacket initialization;
+            initialization.chunk = iterator->second;
+            std::vector<char> buffer = serializePacket(initialization);
+            data.chunk_stream_tokens -= static_cast<double>(buffer.size());
+            transport->send(client_id, std::move(buffer), TransportLane::Bulk);
+            known_chunks.insert(chunk_position);
         }
     }
 }
-
 void GameServer::syncConnections()
 {
     auto current = transport->clientIds();
@@ -245,7 +270,7 @@ void GameServer::syncConnections()
         if (!known_clients.contains(client_id))
         {
             known_clients.insert(client_id);
-            transport->send(client_id, serializePacket(InitializationPacket{tick_rate}));
+            transport->send(client_id, serializePacket(InitializationPacket{tick_rate}), TransportLane::Control);
 
             // Pack manifest — client must have the same packs or disconnect
             // itself. Sent before RegistrySync so the "wrong pack" reason
@@ -254,7 +279,7 @@ void GameServer::syncConnections()
                 PackListPacket packs;
                 for (const auto& p : gameRegistries().loaded_packs)
                     packs.packs.push_back({p.id, p.version, p.hash});
-                transport->send(client_id, serializePacket(packs));
+                transport->send(client_id, serializePacket(packs), TransportLane::Control);
             }
 
             // Snapshot of the live block+item registries, sent once per client
@@ -276,7 +301,7 @@ void GameServer::syncConnections()
                     sync.items.push_back({reg.items.keyOf(id), id});
                 }
             }
-            transport->send(client_id, serializePacket(sync));
+            transport->send(client_id, serializePacket(sync), TransportLane::Control);
 
             std::cout << "[Server] Client " << client_id << " connected, waiting for Login\n";
         }
@@ -375,7 +400,7 @@ void GameServer::processIncoming()
                         spawnPlayerFor(login.identity);
 
                         UUID entity_id = identity_to_entity[login.identity.id];
-                        transport->send(packet.clientId, serializePacket(TrackPacket{entity_id}));
+                        transport->send(packet.clientId, serializePacket(TrackPacket{entity_id}), TransportLane::Control);
 
                         std::cout << "[Server] Logged " << packet.clientId << " as " << login.identity.display_name << '\n';
 
@@ -398,7 +423,27 @@ void GameServer::processIncoming()
                     InputPacket input_packet = deserializeInput(reader);
                     auto iterator = remote_input_queues.find(packet.clientId);
                     if (iterator == remote_input_queues.end()) break;
-                    iterator->second.push_back(QueuedInputBatch{input_packet.seq, std::move(input_packet.inputs)});
+                    auto client_it = clients.find(packet.clientId);
+                    if (client_it == clients.end()) break;
+
+                    // Sequence numbers start at 1. Drop any duplicate or
+                    // already-applied batch (e.g. a resend after a reconnect
+                    // race) and keep the queue ordered by seq.
+                    if (input_packet.seq == 0 ||
+                        input_packet.seq <= client_it->second.last_input_seq_applied)
+                        break;
+
+                    auto& queue = iterator->second;
+                    auto pos = std::lower_bound(
+                        queue.begin(), queue.end(), input_packet.seq,
+                        [](const QueuedInputBatch& batch, uint64_t seq)
+                        {
+                            return batch.seq < seq;
+                        });
+                    if (pos != queue.end() && pos->seq == input_packet.seq)
+                        break;
+
+                    queue.insert(pos, QueuedInputBatch{input_packet.seq, std::move(input_packet.inputs)});
                     break;
                 }
                 case PacketType::BlockUpdate:
@@ -437,7 +482,7 @@ void GameServer::processIncoming()
                     response.date = daysToDate(world.days);
                     response.hour = daytimeToHour(world.dayTime);
 
-                    transport->send(packet.clientId, serializePacket(response));
+                    transport->send(packet.clientId, serializePacket(response), TransportLane::Control);
 
                     break;
                 }
@@ -600,12 +645,28 @@ void GameServer::broadcastBlockUpdates()
 {
     if (world.pending_block_updates.empty()) return;
 
-    for (const bb::Vector2i& position : world.pending_block_updates)
+    // Multiple setBlock calls on the same cell within one tick only need the
+    // final state broadcast once.
+    std::vector<bb::Vector2i> positions = std::move(world.pending_block_updates);
+    world.pending_block_updates.clear();
+    std::sort(positions.begin(), positions.end(),
+              [](const bb::Vector2i& a, const bb::Vector2i& b)
+              {
+                  if (a.x != b.x) return a.x < b.x;
+                  return a.y < b.y;
+              });
+    positions.erase(std::unique(positions.begin(), positions.end(),
+                                [](const bb::Vector2i& a, const bb::Vector2i& b)
+                                {
+                                    return a.x == b.x && a.y == b.y;
+                                }),
+                    positions.end());
+
+    for (const bb::Vector2i& position : positions)
     {
         BlockUpdatePacket block_update{position, world.getBlock(position.x, position.y)};
         transport->broadcast(serializePacket(block_update), TransportLane::Bulk);
     }
-    world.pending_block_updates.clear();
 }
 
 void GameServer::broadcastParticleBursts()
@@ -715,7 +776,7 @@ void GameServer::dispatchPendingViewOpens()
             if (data.content_view) data.content_view->onClose(world, tick);
             data.content_view = std::move(requested);
 
-            transport->send(client_id, serializePacket(OpenViewPacket{type}));
+            transport->send(client_id, serializePacket(OpenViewPacket{type}), TransportLane::Control);
 
             data.content_view->onOpen(world, tick);
 
@@ -735,7 +796,7 @@ void GameServer::updateContentViews()
         {
             data.content_view->onClose(world, tick);
             data.content_view.reset();
-            transport->send(client_id, serializePacket(CloseViewPacket{}));
+            transport->send(client_id, serializePacket(CloseViewPacket{}), TransportLane::Control);
             continue;
         }
 
@@ -749,7 +810,7 @@ void GameServer::updateContentViews()
             packet.target  = update.target;
             packet.payload = std::move(update.payload);
 
-            transport->send(client_id, serializePacket(packet));
+            transport->send(client_id, serializePacket(packet), TransportLane::Control);
         }
     }
 }
@@ -764,7 +825,7 @@ void GameServer::sendChat(const std::wstring& nickname, const std::wstring& mess
 
     for (auto client_id : known_clients)
     {
-        transport->send(client_id, buffer);
+        transport->send(client_id, buffer, TransportLane::Control);
     }
 
     if (onChatBroadcast) onChatBroadcast(final_message);
@@ -864,12 +925,12 @@ void GameServer::update(float dt)
             {
                 data.content_view->onClose(world, tick);
                 data.content_view.reset();
-                transport->send(client_id, serializePacket(CloseViewPacket{}));
+                transport->send(client_id, serializePacket(CloseViewPacket{}), TransportLane::Control);
             }
 
             respawnPlayerFor(data.identity);
 
-            transport->send(client_id, serializePacket(TrackPacket{identity_to_entity[data.identity.id]}));
+            transport->send(client_id, serializePacket(TrackPacket{identity_to_entity[data.identity.id]}), TransportLane::Control);
         }
 
         world.tick(dt);
@@ -925,7 +986,7 @@ void GameServer::update(float dt)
             }
         }
 
-        streamChunksToClients();
+        streamChunksToClients(dt);
         broadcastBlockUpdates();
         broadcastSnapshot();
         broadcastParticleBursts();
@@ -1440,7 +1501,7 @@ void GameServer::sendSystemMessageTo(uint32_t clientId, const std::wstring& mess
 {
     ChatMessagePacket packet;
     packet.message = message + L'\n';
-    transport->send(clientId, serializePacket(packet));
+    transport->send(clientId, serializePacket(packet), TransportLane::Control);
 }
 
 void GameServer::sendSystemMessageToAll(const std::wstring& message)
@@ -1451,7 +1512,7 @@ void GameServer::sendSystemMessageToAll(const std::wstring& message)
 
     for (auto client_id : known_clients)
     {
-        transport->send(client_id, buffer);
+        transport->send(client_id, buffer, TransportLane::Control);
     }
 
     if (onChatBroadcast) onChatBroadcast(packet.message);
@@ -1468,14 +1529,14 @@ uint8_t GameServer::sendNotificationToAll(Notification notification)
             notification.important
         }
     };
-    transport->broadcast(serializePacket(packet));
+    transport->broadcast(serializePacket(packet), TransportLane::Control);
     return index;
 }
 
 void GameServer::overrideNotification(const NotificationOverride& notification)
 {
     notifications.override(notification);
-    transport->broadcast(serializePacket(NotificationOverridePacket{notification}));
+    transport->broadcast(serializePacket(NotificationOverridePacket{notification}), TransportLane::Control);
 }
 
 
@@ -1498,7 +1559,7 @@ void GameServer::handleAdminRequest(uint32_t client_id, const std::string& nickn
         response.op         = request.op;
         response.status     = status;
         response.payload    = std::move(payload);
-        transport->send(client_id, serializePacket(response));
+        transport->send(client_id, serializePacket(response), TransportLane::Control);
     };
 
     if (!isOperator(nickname))

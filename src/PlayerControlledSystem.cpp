@@ -248,17 +248,23 @@ void PlayerControlledSystem(World& world, float dt, uint64_t tick)
             bb::Vector2i target = block_from_position(player.cursor_position);
             bool in_range = isBlockInRange(transform, target, 4.0f);
 
+            bool mining_changed = false;
             if(player.mining_block == target && in_range)
             {
-                player.mining_time += dt;
+                if(dt != 0.0f)
+                {
+                    player.mining_time += dt;
+                    mining_changed = true;
+                }
             }
-            else
+            else if(player.mining_block != target || player.mining_time != 0.0f)
             {
                 player.mining_block = target;
                 player.mining_time = 0.0f;
+                mining_changed = true;
             }
 
-            player.markModified(tick);
+            if(mining_changed) player.markModified(tick);
 
             bb::Vector2i block_position = player.mining_block;
 
@@ -289,8 +295,6 @@ void PlayerControlledSystem(World& world, float dt, uint64_t tick)
 
                 if(player.mining_time >= block_mining_time && world.getBlock(block_position.x, block_position.y).id != Blocks::Air && blockDatabase[world.getBlock(block_position.x, block_position.y).id].breakable && isBlockInRange(transform, block_position, 4.0f))
                 {
-                    player.markModified(tick);
-
                     const Block broken = world.getBlock(block_position.x, block_position.y);
                     const bool ripe_apple = broken.id == Blocks::Apple_Leaves && LeafState::unpack(broken.metadata).apple;
                     if (ripe_apple)
@@ -322,6 +326,7 @@ void PlayerControlledSystem(World& world, float dt, uint64_t tick)
                     }
 
                     player.mining_time = 0.0f;
+                    player.markModified(tick);
                 }
             }
         }
@@ -361,7 +366,6 @@ void PlayerControlledSystem(World& world, float dt, uint64_t tick)
                         inv.markModified(tick);
                         player.eating_time = 0.0f;
                     }
-                    player.markModified(tick);
                     continue;
                 }
             }

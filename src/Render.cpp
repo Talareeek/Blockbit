@@ -1291,6 +1291,53 @@ void RenderEntityHitboxes(World& world, const bb::Vector2<double> camera, bb::Re
     if (lines.getVertexCount() > 0) window.draw(lines);
 }
 
+void RenderPlayerHitboxesClientPosition(World& world, const bb::Vector2<double> camera, bb::RenderWindow& window)
+{
+    const float unit_size = static_cast<float>(window.getSize().y) / static_cast<float>(WORLD_UNIT_SIZE_FACTOR);
+    const float thickness = std::max(1.0f, unit_size / 16.0f);
+
+    bb::VertexArray lines(bb::PrimitiveType::Triangles);
+
+    auto pushLine = [&](bb::Vector2f a, bb::Vector2f b, bb::Color color)
+    {
+        bb::Vector2f dir = b - a;
+        float len = std::sqrt(dir.x * dir.x + dir.y * dir.y);
+        if (len <= 0.0f) return;
+        bb::Vector2f n{-dir.y / len, dir.x / len};
+        bb::Vector2f off = n * (thickness * 0.5f);
+
+        bb::Vertex v0{a - off, color}; v0.texCoords = {0.f, 0.f};
+        bb::Vertex v1{b - off, color}; v1.texCoords = {0.f, 0.f};
+        bb::Vertex v2{b + off, color}; v2.texCoords = {0.f, 0.f};
+        bb::Vertex v3{a + off, color}; v3.texCoords = {0.f, 0.f};
+
+        lines.append(v0); lines.append(v1); lines.append(v2);
+        lines.append(v0); lines.append(v2); lines.append(v3);
+    };
+
+    const bb::Color color(0, 128, 255);
+
+    for (auto& [id, entity] : world.getEntities())
+    {
+        if (!entity.hasComponent<TransformComponent>()) continue;
+        if (!entity.hasComponent<PlayerControlledComponent>()) continue;
+
+        const auto& transform = entity.getComponent<TransformComponent>();
+
+        const float x0 = static_cast<float>(transform.position.x - camera.x) * unit_size;
+        const float y0 = static_cast<float>(transform.position.y - camera.y) * unit_size;
+        const float x1 = x0 + static_cast<float>(transform.size.x) * unit_size;
+        const float y1 = y0 + static_cast<float>(transform.size.y) * unit_size;
+
+        pushLine({x0, y0}, {x1, y0}, color);
+        pushLine({x1, y0}, {x1, y1}, color);
+        pushLine({x1, y1}, {x0, y1}, color);
+        pushLine({x0, y1}, {x0, y0}, color);
+    }
+
+    if (lines.getVertexCount() > 0) window.draw(lines);
+}
+
 void RenderPhysicsVectors(World& world, const bb::Vector2<double> camera, bb::RenderWindow& window)
 {
     const float unit_size = static_cast<float>(window.getSize().y) / static_cast<float>(WORLD_UNIT_SIZE_FACTOR);

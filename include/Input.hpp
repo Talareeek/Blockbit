@@ -61,6 +61,10 @@ void processWorldInputs(World& world, std::vector<Input> inputs, UUID id, uint64
 // sprint-latch gate (via since_last_drain) stays in sync between snapshots.
 void applyLocalPlayerInputPrediction(World& world, const std::vector<Input>& inputs, UUID id, float dt, uint64_t tick);
 
+// Mirrors one tick of StaminaSystem on the client after applyMoveIntent, so
+// the sprint latch gate and drain order match the authoritative server tick.
+void applyLocalPlayerStaminaPrediction(World& world, UUID id, float dt);
+
 // Applies the player's stored move_intent (last known movement direction +
 // sprint flag) as force every tick, regardless of whether a new input batch
 // arrived. This is what makes movement smooth under network jitter: the

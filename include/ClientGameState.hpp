@@ -60,6 +60,8 @@ private:
     uint16_t tick_rate = 60;
 
     uint64_t latest_tick = 0;
+    uint64_t last_acked_tick = 0;
+    uint64_t snapshots_received = 0;
     std::chrono::steady_clock::time_point last_snapshot_received_at{};
     bool has_received_snapshot = false;
     // Monotonic wall-clock render clock, in server-tick units. Advances by
@@ -151,7 +153,7 @@ private:
 
     // Throttle idle empty InputPackets and unchanged ClientSnapshotPackets
     // while keeping a short trailing burst after movement/actions stop so the
-    // unreliable realtime channel doesn't leave the server with stale state.
+    // reliable control channel doesn't leave the server with stale state.
     uint8_t idle_empty_input_batches_remaining = 0;
     std::optional<bb::Vector2<double>> last_sent_cursor;
     std::chrono::steady_clock::time_point last_cursor_sent_at{};
@@ -229,7 +231,7 @@ private:
     bool hasPlayerEntity() const;
 
     void processIncoming();
-    void sendTickInputs();
+    void sendTickInputs(bool poll_inputs = true);
     void applySnapshot(const SnapshotPacket& snapshot);
     void saveScreenshot(bb::RenderWindow& window);
 
