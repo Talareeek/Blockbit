@@ -178,10 +178,6 @@ struct InputPacket
 {
     UUID id;
 
-    // Client-local monotonic sequence number for this batch. 0 means
-    // "unversioned" (never emitted by the current client, only tolerated by
-    // legacy deserialize for forward compatibility). Server reads and echoes
-    // the max applied value back in SnapshotPacket.last_input_seq.
     uint64_t seq = 0;
 
     std::vector<Input> inputs;
