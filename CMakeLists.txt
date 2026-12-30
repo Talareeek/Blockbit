@@ -448,7 +448,6 @@ target_link_libraries(bb_core_deps INTERFACE
 if(BLOCKBIT_EMSCRIPTEN)
     target_compile_definitions(bb_core_deps INTERFACE
         BLOCKBIT_RESOURCE_DIR="/resources"
-        BLOCKBIT_WASM_NETWORK_DISABLED=1
     )
     target_compile_options(bb_core_deps INTERFACE
         "SHELL:-s USE_SDL=2"
@@ -568,5 +567,17 @@ else()
         )
         target_link_libraries(structure_gen PRIVATE bb_core_deps)
         target_compile_definitions(structure_gen PRIVATE HEADLESS_BUILD)
+    endif()
+
+    # Snapshot/realtime reliability regression tests. Invoke explicitly:
+    #   ninja -C build blockbit_network_tests && ./build/bin/blockbit_network_tests
+    if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/tools/network_tests/main.cpp")
+        add_executable(blockbit_network_tests EXCLUDE_FROM_ALL
+            tools/network_tests/main.cpp
+            $<TARGET_OBJECTS:bb_core_server>
+        )
+        target_link_libraries(blockbit_network_tests PRIVATE bb_core_deps)
+        target_compile_definitions(blockbit_network_tests PRIVATE HEADLESS_BUILD)
+        target_compile_options(blockbit_network_tests PRIVATE ${BLOCKBIT_WARNING_FLAGS})
     endif()
 endif()

@@ -62,6 +62,9 @@ private:
     uint64_t latest_tick = 0;
     uint64_t last_acked_tick = 0;
     uint64_t snapshots_received = 0;
+    uint64_t pending_ack_tick = 0;
+    bool pending_ack_request_full_state = false;
+    bool awaiting_full_reset = false;
     std::chrono::steady_clock::time_point last_snapshot_received_at{};
     bool has_received_snapshot = false;
     // Monotonic wall-clock render clock, in server-tick units. Advances by
@@ -93,6 +96,14 @@ private:
     bool was_connected = false;
     bool connect_attempted = false;
     bool server_unrecoverable = false;
+
+    int reconnect_attempts = 0;
+    bool reconnect_pending = false;
+    float reconnect_timer = 0.0f;
+    float session_connect_elapsed = 0.0f;
+    static constexpr int MAX_RECONNECT_ATTEMPTS = 3;
+    static constexpr float RECONNECT_DELAY_SECONDS = 0.75f;
+    static constexpr float HANDSHAKE_TIMEOUT_SECONDS = 12.0f;
 
     std::string error_message;
     std::string remote_address;
@@ -233,6 +244,9 @@ private:
     void processIncoming();
     void sendTickInputs(bool poll_inputs = true);
     void applySnapshot(const SnapshotPacket& snapshot);
+    void sendSnapshotAck(uint64_t tick, bool request_full_state);
+    void flushPendingSnapshotAck();
+    void resetSessionState();
     void saveScreenshot(bb::RenderWindow& window);
 
     void updateAmbientParticles(float dt);
@@ -263,6 +277,8 @@ public:
     void handleEvent(const bb::Event& event) override;
     void update(float dt) override;
     void render(bb::RenderWindow& window) override;
+    void onAppSuspended() override;
+    void onAppResumed() override;
 
     bool alwaysUpdated() const override;
 

@@ -28,7 +28,15 @@ namespace
         host = text;
         port = 34500;
 
-        auto colon = text.find(':');
+        // Keep an optional ws:// / wss:// prefix in `host` so the transport
+        // can decide whether to upgrade to TLS (required by HTTPS pages), but
+        // skip over it when looking for the port separator.
+        std::size_t search_from = 0;
+        const auto scheme_pos = text.find("://");
+        if (scheme_pos != std::string::npos)
+            search_from = scheme_pos + 3;
+
+        auto colon = text.find(':', search_from);
         if (colon != std::string::npos)
         {
             host = text.substr(0, colon);
@@ -150,6 +158,7 @@ void MenuGameState::beginProbe(const std::string& text)
     auto client = makeClientTransport();
     if (!client->connect(host, port))
     {
+        std::cerr << "[ServerPreview] connect failed: " << client->getLastError() << '\n';
         activeProbe.reset();
         return;
     }
@@ -289,7 +298,15 @@ void MenuGameState::update(float dt)
         }
 
         if ((!probeRequestSent && !probeClient->isConnecting()) || probeElapsed >= 4.0f)
+        {
+            if (!activeProbe->success.load())
+            {
+                const std::string error = probeClient->getLastError();
+                std::cerr << "[ServerPreview] probe failed/timed out"
+                          << (error.empty() ? "" : ": ") + error << '\n';
+            }
             activeProbe->done = true;
+        }
 
         if (activeProbe->done)
         {

@@ -565,10 +565,25 @@ void Game::processEvent(const bb::Event& event)
         else if (event.is<bb::Event::FocusLost>() || event.is<bb::Event::MouseLeft>())
         {
             foreground = false;
+            if (!gameStates.empty()) gameStates.back()->onAppSuspended();
         }
         else if (event.is<bb::Event::FocusGained>() || event.is<bb::Event::MouseEntered>())
         {
             foreground = true;
+            if (!gameStates.empty()) gameStates.back()->onAppResumed();
+        }
+
+#else
+
+        else if (event.is<bb::Event::FocusLost>())
+        {
+            foreground = false;
+            if (!gameStates.empty()) gameStates.back()->onAppSuspended();
+        }
+        else if (event.is<bb::Event::FocusGained>())
+        {
+            foreground = true;
+            if (!gameStates.empty()) gameStates.back()->onAppResumed();
         }
 
 #endif

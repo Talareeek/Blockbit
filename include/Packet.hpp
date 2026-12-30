@@ -164,6 +164,11 @@ struct SnapshotPacket
 
     WeatherState weather{WeatherState::Clear};
 
+    // True when the server wants the client to discard entities absent from
+    // new_entities before applying them. Retried until ACKed so a dropped
+    // realtime packet cannot leave the client on a stale baseline.
+    bool full_reset = false;
+
     std::unordered_map<UUID, Tag> new_entities;
     std::unordered_map<UUID, Tag> updated_entities;
     std::unordered_set<UUID> removed_entities;
@@ -253,6 +258,11 @@ struct ViewEventPacket
 struct SnapshotAckPacket
 {
     uint64_t tick;
+
+    // Client detected an update for an entity it does not know (or explicitly
+    // needs a clean baseline after a stall). Server responds with a full_reset
+    // snapshot.
+    bool request_full_state = false;
 };
 
 // One-shot visual effect broadcast. `arg` carries a full block key when the

@@ -46,8 +46,8 @@ public:
     bool connect(const std::string &, uint16_t) override;
     void disconnect() override;
 
-    void send(std::vector<char>) override;
-    void send(std::vector<char>, TransportLane lane) override;
+    bool send(std::vector<char>) override;
+    bool send(std::vector<char>, TransportLane lane) override;
 
     std::vector<ReceivedPacket> poll() override;
     bool isConnected() const override;
@@ -102,11 +102,12 @@ public:
     void start() override;
     void stop() override;
     std::vector<IncomingPacket> poll() override;
-    void send(uint32_t, std::vector<char>) override;
-    void send(uint32_t, std::vector<char>, TransportLane) override;
-    void broadcast(const std::vector<char> &) override;
-    void broadcast(const std::vector<char> &, TransportLane) override;
-    void broadcastExcept(uint32_t, const std::vector<char> &) override;
+    bool send(uint32_t, std::vector<char>) override;
+    bool send(uint32_t, std::vector<char>, TransportLane) override;
+    bool broadcast(const std::vector<char> &) override;
+    bool broadcast(const std::vector<char> &, TransportLane) override;
+    bool broadcastExcept(uint32_t, const std::vector<char> &) override;
+    bool broadcastExcept(uint32_t, const std::vector<char> &, TransportLane) override;
     void disconnect(uint32_t) override;
     std::vector<uint32_t> clientIds() override;
     bool isRunning() const override { return running; }

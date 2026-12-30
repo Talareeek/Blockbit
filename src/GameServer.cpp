@@ -254,8 +254,14 @@ void GameServer::streamChunksToClients(float dt)
             ChunkPacket initialization;
             initialization.chunk = iterator->second;
             std::vector<char> buffer = serializePacket(initialization);
-            data.chunk_stream_tokens -= static_cast<double>(buffer.size());
-            transport->send(client_id, std::move(buffer), TransportLane::Bulk);
+            const double packet_cost = static_cast<double>(buffer.size());
+            if (!transport->send(client_id, std::move(buffer), TransportLane::Bulk))
+            {
+                // Backpressured/rejected: retry this chunk on a later tick and
+                // do not mark it delivered.
+                break;
+            }
+            data.chunk_stream_tokens -= packet_cost;
             known_chunks.insert(chunk_position);
         }
     }
@@ -395,7 +401,9 @@ void GameServer::processIncoming()
 
                     if(!clients.contains(packet.clientId))
                     {
-                        clients[packet.clientId].identity = login.identity;
+                        auto& new_client = clients[packet.clientId];
+                        new_client.identity = login.identity;
+                        new_client.last_ack_progress_tick = tick;
                         remote_input_queues[packet.clientId] = {};
                         spawnPlayerFor(login.identity);
 
@@ -622,8 +630,67 @@ void GameServer::processIncoming()
                 {
                     auto ack = deserializeSnapshotAck(reader);
                     auto it = clients.find(packet.clientId);
-                    if (it != clients.end() && ack.tick > it->second.last_acked_tick)
-                        it->second.last_acked_tick = ack.tick;
+                    if (it == clients.end()) break;
+
+                    ClientData& data = it->second;
+
+                    const bool requested_full_reset = ack.request_full_state;
+                    if (requested_full_reset)
+                    {
+                        data.full_reset_pending = true;
+                    }
+
+                    // Only accept an ACK for a snapshot this client was
+                    // actually sent, that is not in the future and advances
+                    // the confirmed baseline. Arbitrary/future ticks used to
+                    // skip pending additions and removals forever.
+                    if (ack.tick == 0 || ack.tick > tick || ack.tick <= data.last_acked_tick)
+                        break;
+
+                    auto sent_it = std::find(data.sent_snapshot_ticks.begin(),
+                                             data.sent_snapshot_ticks.end(),
+                                             ack.tick);
+                    if (sent_it == data.sent_snapshot_ticks.end())
+                        break;
+
+                    data.last_acked_tick = ack.tick;
+                    data.last_ack_progress_tick = tick;
+
+                    // Confirm removals first, then additions included by tick.
+                    for (auto pending = data.pending_removals.begin(); pending != data.pending_removals.end();)
+                    {
+                        if (pending->second != 0 && pending->second <= ack.tick)
+                        {
+                            data.known_entities.erase(pending->first);
+                            pending = data.pending_removals.erase(pending);
+                        }
+                        else
+                        {
+                            ++pending;
+                        }
+                    }
+                    for (auto pending = data.pending_additions.begin(); pending != data.pending_additions.end();)
+                    {
+                        if (pending->second != 0 && pending->second <= ack.tick)
+                        {
+                            data.known_entities.insert(pending->first);
+                            pending = data.pending_additions.erase(pending);
+                        }
+                        else
+                        {
+                            ++pending;
+                        }
+                    }
+
+                    data.sent_snapshot_ticks.erase(data.sent_snapshot_ticks.begin(),
+                                                   std::next(sent_it));
+
+                    if (!requested_full_reset && data.full_reset_pending &&
+                        data.full_reset_sent_tick != 0 &&
+                        ack.tick >= data.full_reset_sent_tick)
+                    {
+                        data.full_reset_pending = false;
+                    }
                     break;
                 }
                 default:
@@ -682,21 +749,6 @@ void GameServer::broadcastParticleBursts()
 
 void GameServer::broadcastSnapshot()
 {
-    // Record deletions before clearing world.dead_entities, so a client that
-    // hasn't acked this tick yet still gets told about them on a later tick
-    // (this is the removal-log, needed because a dead entity has no state
-    // left to re-read the way last_modified_tick lets us do for components).
-    for (UUID id : world.dead_entities)
-    {
-        removal_log.push_back({tick, id});
-    }
-
-    const uint64_t retention_ticks = tick_rate * 5; // keep ~5s of removal history
-    while (!removal_log.empty() && removal_log.front().tick + retention_ticks < tick)
-    {
-        removal_log.pop_front();
-    }
-
     if (clients.empty())
     {
         world.new_entities.clear();
@@ -705,12 +757,33 @@ void GameServer::broadcastSnapshot()
     }
 
     const auto& entities = world.getEntities();
+    std::vector<UUID> dead(world.dead_entities.begin(), world.dead_entities.end());
+    world.new_entities.clear();
+    world.dead_entities.clear();
 
     for (auto& [client_id, data] : clients)
     {
-        if (!removal_log.empty() && data.last_acked_tick != 0 && data.last_acked_tick < removal_log.front().tick)
+        // Fold deaths into this client's unacknowledged removal set. Only
+        // entities the client may already know about need an explicit remove.
+        for (UUID id : dead)
         {
-            data.known_entities.clear();
+            if (data.known_entities.contains(id) || data.pending_additions.contains(id))
+            {
+                data.pending_additions.erase(id);
+                data.pending_removals.try_emplace(id, 0);
+            }
+        }
+
+        // No ACK progress for too long: rebuild the baseline from scratch. A
+        // dropped snapshot is normally recovered by the cumulative delta, but
+        // a lost ACK stream (or a client that fell far behind) needs a clean
+        // full reset instead of blocking on old pending state forever.
+        const uint64_t ack_timeout_ticks = static_cast<uint64_t>(tick_rate) * 2;
+        if (data.last_ack_progress_tick != 0 &&
+            tick > data.last_ack_progress_tick + ack_timeout_ticks &&
+            data.last_sent_snapshot_tick != 0)
+        {
+            data.full_reset_pending = true;
         }
 
         SnapshotPacket snapshot;
@@ -720,36 +793,88 @@ void GameServer::broadcastSnapshot()
         snapshot.days = world.days;
         snapshot.weather = world.weather;
 
-        for (const auto& [id, entity] : entities)
+        if (data.full_reset_pending)
         {
-            if (data.known_entities.contains(id))
-            {
-                Tag update = entity.serializeForClientUpdate(data.last_acked_tick);
-                if (!update.get<TagCompound>().empty())
-                {
-                    snapshot.updated_entities.emplace(id, std::move(update));
-                }
-            }
-            else
+            snapshot.full_reset = true;
+            snapshot.new_entities.reserve(entities.size());
+            for (const auto& [id, entity] : entities)
             {
                 snapshot.new_entities.emplace(id, entity.serializeForClientInit());
-                data.known_entities.insert(id);
             }
         }
-
-        for (const auto& entry : removal_log)
+        else
         {
-            if (entry.tick > data.last_acked_tick && data.known_entities.erase(entry.id) > 0)
+            for (const auto& [id, entity] : entities)
             {
-                snapshot.removed_entities.insert(entry.id);
+                if (data.known_entities.contains(id))
+                {
+                    Tag update = entity.serializeForClientUpdate(data.last_acked_tick);
+                    if (!update.get<TagCompound>().empty())
+                    {
+                        snapshot.updated_entities.emplace(id, std::move(update));
+                    }
+                }
+                else
+                {
+                    // Repeat the full init until an ACK confirms this entity.
+                    snapshot.new_entities.emplace(id, entity.serializeForClientInit());
+                }
+            }
+
+            for (const auto& [id, first_sent] : data.pending_removals)
+            {
+                (void)first_sent;
+                snapshot.removed_entities.insert(id);
             }
         }
 
-        transport->send(client_id, serializePacket(snapshot), TransportLane::Realtime);
-    }
+        const bool sent = transport->send(client_id, serializePacket(snapshot),
+                                          TransportLane::Realtime);
+        if (!sent)
+        {
+            // Not on the wire: do not record the tick or confirm any pending
+            // state. Everything remains queued for the next snapshot.
+            continue;
+        }
 
-    world.new_entities.clear();
-    world.dead_entities.clear();
+        data.last_sent_snapshot_tick = tick;
+        data.sent_snapshot_ticks.push_back(tick);
+        constexpr std::size_t MAX_SENT_SNAPSHOT_HISTORY = 512;
+        if (data.sent_snapshot_ticks.size() > MAX_SENT_SNAPSHOT_HISTORY)
+        {
+            data.sent_snapshot_ticks.pop_front();
+        }
+
+        if (data.full_reset_pending)
+        {
+            data.full_reset_sent_tick = tick;
+            data.known_entities.clear();
+            data.pending_additions.clear();
+            data.pending_removals.clear();
+            for (const auto& [id, entity] : entities)
+            {
+                (void)entity;
+                data.pending_additions.emplace(id, tick);
+            }
+        }
+        else
+        {
+            for (const auto& [id, entity] : entities)
+            {
+                (void)entity;
+                if (!data.known_entities.contains(id) &&
+                    !data.pending_removals.contains(id))
+                {
+                    data.pending_additions.try_emplace(id, tick);
+                }
+            }
+            for (auto& [id, first_sent] : data.pending_removals)
+            {
+                (void)id;
+                if (first_sent == 0) first_sent = tick;
+            }
+        }
+    }
 }
 
 void GameServer::dispatchPendingViewOpens()
@@ -842,6 +967,7 @@ void GameServer::update(float dt)
         update_clock.restart();
 
         ++tick;
+        g_network_entity_tick = tick;
 
         syncConnections();
         processIncoming();

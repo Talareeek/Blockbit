@@ -454,18 +454,86 @@ void ClientGameState::tryInitializePlayerUI()
     player_ui_initialized = true;
 }
 
+void ClientGameState::sendSnapshotAck(uint64_t tick, bool request_full_state)
+{
+    pending_ack_tick = tick;
+    pending_ack_request_full_state = request_full_state;
+    flushPendingSnapshotAck();
+}
+
+void ClientGameState::flushPendingSnapshotAck()
+{
+    if (!transport || pending_ack_tick == 0) return;
+    if (!transport->isConnected()) return;
+
+    SnapshotAckPacket ack;
+    ack.tick = pending_ack_tick;
+    ack.request_full_state = pending_ack_request_full_state;
+    if (transport->send(serializePacket(ack), TransportLane::Control))
+    {
+        if (pending_ack_tick > last_acked_tick) last_acked_tick = pending_ack_tick;
+        pending_ack_tick = 0;
+        pending_ack_request_full_state = false;
+    }
+}
+
+void ClientGameState::resetSessionState()
+{
+    std::vector<UUID> ids;
+    ids.reserve(local_world.getEntities().size());
+    for (const auto& [id, entity] : local_world.getEntities())
+    {
+        (void)entity;
+        ids.push_back(id);
+    }
+    for (UUID id : ids) local_world.removeEntity(id);
+
+    prev_damage_flash.clear();
+    content_view.reset();
+    player_ui_initialized = false;
+    local_player_entity_id.reset();
+    my_entity_id = UUID();
+    pending_inputs.clear();
+    last_input_seq_applied = 0;
+    latest_tick = 0;
+    last_acked_tick = 0;
+    snapshots_received = 0;
+    has_received_snapshot = false;
+    render_tick_anchored = false;
+    render_tick_clock = 0.0;
+    pending_ack_tick = 0;
+    pending_ack_request_full_state = false;
+    awaiting_full_reset = false;
+    login_sent = false;
+    session_connect_elapsed = 0.0f;
+    idle_empty_input_batches_remaining = 0;
+    last_sent_cursor.reset();
+    inputs.clear();
+}
+
 void ClientGameState::applySnapshot(const SnapshotPacket& snapshot)
 {
     // Snapshots travel on the unreliable unordered realtime lane. Drop any
     // duplicate or out-of-order older snapshot before it can roll back
-    // latest_tick, ACKs, or authoritative entity state.
+    // latest_tick, ACKs, or authoritative entity state. Still re-ACK the
+    // current tick so the server can retire pending additions/removals when
+    // its previous ACK was lost.
     if (snapshots_received > 0 && snapshot.tick <= latest_tick)
+    {
+        sendSnapshotAck(latest_tick, awaiting_full_reset);
         return;
+    }
 
     latest_tick = snapshot.tick;
     ++snapshots_received;
     last_snapshot_received_at = std::chrono::steady_clock::now();
     has_received_snapshot = true;
+    if (!isLocalSession())
+    {
+        reconnect_attempts = 0;
+        reconnect_pending = false;
+        error_message.clear();
+    }
 
     if (snapshot.last_input_seq > last_input_seq_applied)
         last_input_seq_applied = snapshot.last_input_seq;
@@ -482,9 +550,50 @@ void ClientGameState::applySnapshot(const SnapshotPacket& snapshot)
     local_world.days = snapshot.days;
     local_world.weather = snapshot.weather;
 
+    if (snapshot.full_reset)
+    {
+        std::vector<UUID> ids;
+        ids.reserve(local_world.getEntities().size());
+        for (const auto& [id, entity] : local_world.getEntities())
+        {
+            (void)entity;
+            ids.push_back(id);
+        }
+        for (UUID id : ids) local_world.removeEntity(id);
+
+        prev_damage_flash.clear();
+        content_view.reset();
+        player_ui_initialized = false;
+    }
+
+    bool need_full_state = false;
+
     for (const auto& [id, tag] : snapshot.new_entities)
     {
-        if (local_world.doesEntityExist(id)) local_world.removeEntity(id);
+        const bool existed = local_world.doesEntityExist(id);
+        const bool is_local = (local_player_entity_id == id);
+
+        if (existed)
+        {
+            // Retried new_entities (previous snapshot ACK lost) must be
+            // idempotent: merge init components into the live entity instead
+            // of removing and recreating it. That preserves client-only
+            // state (UI, open view, interpolation history) for the local
+            // player and avoids visible pop-in.
+            auto& entity = local_world.getEntity(id);
+            Tag payload = tag;
+            entity.applyClientInit(payload);
+
+            if (!is_local && entity.hasComponent<TransformComponent>())
+            {
+                if (!entity.hasComponent<NetworkInterpolationComponent>())
+                    entity.addComponent<NetworkInterpolationComponent>(NetworkInterpolationComponent{});
+                const auto& transform = entity.getComponent<TransformComponent>();
+                entity.getComponent<NetworkInterpolationComponent>().pushSample(
+                    snapshot.tick, transform.position, transform.rotation);
+            }
+            continue;
+        }
 
         Entity entity(id);
         Tag payload = tag;
@@ -501,7 +610,6 @@ void ClientGameState::applySnapshot(const SnapshotPacket& snapshot)
         // the very first "updated_entities" sample has something to lerp
         // FROM instead of being teleported into place by the size==1 branch
         // of NetworkInterpolationSystem.
-        const bool is_local = (local_player_entity_id == id);
         if (!is_local && entity.hasComponent<TransformComponent>())
         {
             entity.addComponent<NetworkInterpolationComponent>(NetworkInterpolationComponent{});
@@ -521,7 +629,14 @@ void ClientGameState::applySnapshot(const SnapshotPacket& snapshot)
 
     for (const auto& [id, tag] : snapshot.updated_entities)
     {
-        if (!local_world.doesEntityExist(id)) continue;
+        if (!local_world.doesEntityExist(id))
+        {
+            // We missed the full init for an entity the server considers
+            // known. Ask for a full reset instead of silently dropping deltas
+            // (which would leave an invisible/stale entity forever).
+            need_full_state = true;
+            continue;
+        }
 
         auto& entity = local_world.getEntity(id);
         entity.applyUpdate(tag);
@@ -548,6 +663,11 @@ void ClientGameState::applySnapshot(const SnapshotPacket& snapshot)
         local_world.removeEntity(id);
     }
 
+    if (need_full_state)
+        awaiting_full_reset = true;
+    else if (snapshot.full_reset)
+        awaiting_full_reset = false;
+
     // Reconcile the local player. applyUpdate above has already snapped its
     // TransformComponent/PhysicsComponent back to the server-authoritative
     // state for whatever tick produced this snapshot — now drop acknowledged
@@ -555,12 +675,7 @@ void ClientGameState::applySnapshot(const SnapshotPacket& snapshot)
     // forward-prediction, not a lag-behind correction.
     reconcileLocalPlayer();
 
-    if (transport)
-    {
-        transport->send(serializePacket(SnapshotAckPacket{snapshot.tick}),
-                        TransportLane::Control);
-        if (snapshot.tick > last_acked_tick) last_acked_tick = snapshot.tick;
-    }
+    sendSnapshotAck(snapshot.tick, awaiting_full_reset);
 }
 
 void ClientGameState::reconcileLocalPlayer()
@@ -1242,6 +1357,26 @@ void ClientGameState::handleEvent(const bb::Event& event)
     }
 }
 
+void ClientGameState::onAppSuspended()
+{
+    GameState::onAppSuspended();
+}
+
+void ClientGameState::onAppResumed()
+{
+    GameState::onAppResumed();
+
+    if (isLocalSession() || connection_failed) return;
+    if (!transport || !transport->isConnected()) return;
+    if (latest_tick == 0) return;
+
+    // The browser/app may have been suspended long enough for realtime
+    // snapshots to be dropped and interpolation history to go stale. Ask the
+    // server for a fresh full baseline instead of waiting for a timeout.
+    awaiting_full_reset = true;
+    sendSnapshotAck(latest_tick, true);
+}
+
 void ClientGameState::update(float dt)
 {
     notifications.update(dt);
@@ -1274,6 +1409,7 @@ void ClientGameState::update(float dt)
 
     if (connection_failed)
     {
+        resetSessionState();
 
         std::string title = was_connected ? "Disconnected" : "Cannot connect to server";
         std::string detail = remote_address.empty() ? "" : remote_address;
@@ -1296,26 +1432,64 @@ void ClientGameState::update(float dt)
     {
         try
         {
+            if (reconnect_pending)
+            {
+                reconnect_timer -= dt;
+                if (reconnect_timer > 0.0f) return;
+                reconnect_pending = false;
+            }
+
             if (!connect_attempted && !connection_failed)
             {
                 connect_attempted = true;
+                error_message.clear();
+                session_connect_elapsed = 0.0f;
                 if (!transport->connect(pending_host, pending_port))
                 {
-                    connection_failed = true;
                     error_message = transport->getLastError();
                     if (error_message.empty()) error_message = "Connection failed";
+
+                    if (reconnect_attempts < MAX_RECONNECT_ATTEMPTS)
+                    {
+                        ++reconnect_attempts;
+                        reconnect_pending = true;
+                        reconnect_timer = RECONNECT_DELAY_SECONDS * reconnect_attempts;
+                        connect_attempted = false;
+                        std::cerr << "[Client] connect failed (" << error_message
+                                  << "), retry " << reconnect_attempts << '/'
+                                  << MAX_RECONNECT_ATTEMPTS << '\n';
+                        return;
+                    }
+
+                    connection_failed = true;
                     std::cerr << "[Client] connect failed: " << error_message << '\n';
                     return;
                 }
                 was_connected = true;
+                session_connect_elapsed = 0.0f;
                 std::cerr << "[Client] connect initiated to " << remote_address << '\n';
             }
 
             if (was_connected && !login_sent && transport->isConnected())
             {
-                transport->send(serializePacket(LoginPacket{identity}), TransportLane::Control);
-                login_sent = true;
-                std::cerr << "[Client] Sent Login as \"" << identity.display_name << "\"\n";
+                if (transport->send(serializePacket(LoginPacket{identity}), TransportLane::Control))
+                {
+                    login_sent = true;
+                    std::cerr << "[Client] Sent Login as \"" << identity.display_name << "\"\n";
+                }
+            }
+
+            if (was_connected && !has_received_snapshot)
+            {
+                session_connect_elapsed += std::min(dt, 1.0f);
+                if (session_connect_elapsed > HANDSHAKE_TIMEOUT_SECONDS)
+                {
+                    if (error_message.empty())
+                        error_message = "Timed out waiting for server handshake";
+                    std::cerr << "[Client] handshake timeout after "
+                              << session_connect_elapsed << "s\n";
+                    transport->disconnect();
+                }
             }
 
             // isConnecting() carves out the async-handshake window;
@@ -1324,12 +1498,30 @@ void ClientGameState::update(float dt)
             if (!connection_failed && was_connected
                 && !transport->isConnected() && !transport->isConnecting())
             {
-                connection_failed = true;
                 if (error_message.empty())
                 {
                     error_message = transport->getLastError();
                     if (error_message.empty()) error_message = "Disconnected from server";
                 }
+
+                if (reconnect_attempts < MAX_RECONNECT_ATTEMPTS)
+                {
+                    ++reconnect_attempts;
+                    std::cerr << "[Client] connection lost (" << error_message
+                              << "), reconnect " << reconnect_attempts << '/'
+                              << MAX_RECONNECT_ATTEMPTS << '\n';
+                    transport->disconnect();
+                    const std::string saved_error = error_message;
+                    resetSessionState();
+                    error_message = saved_error;
+                    was_connected = false;
+                    connect_attempted = false;
+                    reconnect_pending = true;
+                    reconnect_timer = RECONNECT_DELAY_SECONDS * reconnect_attempts;
+                    return;
+                }
+
+                connection_failed = true;
             }
 
             if (connection_failed) return;
@@ -1348,6 +1540,15 @@ void ClientGameState::update(float dt)
             error_message = exception.what();
             return;
         }
+    }
+
+    // Retry an ACK that could not be handed to the transport earlier (for
+    // example right around a reconnect or while the control channel was
+    // backpressured).
+    if (transport)
+    {
+        try { flushPendingSnapshotAck(); }
+        catch (const std::exception&) {}
     }
 
     // Drain transport packets once per rendered frame, independently of the

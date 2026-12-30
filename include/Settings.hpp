@@ -3,6 +3,7 @@
 
 #include <cstdint>
 #include <string>
+#include <vector>
 
 #include "Platform.hpp"
 
@@ -94,6 +95,23 @@ public:
         std::string item_id;
     };
 
+    struct IceServerConfig
+    {
+        std::string url;
+        std::string username;
+        std::string password;
+    };
+
+    struct Network
+    {
+        // ICE servers used by both the native and WASM WebRTC backends.
+        // A public STUN server is enough for direct P2P on most home networks;
+        // add a TURN entry here for strict NAT / relayed connections.
+        std::vector<IceServerConfig> ice_servers{
+            {"stun:stun.l.google.com:19302", "", ""}
+        };
+    };
+
     struct Gamepad
     {
         // Mapping identifiers. Each entry is an action the player can trigger
@@ -157,6 +175,7 @@ public:
     static UI ui;
     static Minimap minimap;
     static Pointer pointer;
+    static Network network;
     static Gamepad gamepad;
 
     static void load();
@@ -170,6 +189,7 @@ inline Settings::Render Settings::render{};
 inline Settings::UI Settings::ui{};
 inline Settings::Minimap Settings::minimap{};
 inline Settings::Pointer Settings::pointer{};
+inline Settings::Network Settings::network{};
 inline Settings::Gamepad Settings::gamepad{};
 
 #endif // SETTINGS_HPP

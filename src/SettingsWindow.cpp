@@ -7,6 +7,8 @@
 #include "Platform.hpp"
 
 #include <algorithm>
+#include <cstring>
+#include <string>
 #include <vector>
 
 #include <imgui.h>
@@ -346,6 +348,86 @@ void SettingsWindow::render()
             Settings::ui.main_color.g = static_cast<std::uint8_t>(color[1] * 255.0f);
             Settings::ui.main_color.b = static_cast<std::uint8_t>(color[2] * 255.0f);
         }
+    }
+
+    if(ImGui::CollapsingHeader("Network"))
+    {
+        // ICE servers are edited as one per line: url|username|password.
+        // Stored back into Settings::network.ice_servers so both native and
+        // WASM WebRTC transports pick them up on the next connection.
+        static char ice_buffer[2048] = {};
+        static bool ice_initialized = false;
+        if(!ice_initialized)
+        {
+            std::string text;
+            for(const auto& server : Settings::network.ice_servers)
+            {
+                if(!text.empty()) text += '\n';
+                text += server.url;
+                if(!server.username.empty() || !server.password.empty())
+                {
+                    text += '|' + server.username;
+                    text += '|' + server.password;
+                }
+            }
+            std::strncpy(ice_buffer, text.c_str(), sizeof(ice_buffer) - 1);
+            ice_buffer[sizeof(ice_buffer) - 1] = '\0';
+            ice_initialized = true;
+        }
+
+        ImGui::TextUnformatted("ICE servers (one per line): url|username|password");
+        ImGui::InputTextMultiline("##ice_servers", ice_buffer, sizeof(ice_buffer),
+                                  ImVec2(-FLT_MIN, 96.0f));
+
+        if(ImGui::Button("Apply ICE servers"))
+        {
+            std::vector<Settings::IceServerConfig> parsed;
+            const std::string text(ice_buffer);
+            std::size_t start = 0;
+            while(start <= text.size())
+            {
+                std::size_t end = text.find('\n', start);
+                if(end == std::string::npos) end = text.size();
+                std::string line = text.substr(start, end - start);
+                while(!line.empty() && (line.back() == '\r' || line.back() == ' ' || line.back() == '\t'))
+                    line.pop_back();
+                std::size_t first = 0;
+                while(first < line.size() && (line[first] == ' ' || line[first] == '\t'))
+                    ++first;
+                line.erase(0, first);
+
+                if(!line.empty() && line[0] != '#')
+                {
+                    Settings::IceServerConfig entry;
+                    const auto p1 = line.find('|');
+                    if(p1 == std::string::npos)
+                    {
+                        entry.url = line;
+                    }
+                    else
+                    {
+                        entry.url = line.substr(0, p1);
+                        const auto p2 = line.find('|', p1 + 1);
+                        if(p2 == std::string::npos)
+                        {
+                            entry.username = line.substr(p1 + 1);
+                        }
+                        else
+                        {
+                            entry.username = line.substr(p1 + 1, p2 - p1 - 1);
+                            entry.password = line.substr(p2 + 1);
+                        }
+                    }
+                    if(!entry.url.empty()) parsed.push_back(std::move(entry));
+                }
+
+                if(end == text.size()) break;
+                start = end + 1;
+            }
+            Settings::network.ice_servers = std::move(parsed);
+            Settings::save();
+        }
+        ImGui::TextDisabled("TURN example: turn:turn.example.com:3478|user|pass");
     }
 
     if(ImGui::CollapsingHeader("Debug", ImGuiTreeNodeFlags_DefaultOpen))

@@ -30,39 +30,69 @@ std::vector<IncomingPacket> CompositeServerTransport::poll()
     return combined;
 }
 
-void CompositeServerTransport::send(uint32_t client_id, std::vector<char> buffer)
+bool CompositeServerTransport::send(uint32_t client_id, std::vector<char> buffer)
 {
+    bool delivered = false;
     for (auto& transport : transports)
     {
         std::vector<char> copy = buffer;
-        transport->send(client_id, std::move(copy));
+        if (transport->send(client_id, std::move(copy)))
+            delivered = true;
     }
+    return delivered;
 }
 
-void CompositeServerTransport::send(
+bool CompositeServerTransport::send(
     uint32_t client_id, std::vector<char> buffer, TransportLane lane)
 {
+    bool delivered = false;
     for (auto& transport : transports)
     {
         std::vector<char> copy = buffer;
-        transport->send(client_id, std::move(copy), lane);
+        if (transport->send(client_id, std::move(copy), lane))
+            delivered = true;
     }
+    return delivered;
 }
 
-void CompositeServerTransport::broadcast(const std::vector<char>& buffer)
+bool CompositeServerTransport::broadcast(const std::vector<char>& buffer)
 {
-    for (auto& transport : transports) transport->broadcast(buffer);
+    bool delivered = false;
+    for (auto& transport : transports)
+    {
+        if (transport->broadcast(buffer))
+            delivered = true;
+    }
+    return delivered;
 }
 
-void CompositeServerTransport::broadcast(
+bool CompositeServerTransport::broadcast(
     const std::vector<char>& buffer, TransportLane lane)
 {
-    for (auto& transport : transports) transport->broadcast(buffer, lane);
+    bool delivered = false;
+    for (auto& transport : transports)
+    {
+        if (transport->broadcast(buffer, lane))
+            delivered = true;
+    }
+    return delivered;
 }
 
-void CompositeServerTransport::broadcastExcept(uint32_t client_id, const std::vector<char>& buffer)
+bool CompositeServerTransport::broadcastExcept(uint32_t client_id, const std::vector<char>& buffer)
 {
-    for (auto& transport : transports) transport->broadcastExcept(client_id, buffer);
+    return broadcastExcept(client_id, buffer, TransportLane::Realtime);
+}
+
+bool CompositeServerTransport::broadcastExcept(
+    uint32_t client_id, const std::vector<char>& buffer, TransportLane lane)
+{
+    bool delivered = false;
+    for (auto& transport : transports)
+    {
+        if (transport->broadcastExcept(client_id, buffer, lane))
+            delivered = true;
+    }
+    return delivered;
 }
 
 void CompositeServerTransport::disconnect(uint32_t client_id)

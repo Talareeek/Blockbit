@@ -30,3 +30,11 @@ bool GameState::renderWhenObscured()
 {
     return true;
 }
+
+void GameState::onAppSuspended()
+{
+}
+
+void GameState::onAppResumed()
+{
+}

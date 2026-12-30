@@ -130,6 +130,24 @@ void Settings::load()
                 pointer.item_id.clear();
         }
 
+        if(data.contains("network"))
+        {
+            const auto& n = data["network"];
+            if(n.contains("ice_servers") && n["ice_servers"].is_array())
+            {
+                network.ice_servers.clear();
+                for(const auto& entry : n["ice_servers"])
+                {
+                    if(!entry.is_object()) continue;
+                    IceServerConfig server;
+                    server.url      = entry.value("url", std::string{});
+                    server.username = entry.value("username", std::string{});
+                    server.password = entry.value("password", std::string{});
+                    if(!server.url.empty()) network.ice_servers.push_back(std::move(server));
+                }
+            }
+        }
+
         if(data.contains("gamepad"))
         {
             const auto& g = data["gamepad"];
@@ -210,6 +228,18 @@ void Settings::save()
             {"main_color", { static_cast<int>(ui.main_color.r),
                              static_cast<int>(ui.main_color.g),
                              static_cast<int>(ui.main_color.b) }}
+        };
+        nlohmann::json ice_servers_json = nlohmann::json::array();
+        for(const auto& server : network.ice_servers)
+        {
+            ice_servers_json.push_back({
+                {"url", server.url},
+                {"username", server.username},
+                {"password", server.password}
+            });
+        }
+        data["network"] = {
+            {"ice_servers", ice_servers_json}
         };
         data["minimap"] = {
             {"enabled",        minimap.enabled},

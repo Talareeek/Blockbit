@@ -20,17 +20,25 @@ public:
 
     virtual std::vector<IncomingPacket> poll() = 0;
 
-    virtual void send(uint32_t clientId, std::vector<char> buf) = 0;
-    virtual void send(uint32_t clientId, std::vector<char> buf, TransportLane /*lane*/)
+    // Returns true when the packet was accepted by the transport (enqueued on
+    // the wire). False means the caller must not treat the send as delivered
+    // (for example a dropped realtime snapshot due to backpressure, or an
+    // oversized packet rejected before it reached the data channel).
+    virtual bool send(uint32_t clientId, std::vector<char> buf) = 0;
+    virtual bool send(uint32_t clientId, std::vector<char> buf, TransportLane /*lane*/)
     {
-        send(clientId, std::move(buf));
+        return send(clientId, std::move(buf));
     }
-    virtual void broadcast(const std::vector<char>& buf) = 0;
-    virtual void broadcast(const std::vector<char>& buf, TransportLane /*lane*/)
+    virtual bool broadcast(const std::vector<char>& buf) = 0;
+    virtual bool broadcast(const std::vector<char>& buf, TransportLane /*lane*/)
     {
-        broadcast(buf);
+        return broadcast(buf);
     }
-    virtual void broadcastExcept(uint32_t clientId, const std::vector<char>& buf) = 0;
+    virtual bool broadcastExcept(uint32_t clientId, const std::vector<char>& buf) = 0;
+    virtual bool broadcastExcept(uint32_t clientId, const std::vector<char>& buf, TransportLane /*lane*/)
+    {
+        return broadcastExcept(clientId, buf);
+    }
 
     virtual void disconnect(uint32_t clientId) = 0;
 

@@ -30,6 +30,11 @@ public:
     virtual void onObscured();
     virtual void onRevealed();
 
+    // OS/app lifecycle (focus loss/gain, browser tab hidden/visible). Used by
+    // the client game state to resync after backgrounding.
+    virtual void onAppSuspended();
+    virtual void onAppResumed();
+
     bool onTop() const;
 
     virtual ~GameState() = default;

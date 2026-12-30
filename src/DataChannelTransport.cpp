@@ -7,6 +7,7 @@
 #include <string>
 
 #include <nlohmann/json.hpp>
+#include "../include/NetworkConfig.hpp"
 #include <rtc/configuration.hpp>
 
 #ifdef _WIN32
@@ -114,12 +115,25 @@ namespace
             throw std::runtime_error("local SDP unavailable");
         return static_cast<std::string>(*description);
     }
+    bool exceedsBufferedLimit(const std::shared_ptr<rtc::DataChannel> &dc,
+                              std::size_t incoming, std::size_t limit)
+    {
+        if (!dc) return true;
+        const std::size_t buffered = dc->bufferedAmount();
+        if (buffered >= limit) return true;
+        return incoming > limit - buffered;
+    }
     void onBinary(const std::shared_ptr<rtc::DataChannel> &dc,
                   std::function<void(std::vector<char>)> f)
     {
         dc->onMessage([f = std::move(f)](rtc::message_variant msg)
                       {
                     if (auto *b = std::get_if<rtc::binary>(&msg)) {
+                        if (b->size() > BLOCKBIT_MAX_NETWORK_PACKET_BYTES) {
+                            std::cerr << "[WebRTC] dropping oversized inbound packet ("
+                                      << b->size() << " bytes)\n";
+                            return;
+                        }
                         std::vector<char> v;
                         v.reserve(b->size());
                         for (auto x : *b)
@@ -208,7 +222,7 @@ bool DataChannelClientTransport::connect(const std::string &host,
     }
     try
     {
-        auto p = std::make_shared<rtc::PeerConnection>(rtc::Configuration{});
+        auto p = std::make_shared<rtc::PeerConnection>(makeRtcConfigurationFromSettings());
         auto ws = std::make_shared<rtc::WebSocket>();
         p->onStateChange([this](rtc::PeerConnection::State state)
                          {
@@ -354,7 +368,7 @@ bool DataChannelClientTransport::connect(const std::string &host,
                             connecting = false;
                             connected = false; });
         const uint16_t signaling_port = static_cast<uint16_t>(port + 1);
-        const std::string url = "ws://" + host + ":" + std::to_string(signaling_port) + "/client";
+        const std::string url = buildSignalingUrl(host, signaling_port, false);
         std::cout << "[WebRTC][client] connecting signaling to " << url << '\n';
         ws->open(url);
         return true;
@@ -401,17 +415,23 @@ void DataChannelClientTransport::disconnect()
         ws->close();
 }
 
-void DataChannelClientTransport::send(std::vector<char> buffer)
+bool DataChannelClientTransport::send(std::vector<char> buffer)
 {
-    send(std::move(buffer), TransportLane::Realtime);
+    return send(std::move(buffer), TransportLane::Realtime);
 }
 
-void DataChannelClientTransport::send(std::vector<char> buffer, TransportLane lane)
+bool DataChannelClientTransport::send(std::vector<char> buffer, TransportLane lane)
 {
+    if (buffer.empty()) return true;
+    if (buffer.size() > BLOCKBIT_MAX_NETWORK_PACKET_BYTES)
+    {
+        std::cerr << "[WebRTC][client] refusing oversized packet (" << buffer.size() << " bytes)\n";
+        return false;
+    }
+
     std::shared_ptr<rtc::DataChannel> selected;
     {
         std::lock_guard<std::mutex> l(mutex);
-
         if (lane == TransportLane::Bulk)
             selected = bulk_channel;
         else if (lane == TransportLane::Control)
@@ -419,8 +439,23 @@ void DataChannelClientTransport::send(std::vector<char> buffer, TransportLane la
         else
             selected = channel;
     }
+    if (!selected || !selected->isOpen()) return false;
 
-    if (selected && selected->isOpen() && !buffer.empty()) selected->send(reinterpret_cast<const rtc::byte*>(buffer.data()), buffer.size());
+    const std::size_t buffered_limit =
+        lane == TransportLane::Bulk ? BLOCKBIT_BULK_BUFFER_LIMIT_BYTES :
+        lane == TransportLane::Control ? BLOCKBIT_CONTROL_BUFFER_LIMIT_BYTES :
+                                        BLOCKBIT_REALTIME_BUFFER_LIMIT_BYTES;
+    if (exceedsBufferedLimit(selected, buffer.size(), buffered_limit)) return false;
+
+    try
+    {
+        return selected->send(reinterpret_cast<const rtc::byte*>(buffer.data()), buffer.size());
+    }
+    catch (const std::exception& e)
+    {
+        std::cerr << "[WebRTC][client] send failed: " << e.what() << '\n';
+        return false;
+    }
 }
 
 std::vector<ReceivedPacket> DataChannelClientTransport::poll()
@@ -488,8 +523,23 @@ void DataChannelServerTransport::start()
                             onSignalMessage(host_ws, *text); });
         host_ws->onError([](std::string error)
                          { std::cerr << "[WebRTC][server] host signaling WebSocket error: " << error << '\n'; });
-        host_ws->onClosed([]
-                          { std::cout << "[WebRTC][server] host signaling WebSocket closed\n"; });
+        host_ws->onClosed([this, host_ws]
+                          {
+                            std::cout << "[WebRTC][server] host signaling WebSocket closed\n";
+                            if (!running) return;
+                            std::vector<uint32_t> ids;
+                            {
+                                std::lock_guard<std::mutex> l(mutex);
+                                if (host_signaling == host_ws)
+                                    host_signaling.reset();
+                                host_ready = false;
+                                ids.reserve(signal_to_game_id.size());
+                                for (const auto &entry : signal_to_game_id)
+                                    ids.push_back(entry.second);
+                            }
+                            for (uint32_t id : ids)
+                                closeHostPeer(id);
+                          });
         {
             std::lock_guard<std::mutex> l(mutex);
             host_signaling = host_ws;
@@ -640,7 +690,7 @@ void DataChannelServerTransport::signalClient(std::intptr_t raw)
     uint32_t id = next_id++;
     try
     {
-        rtc::Configuration config;
+        rtc::Configuration config = makeRtcConfigurationFromSettings();
         config.disableAutoNegotiation = true;
         auto pc = std::make_shared<rtc::PeerConnection>(config);
         rtc::DataChannelInit realtime_init;
@@ -731,7 +781,7 @@ void DataChannelServerTransport::onSignalSocket(std::shared_ptr<rtc::WebSocket> 
                                     bool was_host = false;
                                     {
                                         std::lock_guard<std::mutex> l(mutex);
-                                        was_host = socket == host_signaling || socket->path().value_or("") == "/host";
+                                        was_host = (socket == host_signaling);
                                         if (was_host) {
                                             host_ready = false;
                                             signal_sockets.erase("host");
@@ -776,8 +826,7 @@ void DataChannelServerTransport::onSignalMessage(
     {
         nlohmann::json message = nlohmann::json::parse(text);
         const std::string type = message.at("type").get<std::string>();
-        const std::string path = socket->path().value_or("");
-        const bool is_host = socket == host_signaling || path == "/host";
+        const bool is_host = (socket == host_signaling);
         if (is_host && type == "peer_joined")
         {
             const std::string peer_id = message.at("peerId").get<std::string>();
@@ -968,7 +1017,7 @@ void DataChannelServerTransport::createHostPeer(uint32_t id)
     }
     try
     {
-        rtc::Configuration config;
+        rtc::Configuration config = makeRtcConfigurationFromSettings();
 #ifndef __EMSCRIPTEN__
         config.disableAutoNegotiation = true;
 #endif
@@ -1052,13 +1101,21 @@ void DataChannelServerTransport::closeHostPeer(uint32_t id)
     if (peer.pc)
         peer.pc->close();
 }
-void DataChannelServerTransport::send(uint32_t id, std::vector<char> b)
+bool DataChannelServerTransport::send(uint32_t id, std::vector<char> b)
 {
-    send(id, std::move(b), TransportLane::Realtime);
+    return send(id, std::move(b), TransportLane::Realtime);
 }
-void DataChannelServerTransport::send(uint32_t id, std::vector<char> b,
+bool DataChannelServerTransport::send(uint32_t id, std::vector<char> b,
                                       TransportLane lane)
 {
+    if (b.empty()) return true;
+    if (b.size() > BLOCKBIT_MAX_NETWORK_PACKET_BYTES)
+    {
+        std::cerr << "[WebRTC][server] refusing oversized packet to client "
+                  << id << " (" << b.size() << " bytes)\n";
+        return false;
+    }
+
     std::shared_ptr<rtc::DataChannel> c;
     {
         std::lock_guard<std::mutex> l(mutex);
@@ -1073,50 +1130,88 @@ void DataChannelServerTransport::send(uint32_t id, std::vector<char> b,
                 c = i->second.realtime;
         }
     }
-    if (c && c->isOpen() && !b.empty())
+    if (!c || !c->isOpen()) return false;
+
+    const std::size_t buffered_limit =
+        lane == TransportLane::Bulk ? BLOCKBIT_BULK_BUFFER_LIMIT_BYTES :
+        lane == TransportLane::Control ? BLOCKBIT_CONTROL_BUFFER_LIMIT_BYTES :
+                                        BLOCKBIT_REALTIME_BUFFER_LIMIT_BYTES;
+    // Realtime snapshots are sent at the server tick rate on an unreliable
+    // channel. If a remote peer's SCTP send queue backs up, drop stale
+    // snapshots instead of letting libdatachannel's send queue grow unbounded.
+    if (exceedsBufferedLimit(c, b.size(), buffered_limit))
+        return false;
+
+    try
     {
-        // Realtime snapshots are sent at the server tick rate on an unreliable
-        // channel. If a remote peer's SCTP send queue backs up, drop stale
-        // snapshots instead of letting libdatachannel's send queue grow unbounded.
-        if (lane == TransportLane::Realtime &&
-            static_cast<PacketType>(static_cast<uint8_t>(b[0])) == PacketType::Snapshot)
-        {
-            constexpr std::size_t MAX_REALTIME_BUFFERED_BYTES = 128 * 1024;
-            if (c->bufferedAmount() > MAX_REALTIME_BUFFERED_BYTES)
-                return;
-        }
-        c->send(reinterpret_cast<const rtc::byte *>(b.data()), b.size());
+        return c->send(reinterpret_cast<const rtc::byte *>(b.data()), b.size());
+    }
+    catch (const std::exception& e)
+    {
+        std::cerr << "[WebRTC][server] send to client " << id
+                  << " failed: " << e.what() << '\n';
+        return false;
     }
 }
-void DataChannelServerTransport::broadcast(const std::vector<char> &b)
+bool DataChannelServerTransport::broadcast(const std::vector<char> &b)
 {
-    broadcast(b, TransportLane::Realtime);
+    return broadcast(b, TransportLane::Realtime);
 }
-void DataChannelServerTransport::broadcast(const std::vector<char> &b,
+bool DataChannelServerTransport::broadcast(const std::vector<char> &b,
                                            TransportLane lane)
 {
-    std::vector<uint32_t> ids = clientIds();
-    for (auto id : ids)
-        send(id, b, lane);
+    bool any = false;
+    for (auto id : clientIds())
+    {
+        if (send(id, b, lane)) any = true;
+    }
+    return any;
 }
-void DataChannelServerTransport::broadcastExcept(uint32_t except,
+bool DataChannelServerTransport::broadcastExcept(uint32_t except,
                                                  const std::vector<char> &b)
 {
-    auto ids = clientIds();
-    for (auto id : ids)
-        if (id != except)
-            send(id, b);
+    return broadcastExcept(except, b, TransportLane::Realtime);
+}
+bool DataChannelServerTransport::broadcastExcept(uint32_t except,
+                                                 const std::vector<char> &b,
+                                                 TransportLane lane)
+{
+    bool any = false;
+    for (auto id : clientIds())
+        if (id != except && send(id, b, lane)) any = true;
+    return any;
 }
 void DataChannelServerTransport::disconnect(uint32_t id)
 {
     Peer p;
+    std::shared_ptr<rtc::WebSocket> signal_socket;
+    std::string peer_id;
     {
         std::lock_guard<std::mutex> l(mutex);
         auto i = peers.find(id);
-        if (i == peers.end())
-            return;
-        p = std::move(i->second);
-        peers.erase(i);
+        if (i != peers.end())
+        {
+            p = std::move(i->second);
+            peers.erase(i);
+        }
+        auto signal_id = game_to_signal_id.find(id);
+        if (signal_id != game_to_signal_id.end())
+        {
+            peer_id = signal_id->second;
+            game_to_signal_id.erase(signal_id);
+            signal_to_game_id.erase(peer_id);
+            auto socket_it = signal_sockets.find(peer_id);
+            if (socket_it != signal_sockets.end())
+            {
+                signal_socket = socket_it->second;
+                signal_sockets.erase(socket_it);
+            }
+        }
+    }
+    if (signal_socket)
+    {
+        resetWebSocketCallbacks(signal_socket);
+        signal_socket->close();
     }
     resetChannelCallbacks(p.realtime);
     resetChannelCallbacks(p.control);

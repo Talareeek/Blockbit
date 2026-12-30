@@ -293,6 +293,10 @@ void WorldList::update(float dt)
         {
             auto world_path = entries[i].getPath();
             entries[i].clearRequests();
+#ifdef __EMSCRIPTEN__
+            std::cerr << "[WorldList] hosting is not supported in browser builds\n";
+            return;
+#endif
             auto check = PackLoader::validateWorldPacks(world_path);
             if (!check.ok)
             {

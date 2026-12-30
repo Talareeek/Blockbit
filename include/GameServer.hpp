@@ -22,13 +22,6 @@
 #include <functional>
 #include <cstdint>
 
-struct RemovalLogEntry
-{
-    uint64_t tick;
-    UUID id;
-};
-inline std::deque<RemovalLogEntry> removal_log;
-
 enum class ServerMode
 {
     Listen,
@@ -38,9 +31,25 @@ enum class ServerMode
 struct ClientData
 {
     std::unordered_set<int> known_chunks;
+
+    // Entity baseline confirmed by the client's SnapshotAck covering
+    // last_acked_tick. Snapshot content is built relative to this baseline,
+    // never mutated while building/sending a packet: realtime snapshots may
+    // be dropped, and unacked additions/removals are repeated until a later
+    // ACK confirms them.
     std::unordered_set<UUID> known_entities;
+    std::unordered_map<UUID, uint64_t> pending_additions; // id -> first sent tick
+    std::unordered_map<UUID, uint64_t> pending_removals;  // id -> first sent tick (0 = queued)
+    std::deque<uint64_t> sent_snapshot_ticks;
 
     uint64_t last_acked_tick = 0;
+    uint64_t last_ack_progress_tick = 0;
+    uint64_t last_sent_snapshot_tick = 0;
+
+    // Full-reset snapshots are retried every tick until the client ACKs the
+    // latest full-reset tick. Any stale ACK keeps the reset pending.
+    bool full_reset_pending = false;
+    uint64_t full_reset_sent_tick = 0;
 
     // Token bucket pacing bulk chunk streaming so a joining/moving client is
     // not flooded with all 19 nearby chunks in a single server tick.

@@ -1,14 +1,32 @@
 #include "../include/DataChannelTransport.hpp"
+#include "../include/NetworkConfig.hpp"
 
+#include <emscripten/emscripten.h>
 #include <nlohmann/json.hpp>
+
+#include <chrono>
+#include <iostream>
 
 using Json = nlohmann::json;
 
 namespace {
+bool exceedsBufferedLimit(const std::shared_ptr<rtc::DataChannel>& dc,
+                          std::size_t incoming, std::size_t limit) {
+  if (!dc) return true;
+  const std::size_t buffered = dc->bufferedAmount();
+  if (buffered >= limit) return true;
+  return incoming > limit - buffered;
+}
+
 void receiveBinary(const std::shared_ptr<rtc::DataChannel>& channel,
                    const std::function<void(std::vector<char>)>& callback) {
   channel->onMessage([callback](rtc::message_variant message) {
     if (const auto* bytes = std::get_if<rtc::binary>(&message)) {
+      if (bytes->size() > BLOCKBIT_MAX_NETWORK_PACKET_BYTES) {
+        std::cerr << "[WebRTC][wasm] dropping oversized inbound packet ("
+                  << bytes->size() << " bytes)\n";
+        return;
+      }
       std::vector<char> packet;
       packet.reserve(bytes->size());
       for (rtc::byte byte : *bytes) packet.push_back(static_cast<char>(byte));
@@ -16,7 +34,51 @@ void receiveBinary(const std::shared_ptr<rtc::DataChannel>& channel,
     }
   });
 }
+
+const char* peerStateName(rtc::PeerConnection::State state) {
+  switch (state) {
+    case rtc::PeerConnection::State::New: return "new";
+    case rtc::PeerConnection::State::Connecting: return "connecting";
+    case rtc::PeerConnection::State::Connected: return "connected";
+    case rtc::PeerConnection::State::Disconnected: return "disconnected";
+    case rtc::PeerConnection::State::Failed: return "failed";
+    case rtc::PeerConnection::State::Closed: return "closed";
+  }
+  return "unknown";
 }
+
+void resetChannelCallbacks(const std::shared_ptr<rtc::DataChannel>& dc) {
+  if (!dc) return;
+  dc->onOpen(nullptr);
+  dc->onClosed(nullptr);
+  dc->onError(nullptr);
+  dc->onMessage(nullptr);
+}
+
+void resetPeerCallbacks(const std::shared_ptr<rtc::PeerConnection>& pc) {
+  if (!pc) return;
+  pc->onStateChange(nullptr);
+  pc->onGatheringStateChange(nullptr);
+  pc->onLocalDescription(nullptr);
+  pc->onLocalCandidate(nullptr);
+  pc->onDataChannel(nullptr);
+}
+
+void resetWebSocketCallbacks(const std::shared_ptr<rtc::WebSocket>& ws) {
+  if (!ws) return;
+  ws->onOpen(nullptr);
+  ws->onMessage(nullptr);
+  ws->onError(nullptr);
+  ws->onClosed(nullptr);
+}
+
+bool pageIsSecure() {
+  return EM_ASM_INT({
+    return (typeof window !== 'undefined' && window.location &&
+            window.location.protocol === 'https:') ? 1 : 0;
+  }) != 0;
+}
+}  // namespace
 
 DataChannelClientTransport::~DataChannelClientTransport() { disconnect(); }
 
@@ -33,10 +95,13 @@ bool DataChannelClientTransport::connect(const std::string& host, uint16_t port)
     error.clear();
   }
   try {
-    auto pc = std::make_shared<rtc::PeerConnection>(rtc::Configuration{});
+    auto pc = std::make_shared<rtc::PeerConnection>(makeRtcConfigurationFromSettings());
     auto ws = std::make_shared<rtc::WebSocket>();
     pc->onStateChange([this](rtc::PeerConnection::State state) {
-      if (state == rtc::PeerConnection::State::Failed || state == rtc::PeerConnection::State::Closed) {
+      std::cerr << "[WebRTC][wasm][client] peer state: " << peerStateName(state)
+                << '\n';
+      if (state == rtc::PeerConnection::State::Failed ||
+          state == rtc::PeerConnection::State::Closed) {
         std::lock_guard<std::mutex> lock(mutex);
         connected = false;
         connecting = false;
@@ -51,9 +116,12 @@ bool DataChannelClientTransport::connect(const std::string& host, uint16_t port)
         socket = signaling;
         id = peer_id;
       }
-      if (socket && socket->isOpen() && !id.empty())
-        socket->send(Json{{"type", description.typeString()}, {"to", "host"},
-                          {"sdp", static_cast<std::string>(description)}}.dump());
+      if (socket && socket->isOpen() && !id.empty()) {
+        if (!socket->send(Json{{"type", description.typeString()}, {"to", "host"},
+                               {"sdp", static_cast<std::string>(description)}}.dump())) {
+          std::cerr << "[WebRTC][wasm][client] failed to send local description\n";
+        }
+      }
     });
     pc->onLocalCandidate([this](const rtc::Candidate& candidate) {
       std::shared_ptr<rtc::WebSocket> socket;
@@ -63,9 +131,12 @@ bool DataChannelClientTransport::connect(const std::string& host, uint16_t port)
         socket = signaling;
         id = peer_id;
       }
-      if (socket && socket->isOpen() && !id.empty())
-        socket->send(Json{{"type", "candidate"}, {"to", "host"},
-                          {"candidate", candidate.candidate()}, {"mid", candidate.mid()}}.dump());
+      if (socket && socket->isOpen() && !id.empty()) {
+        if (!socket->send(Json{{"type", "candidate"}, {"to", "host"},
+                               {"candidate", candidate.candidate()}, {"mid", candidate.mid()}}.dump())) {
+          std::cerr << "[WebRTC][wasm][client] failed to send local candidate\n";
+        }
+      }
     });
     pc->onDataChannel([this](std::shared_ptr<rtc::DataChannel> dc) {
       {
@@ -83,10 +154,19 @@ bool DataChannelClientTransport::connect(const std::string& host, uint16_t port)
         }
       });
       dc->onClosed([this] {
+        std::cerr << "[WebRTC][wasm][client] data channel closed\n";
         std::lock_guard<std::mutex> lock(mutex);
         connected = false;
         connecting = false;
         if (error.empty()) error = "WebRTC data channel closed";
+      });
+      dc->onError([this](std::string message) {
+        std::cerr << "[WebRTC][wasm][client] data channel error: " << message
+                  << '\n';
+        std::lock_guard<std::mutex> lock(mutex);
+        connected = false;
+        connecting = false;
+        error = "WebRTC data channel error: " + message;
       });
       receiveBinary(dc, [this](std::vector<char> bytes) {
         if (bytes.empty()) return;
@@ -100,10 +180,14 @@ bool DataChannelClientTransport::connect(const std::string& host, uint16_t port)
       std::lock_guard<std::mutex> lock(mutex);
       peer = pc;
       signaling = ws;
+      peer_id.clear();
+      connected = false;
     }
     ws->onOpen([ws] {
-      if (!ws->send(Json{{"type", "join"}, {"role", "client"}, {"protocol", 1}}.dump()))
+      if (!ws->send(Json{{"type", "join"}, {"role", "client"}, {"protocol", 1}}.dump())) {
+        std::cerr << "[WebRTC][wasm][client] could not send signaling join\n";
         ws->close();
+      }
     });
     ws->onMessage([this, pc](rtc::message_variant message) {
       const auto* text = std::get_if<std::string>(&message);
@@ -131,6 +215,7 @@ bool DataChannelClientTransport::connect(const std::string& host, uint16_t port)
       }
     });
     ws->onError([this](std::string message) {
+      std::cerr << "[WebRTC][wasm][client] signaling error: " << message << '\n';
       std::lock_guard<std::mutex> lock(mutex);
       error = "Signaling WebSocket error: " + message;
       connecting = false;
@@ -144,10 +229,9 @@ bool DataChannelClientTransport::connect(const std::string& host, uint16_t port)
     });
 
     const uint16_t signaling_port = static_cast<uint16_t>(port + 1);
-    std::string authority = host;
-    if (authority.starts_with("ws://")) authority.erase(0, 5);
-    if (authority.starts_with("wss://")) authority.erase(0, 6);
-    ws->open("ws://" + authority + ":" + std::to_string(signaling_port) + "/client");
+    const std::string url = buildSignalingUrl(host, signaling_port, pageIsSecure());
+    std::cout << "[WebRTC][wasm][client] connecting signaling to " << url << '\n';
+    ws->open(url);
     return true;
   } catch (const std::exception& e) {
     std::lock_guard<std::mutex> lock(mutex);
@@ -173,6 +257,11 @@ void DataChannelClientTransport::disconnect() {
     peer_id.clear();
     inbox.clear();
   }
+  resetChannelCallbacks(realtime);
+  resetChannelCallbacks(control);
+  resetChannelCallbacks(bulk);
+  resetPeerCallbacks(pc);
+  resetWebSocketCallbacks(ws);
   if (realtime) realtime->close();
   if (control) control->close();
   if (bulk) bulk->close();
@@ -180,10 +269,17 @@ void DataChannelClientTransport::disconnect() {
   if (ws) ws->close();
 }
 
-void DataChannelClientTransport::send(std::vector<char> bytes) {
-  send(std::move(bytes), TransportLane::Realtime);
+bool DataChannelClientTransport::send(std::vector<char> bytes) {
+  return send(std::move(bytes), TransportLane::Realtime);
 }
-void DataChannelClientTransport::send(std::vector<char> bytes, TransportLane lane) {
+
+bool DataChannelClientTransport::send(std::vector<char> bytes, TransportLane lane) {
+  if (bytes.empty()) return true;
+  if (bytes.size() > BLOCKBIT_MAX_NETWORK_PACKET_BYTES) {
+    std::cerr << "[WebRTC][wasm][client] refusing oversized packet ("
+              << bytes.size() << " bytes)\n";
+    return false;
+  }
   std::shared_ptr<rtc::DataChannel> dc;
   {
     std::lock_guard<std::mutex> lock(mutex);
@@ -194,9 +290,22 @@ void DataChannelClientTransport::send(std::vector<char> bytes, TransportLane lan
     else
       dc = channel;
   }
-  if (dc && dc->isOpen() && !bytes.empty())
-    dc->send(reinterpret_cast<const rtc::byte*>(bytes.data()), bytes.size());
+  if (!dc || !dc->isOpen()) return false;
+
+  const std::size_t buffered_limit =
+      lane == TransportLane::Bulk ? BLOCKBIT_BULK_BUFFER_LIMIT_BYTES :
+      lane == TransportLane::Control ? BLOCKBIT_CONTROL_BUFFER_LIMIT_BYTES :
+                                      BLOCKBIT_REALTIME_BUFFER_LIMIT_BYTES;
+  if (exceedsBufferedLimit(dc, bytes.size(), buffered_limit)) return false;
+
+  try {
+    return dc->send(reinterpret_cast<const rtc::byte*>(bytes.data()), bytes.size());
+  } catch (const std::exception& e) {
+    std::cerr << "[WebRTC][wasm][client] send failed: " << e.what() << '\n';
+    return false;
+  }
 }
+
 std::vector<ReceivedPacket> DataChannelClientTransport::poll() {
   std::lock_guard<std::mutex> lock(mutex);
   std::vector<ReceivedPacket> result;
@@ -206,22 +315,33 @@ std::vector<ReceivedPacket> DataChannelClientTransport::poll() {
   }
   return result;
 }
+
 bool DataChannelClientTransport::isConnected() const {
   std::lock_guard<std::mutex> lock(mutex);
   return connected;
 }
+
 bool DataChannelClientTransport::isConnecting() const {
   std::lock_guard<std::mutex> lock(mutex);
   return connecting;
 }
 
-void DataChannelServerTransport::start() { running = false; }
+// Hosting a listen server from a browser tab is not supported: the server
+// transport is a stub and the UI hides the Host action on Emscripten. Keep the
+// symbols so the shared client/server code still links, but fail loudly if
+// someone constructs it.
+void DataChannelServerTransport::start() {
+  running = false;
+  std::cerr << "[WebRTC][wasm] hosting is not supported in browser builds (port "
+            << port << ")\n";
+}
 void DataChannelServerTransport::stop() { running = false; }
 std::vector<IncomingPacket> DataChannelServerTransport::poll() { return {}; }
-void DataChannelServerTransport::send(uint32_t, std::vector<char>) {}
-void DataChannelServerTransport::send(uint32_t, std::vector<char>, TransportLane) {}
-void DataChannelServerTransport::broadcast(const std::vector<char>&) {}
-void DataChannelServerTransport::broadcast(const std::vector<char>&, TransportLane) {}
-void DataChannelServerTransport::broadcastExcept(uint32_t, const std::vector<char>&) {}
+bool DataChannelServerTransport::send(uint32_t, std::vector<char>) { return false; }
+bool DataChannelServerTransport::send(uint32_t, std::vector<char>, TransportLane) { return false; }
+bool DataChannelServerTransport::broadcast(const std::vector<char>&) { return false; }
+bool DataChannelServerTransport::broadcast(const std::vector<char>&, TransportLane) { return false; }
+bool DataChannelServerTransport::broadcastExcept(uint32_t, const std::vector<char>&) { return false; }
+bool DataChannelServerTransport::broadcastExcept(uint32_t, const std::vector<char>&, TransportLane) { return false; }
 void DataChannelServerTransport::disconnect(uint32_t) {}
 std::vector<uint32_t> DataChannelServerTransport::clientIds() { return {}; }

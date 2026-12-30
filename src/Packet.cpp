@@ -350,6 +350,7 @@ std::vector<char> serializePacket(const SnapshotPacket& p)
     w.write(p.dayTime);
     w.write(p.days);
     w.write(p.weather);
+    w.write<uint8_t>(p.full_reset ? 1 : 0);
 
     w.write<uint32_t>(static_cast<uint32_t>(p.new_entities.size()));
     for (const auto& [id, tag] : p.new_entities)
@@ -663,6 +664,7 @@ SnapshotPacket deserializeSnapshot(PacketReader& r)
     p.dayTime = r.read<float>();
     p.days = r.read<uint64_t>();
     p.weather = r.read<WeatherState>();
+    p.full_reset = r.read<uint8_t>() != 0;
 
     uint32_t new_count = r.read<uint32_t>();
     if (new_count > 100000) throw std::runtime_error("Snapshot: new entity count too large");
@@ -898,6 +900,7 @@ std::vector<char> serializePacket(const SnapshotAckPacket& p)
 {
     PacketWriter w(PacketType::SnapshotAck);
     w.write(p.tick);
+    w.write<uint8_t>(p.request_full_state ? 1 : 0);
     return w.release();
 }
 
@@ -905,5 +908,6 @@ SnapshotAckPacket deserializeSnapshotAck(PacketReader& r)
 {
     SnapshotAckPacket p;
     p.tick = r.read<uint64_t>();
+    p.request_full_state = r.read<uint8_t>() != 0;
     return p;
 }

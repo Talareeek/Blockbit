@@ -63,6 +63,11 @@ Tag Entity::serializeForClientInit() const
     return Tag(compound);
 }
 
+namespace
+{
+    std::unique_ptr<Component> makeClientComponentFromTransport(const std::string& name, const Tag& payload);
+}
+
 void Entity::applyUpdate(const Tag& tag)
 {
     const TagCompound& compound = tag.get<TagCompound>();
@@ -73,6 +78,29 @@ void Entity::applyUpdate(const Tag& tag)
         if (it == compound.end()) continue;
 
         component->deserializeFromTransport(it->second);
+    }
+
+    // Component additions on an already-known entity are delivered as delta
+    // updates too. Add anything the client does not have yet instead of
+    // silently ignoring it (which used to require a full entity re-init).
+    for (const auto& [name, payload] : compound)
+    {
+        bool present = false;
+        for (const auto& [type_index, component] : components)
+        {
+            if (component && component->name() == name)
+            {
+                present = true;
+                break;
+            }
+        }
+        if (present) continue;
+
+        auto component = makeClientComponentFromTransport(name, payload);
+        if (!component) continue;
+        Component* raw = component.get();
+        std::type_index type(typeid(*raw));
+        components[type] = std::move(component);
     }
 }
 
@@ -177,108 +205,163 @@ void Entity::deserializeFromStorage(Tag& tag)
             addComponent<EffectsComponent>(c);
         }
     }
+
+    // Entities restored from storage are not pending runtime mutations. Reset
+    // any tick stamped by addComponent (g_network_entity_tick may carry a
+    // value from a previous server/session) so their components are not
+    // re-broadcast forever as delta updates.
+    for (auto& [type_index, component] : components)
+    {
+        (void)type_index;
+        if (component) component->last_modified_tick = 0;
+    }
+}
+
+namespace
+{
+    std::unique_ptr<Component> makeClientComponentFromTransport(const std::string& name, const Tag& payload)
+    {
+        std::unique_ptr<Component> component;
+
+        if (name == "PhysicsComponent")
+        {
+            auto c = std::make_unique<PhysicsComponent>();
+            c->deserializeFromTransport(payload);
+            component = std::move(c);
+        }
+        else if (name == "RenderComponent")
+        {
+            auto c = std::make_unique<RenderComponent>();
+            c->deserializeFromTransport(payload);
+            component = std::move(c);
+        }
+        else if (name == "AnimationComponent")
+        {
+            auto c = std::make_unique<AnimationComponent>();
+            c->deserializeFromTransport(payload);
+            component = std::move(c);
+        }
+        else if (name == "InventoryComponent")
+        {
+            auto c = std::make_unique<InventoryComponent>(1);
+            c->deserializeFromTransport(payload);
+            component = std::move(c);
+        }
+        else if (name == "HealthComponent")
+        {
+            auto c = std::make_unique<HealthComponent>();
+            c->deserializeFromTransport(payload);
+            component = std::move(c);
+        }
+        else if (name == "StaminaComponent")
+        {
+            auto c = std::make_unique<StaminaComponent>();
+            c->deserializeFromTransport(payload);
+            component = std::move(c);
+        }
+        else if (name == "HungerComponent")
+        {
+            auto c = std::make_unique<HungerComponent>();
+            c->deserializeFromTransport(payload);
+            component = std::move(c);
+        }
+        else if (name == "OxygenComponent")
+        {
+            auto c = std::make_unique<OxygenComponent>();
+            c->deserializeFromTransport(payload);
+            component = std::move(c);
+        }
+        else if (name == "ItemComponent")
+        {
+            auto c = std::make_unique<ItemComponent>();
+            c->deserializeFromTransport(payload);
+            component = std::move(c);
+        }
+        else if (name == "ExplosiveComponent")
+        {
+            auto c = std::make_unique<ExplosiveComponent>();
+            c->deserializeFromTransport(payload);
+            component = std::move(c);
+        }
+        else if (name == "TransformComponent")
+        {
+            auto c = std::make_unique<TransformComponent>();
+            c->deserializeFromTransport(payload);
+            component = std::move(c);
+        }
+        else if (name == "AIComponent")
+        {
+            auto c = std::make_unique<AIComponent>();
+            c->deserializeFromTransport(payload);
+            component = std::move(c);
+        }
+        else if (name == "PlayerControlledComponent")
+        {
+            auto c = std::make_unique<PlayerControlledComponent>();
+            c->deserializeFromTransport(payload);
+            component = std::move(c);
+        }
+        else if (name == "FallingBlockComponent")
+        {
+            auto c = std::make_unique<FallingBlockComponent>();
+            c->deserializeFromTransport(payload);
+            component = std::move(c);
+        }
+        else if (name == "LightningBoltComponent")
+        {
+            auto c = std::make_unique<LightningBoltComponent>();
+            c->deserializeFromTransport(payload);
+            component = std::move(c);
+        }
+        else if (name == "EffectsComponent")
+        {
+            auto c = std::make_unique<EffectsComponent>();
+            c->deserializeFromTransport(payload);
+            component = std::move(c);
+        }
+
+        return component;
+    }
 }
 
 void Entity::deserializeFromClientInit(Tag& tag)
 {
-    for(auto& [name, payload] : tag.get<TagCompound>())
+    for (auto& [name, payload] : tag.get<TagCompound>())
     {
-        if (name == "PhysicsComponent")
+        auto component = makeClientComponentFromTransport(name, payload);
+        if (!component) continue;
+
+        Component* raw = component.get();
+        std::type_index type(typeid(*raw));
+        components[type] = std::move(component);
+    }
+}
+
+void Entity::applyClientInit(Tag& tag)
+{
+    for (auto& [name, payload] : tag.get<TagCompound>())
+    {
+        Component* existing = nullptr;
+        for (auto& [type_index, component] : components)
         {
-            PhysicsComponent c;
-            c.deserializeFromTransport(payload);
-            addComponent<PhysicsComponent>(c);
+            if (component && component->name() == name)
+            {
+                existing = component.get();
+                break;
+            }
         }
-        else if (name == "RenderComponent")
+
+        if (existing)
         {
-            RenderComponent c;
-            c.deserializeFromTransport(payload);
-            addComponent<RenderComponent>(c);
+            existing->deserializeFromTransport(payload);
+            continue;
         }
-        else if (name == "AnimationComponent")
-        {
-            AnimationComponent c;
-            c.deserializeFromTransport(payload);
-            addComponent<AnimationComponent>(c);
-        }
-        else if (name == "InventoryComponent")
-        {
-            InventoryComponent c(1);
-            c.deserializeFromTransport(payload);
-            addComponent<InventoryComponent>(c);
-        }
-        else if (name == "HealthComponent")
-        {
-            HealthComponent c;
-            c.deserializeFromTransport(payload);
-            addComponent<HealthComponent>(c);
-        }
-        else if (name == "StaminaComponent")
-        {
-            StaminaComponent c;
-            c.deserializeFromTransport(payload);
-            addComponent<StaminaComponent>(c);
-        }
-        else if (name == "HungerComponent")
-        {
-            HungerComponent c;
-            c.deserializeFromTransport(payload);
-            addComponent<HungerComponent>(c);
-        }
-        else if (name == "OxygenComponent")
-        {
-            OxygenComponent c;
-            c.deserializeFromTransport(payload);
-            addComponent<OxygenComponent>(c);
-        }
-        else if (name == "ItemComponent")
-        {
-            ItemComponent c;
-            c.deserializeFromTransport(payload);
-            addComponent<ItemComponent>(c);
-        }
-        else if (name == "ExplosiveComponent")
-        {
-            ExplosiveComponent c;
-            c.deserializeFromTransport(payload);
-            addComponent<ExplosiveComponent>(c);
-        }
-        else if (name == "TransformComponent")
-        {
-            TransformComponent c;
-            c.deserializeFromTransport(payload);
-            addComponent<TransformComponent>(c);
-        }
-        else if (name == "AIComponent")
-        {
-            AIComponent c;
-            c.deserializeFromTransport(payload);
-            addComponent<AIComponent>(c);
-        }
-        else if (name == "PlayerControlledComponent")
-        {
-            PlayerControlledComponent c;
-            c.deserializeFromTransport(payload);
-            addComponent<PlayerControlledComponent>(std::move(c));
-        }
-        else if (name == "FallingBlockComponent")
-        {
-            FallingBlockComponent c;
-            c.deserializeFromTransport(payload);
-            addComponent<FallingBlockComponent>(c);
-        }
-        else if (name == "LightningBoltComponent")
-        {
-            LightningBoltComponent c;
-            c.deserializeFromTransport(payload);
-            addComponent<LightningBoltComponent>(c);
-        }
-        else if (name == "EffectsComponent")
-        {
-            EffectsComponent c;
-            c.deserializeFromTransport(payload);
-            addComponent<EffectsComponent>(c);
-        }
+
+        auto component = makeClientComponentFromTransport(name, payload);
+        if (!component) continue;
+        Component* raw = component.get();
+        std::type_index type(typeid(*raw));
+        components[type] = std::move(component);
     }
 }
 

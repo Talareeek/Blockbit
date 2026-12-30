@@ -150,7 +150,13 @@ void WorldEntry::render(bb::RenderWindow& window)
     float row_top  = PAD + title_h + GAP;
     float row_h    = size.y - row_top - PAD;
     if(row_h < 10.0f) row_h = 10.0f;
+#ifdef __EMSCRIPTEN__
+    // Browser builds cannot host a listen server (the WebRTC server transport
+    // is a stub). Give Play the full row instead of showing a dead Host button.
+    float row_w    = size.x - PAD * 2.0f;
+#else
     float row_w    = (size.x - PAD * 2.0f - GAP) * 0.5f;
+#endif
 
     ImGui::SetWindowFontScale(1.15f);
 
@@ -168,6 +174,7 @@ void WorldEntry::render(bb::RenderWindow& window)
     }
     ImGui::PopStyleColor(3);
 
+#ifndef __EMSCRIPTEN__
     ImGui::SetCursorPos(ImVec2(ox + PAD + row_w + GAP, oy + row_top));
     ImGui::PushStyleColor(ImGuiCol_Button,        IM_COL32( 55,  95, 135, 255));
     ImGui::PushStyleColor(ImGuiCol_ButtonHovered, IM_COL32( 80, 125, 180, 255));
@@ -181,6 +188,7 @@ void WorldEntry::render(bb::RenderWindow& window)
         click_sound.play();
     }
     ImGui::PopStyleColor(3);
+#endif
 
     ImGui::SetWindowFontScale(1.0f);
 
