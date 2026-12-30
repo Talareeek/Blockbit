@@ -4,7 +4,6 @@
 #include "ClientTransport.hpp"
 #include "ServerTransport.hpp"
 #include <atomic>
-#include <condition_variable>
 #include <deque>
 #include <mutex>
 #include <rtc/peerconnection.hpp>
@@ -16,7 +15,6 @@
 #else
 
 #include <rtc/websocketserver.hpp>
-#include <thread>
 #include <unordered_map>
 #endif
 
@@ -73,8 +71,6 @@ class DataChannelServerTransport final : public ServerTransport
     };
     uint16_t port;
     std::atomic<bool> running{false};
-    int listener = -1;
-    std::thread accept_thread;
     std::atomic<uint32_t> next_id{100};
     mutable std::mutex mutex;
     std::unordered_map<uint32_t, Peer> peers;
@@ -84,9 +80,8 @@ class DataChannelServerTransport final : public ServerTransport
     std::unordered_map<std::string, std::shared_ptr<rtc::WebSocket>> signal_sockets;
     std::unordered_map<std::string, uint32_t> signal_to_game_id;
     std::unordered_map<uint32_t, std::string> game_to_signal_id;
+    std::string host_token;
     bool host_ready = false;
-    void acceptLoop();
-    void signalClient(std::intptr_t socket);
     void onSignalSocket(std::shared_ptr<rtc::WebSocket> socket);
     void onSignalMessage(const std::shared_ptr<rtc::WebSocket>& socket, const std::string& text);
     void createHostPeer(uint32_t id);

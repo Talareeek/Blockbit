@@ -42,7 +42,17 @@ int main(int argc, char* argv[])
     ConsoleSink::installRedirects();
     registerBuiltinItemDataComponents();
 
-    std::cout << "\033[34m[Blockbit " << __DATE__ << " " << __TIME__ << " build]\033[0m" << std::endl;
+    std::cout
+    << "\033[90mB\033[0m"
+    << "\033[33ml\033[0m"
+    << "\033[97mo\033[0m"
+    << "\033[32mc\033[0m"
+    << "\033[34mk\033[0m"
+    << "\033[93mb\033[0m"
+    << "\033[31;1mi\033[0m"
+    << "\033[91mt\033[0m"
+    << " " << __DATE__ << " " << __TIME__ << " build"
+    << std::endl;
 
     std::string loadWorld;
     std::string joinAddress;

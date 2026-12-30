@@ -1,9 +1,8 @@
 #include "../include/DataChannelTransport.hpp"
 
-#include <cerrno>
 #include <chrono>
-#include <cstring>
 #include <iostream>
+#include <random>
 #include <string>
 
 #include <nlohmann/json.hpp>
@@ -11,110 +10,12 @@
 #include <rtc/configuration.hpp>
 
 #ifdef _WIN32
-
 #include <winsock2.h>
-#include <ws2tcpip.h>
 #pragma comment(lib, "ws2_32.lib")
-
-using Socket = SOCKET;
-constexpr Socket BAD_SOCKET = INVALID_SOCKET;
-static void closeSocket(Socket s)
-{
-    if (s != BAD_SOCKET)
-        closesocket(s);
-}
-static void setSocketTimeout(Socket s)
-{
-    DWORD ms = 20000;
-    setsockopt(s, SOL_SOCKET, SO_RCVTIMEO, reinterpret_cast<const char *>(&ms),
-               sizeof(ms));
-    setsockopt(s, SOL_SOCKET, SO_SNDTIMEO, reinterpret_cast<const char *>(&ms),
-               sizeof(ms));
-}
-
-#else
-
-#include <arpa/inet.h>
-#include <netdb.h>
-#include <sys/socket.h>
-#include <unistd.h>
-
-using Socket = int;
-
-constexpr Socket BAD_SOCKET = -1;
-static void closeSocket(Socket s)
-{
-    if (s != BAD_SOCKET) close(s);
-}
-static void setSocketTimeout(Socket s)
-{
-    timeval tv{20, 0};
-    setsockopt(s, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
-    setsockopt(s, SOL_SOCKET, SO_SNDTIMEO, &tv, sizeof(tv));
-}
-
 #endif
 
 namespace
 {
-    bool sendLine(Socket socket, const std::string &value)
-    {
-        std::string line = value + "\n";
-
-        size_t off = 0;
-
-        while (off < line.size())
-        {
-            auto n = send(socket, line.data() + off, static_cast<int>(line.size() - off), 0);
-            if (n <= 0)
-                return false;
-            off += static_cast<size_t>(n);
-        }
-        return true;
-    }
-
-    bool recvLine(Socket socket, std::string &out)
-    {
-        out.clear();
-
-        char c;
-
-        while (out.size() < 2 * 1024 * 1024)
-        {
-            auto n = recv(socket, &c, 1, 0);
-            if (n <= 0)
-                return false;
-            if (c == '\n')
-                return true;
-            if (c != '\r')
-                out.push_back(c);
-        }
-
-        return false;
-    }
-    std::string waitSdp(const std::shared_ptr<rtc::PeerConnection> &pc, rtc::Description::Type type)
-    {
-        std::mutex mutex;
-        std::condition_variable cv;
-        bool ready = false;
-        pc->onGatheringStateChange([&](rtc::PeerConnection::GatheringState state)
-                                   {
-                if (state == rtc::PeerConnection::GatheringState::Complete) {
-                    std::lock_guard<std::mutex> lock(mutex);
-                    ready = true;
-                    cv.notify_all();
-                } });
-        pc->setLocalDescription(type);
-        std::unique_lock<std::mutex> lock(mutex);
-        ready = ready || pc->gatheringState() == rtc::PeerConnection::GatheringState::Complete;
-        if (!cv.wait_for(lock, std::chrono::seconds(15), [&]
-                         { return ready; }))
-            throw std::runtime_error("ICE gathering timed out");
-        auto description = pc->localDescription();
-        if (!description)
-            throw std::runtime_error("local SDP unavailable");
-        return static_cast<std::string>(*description);
-    }
     bool exceedsBufferedLimit(const std::shared_ptr<rtc::DataChannel> &dc,
                               std::size_t incoming, std::size_t limit)
     {
@@ -510,12 +411,15 @@ void DataChannelServerTransport::start()
                                 return;
                             }
                             onSignalSocket(std::move(ws)); });
+        std::random_device rd;
+        std::mt19937_64 gen(rd());
+        const std::string token = std::to_string(gen()) + "-" + std::to_string(gen());
         auto host_ws = std::make_shared<rtc::WebSocket>();
-        host_ws->onOpen([this, host_ws]
+        host_ws->onOpen([this, host_ws, token]
                         {
                             if (!running) return;
                             std::cout << "[WebRTC][server] host self-signaling WebSocket open\n";
-                            host_ws->send(nlohmann::json{{"type", "join"}, {"role", "host"}, {"protocol", 1}}.dump()); });
+                            host_ws->send(nlohmann::json{{"type", "join"}, {"role", "host"}, {"protocol", 1}, {"token", token}}.dump()); });
         host_ws->onMessage([this, host_ws](rtc::message_variant message)
                            {
                             if (!running) return;
@@ -543,6 +447,7 @@ void DataChannelServerTransport::start()
         {
             std::lock_guard<std::mutex> l(mutex);
             host_signaling = host_ws;
+            host_token = token;
         }
         running = true;
         host_ws->open("ws://127.0.0.1:" + std::to_string(port + 1) + "/host");
@@ -555,6 +460,7 @@ void DataChannelServerTransport::start()
         {
             std::lock_guard<std::mutex> l(mutex);
             host_signaling.reset();
+            host_token.clear();
         }
         std::cerr << "[WebRTC] could not start WebSocket signaling on port "
                   << port + 1 << ": " << e.what() << '\n';
@@ -563,49 +469,11 @@ void DataChannelServerTransport::start()
 #endif
         return;
     }
-
-    // Legacy raw-TCP signaling listener (kept for backwards compatibility;
-    // failure here does not prevent WebSocket signaling on port+1 from running).
-    listener = socket(AF_INET, SOCK_STREAM, 0);
-    if (listener == BAD_SOCKET)
-    {
-        std::cerr << "[WebRTC] legacy TCP signaling socket creation failed\n";
-        return;
-    }
-    int yes = 1;
-    setsockopt(listener, SOL_SOCKET, SO_REUSEADDR,
-               reinterpret_cast<const char *>(&yes), sizeof(yes));
-    sockaddr_in a{};
-    a.sin_family = AF_INET;
-    a.sin_addr.s_addr = htonl(INADDR_ANY);
-    a.sin_port = htons(port);
-    if (bind(listener, reinterpret_cast<sockaddr *>(&a), sizeof(a)) < 0 ||
-        listen(listener, 32) < 0)
-    {
-        std::cerr << "[WebRTC] legacy TCP signaling could not bind port " << port
-                  << " (" << std::strerror(errno) << "); WebSocket signaling on port "
-                  << port + 1 << " remains active\n";
-        closeSocket(listener);
-        listener = BAD_SOCKET;
-        return;
-    }
-    std::cout << "[WebRTC] TCP signaling listening on port " << port << '\n';
-    accept_thread = std::thread(&DataChannelServerTransport::acceptLoop, this);
 }
 void DataChannelServerTransport::stop()
 {
     if (!running.exchange(false))
         return;
-    if (listener != BAD_SOCKET)
-    {
-#ifndef _WIN32
-        shutdown(listener, SHUT_RDWR);
-#endif
-        closeSocket(listener);
-        listener = BAD_SOCKET;
-    }
-    if (accept_thread.joinable())
-        accept_thread.join();
     std::unordered_map<uint32_t, Peer> closing;
     std::unordered_map<std::string, std::shared_ptr<rtc::WebSocket>> closing_sockets;
     std::shared_ptr<rtc::WebSocket> host_ws;
@@ -616,6 +484,7 @@ void DataChannelServerTransport::stop()
         host_ws = std::move(host_signaling);
         signal_to_game_id.clear();
         game_to_signal_id.clear();
+        host_token.clear();
         host_ready = false;
         inbox.clear();
     }
@@ -655,117 +524,6 @@ void DataChannelServerTransport::stop()
     WSACleanup();
 #endif
 }
-void DataChannelServerTransport::acceptLoop()
-{
-    while (running)
-    {
-        fd_set set;
-        FD_ZERO(&set);
-        FD_SET(listener, &set);
-        timeval timeout{0, 200000};
-        int ready = select(static_cast<int>(listener + 1), &set, nullptr, nullptr,
-                           &timeout);
-        if (ready <= 0)
-            continue;
-        sockaddr_storage addr{};
-#ifdef _WIN32
-        int len = sizeof(addr);
-#else
-        socklen_t len = sizeof(addr);
-#endif
-        Socket s = accept(listener, reinterpret_cast<sockaddr *>(&addr), &len);
-        if (s == BAD_SOCKET)
-        {
-            if (!running)
-                break;
-            continue;
-        }
-        setSocketTimeout(s);
-        signalClient(static_cast<std::intptr_t>(s));
-    }
-}
-void DataChannelServerTransport::signalClient(std::intptr_t raw)
-{
-    Socket s = static_cast<Socket>(raw);
-    uint32_t id = next_id++;
-    try
-    {
-        rtc::Configuration config = makeRtcConfigurationFromSettings();
-        config.disableAutoNegotiation = true;
-        auto pc = std::make_shared<rtc::PeerConnection>(config);
-        rtc::DataChannelInit realtime_init;
-        realtime_init.reliability.unordered = true;
-        realtime_init.reliability.maxRetransmits = 0;
-        auto realtime = pc->createDataChannel("blockbit-realtime", realtime_init);
-        rtc::DataChannelInit control_init;
-        auto control = pc->createDataChannel("blockbit-control", control_init);
-        rtc::DataChannelInit bulk_init;
-        auto bulk = pc->createDataChannel("blockbit-bulk", bulk_init);
-        {
-            std::lock_guard<std::mutex> l(mutex);
-            peers[id] = {pc, realtime, control, bulk};
-        }
-        pc->onStateChange([this, id](rtc::PeerConnection::State st)
-                          {
-                                if (st == rtc::PeerConnection::State::Failed ||
-                                    st == rtc::PeerConnection::State::Closed) {
-                                        std::lock_guard<std::mutex> l(mutex);
-                                        peers.erase(id);
-                                    } });
-        auto on_packet = [this, id](std::vector<char> b)
-        {
-            if (b.empty())
-                return;
-            auto t = static_cast<PacketType>(static_cast<uint8_t>(b[0]));
-            b.erase(b.begin());
-            std::lock_guard<std::mutex> l(mutex);
-            if (peers.count(id))
-                inbox.push_back({id, t, std::move(b)});
-        };
-        onBinary(realtime, on_packet);
-        onBinary(control, on_packet);
-        onBinary(bulk, on_packet);
-        auto offer = waitSdp(pc, rtc::Description::Type::Offer);
-        if (!sendLine(s, nlohmann::json{{"sdp", offer}}.dump()))
-            throw std::runtime_error("offer send failed");
-        std::string line;
-        if (!recvLine(s, line))
-            throw std::runtime_error("answer missing");
-        nlohmann::json answer;
-        try
-        {
-            answer = nlohmann::json::parse(line);
-        }
-        catch (const nlohmann::json::parse_error &e)
-        {
-            throw std::runtime_error(std::string("invalid signaling answer JSON: ") +
-                                     e.what());
-        }
-        if (!answer.is_object() || !answer.contains("sdp") ||
-            !answer["sdp"].is_string())
-            throw std::runtime_error("signaling answer JSON must contain string sdp");
-        pc->setRemoteDescription(
-            rtc::Description(answer.at("sdp").get<std::string>(), "answer"));
-        closeSocket(s);
-    }
-    catch (const std::exception &e)
-    {
-        closeSocket(s);
-        std::cerr << "[WebRTC] signaling failed: " << e.what() << '\n';
-        Peer failed;
-        {
-            std::lock_guard<std::mutex> l(mutex);
-            auto it = peers.find(id);
-            if (it != peers.end())
-            {
-                failed = std::move(it->second);
-                peers.erase(it);
-            }
-        }
-        if (failed.pc)
-            failed.pc->close();
-    }
-}
 void DataChannelServerTransport::onSignalSocket(std::shared_ptr<rtc::WebSocket> socket)
 {
     socket->onMessage([this, socket](rtc::message_variant message)
@@ -781,10 +539,11 @@ void DataChannelServerTransport::onSignalSocket(std::shared_ptr<rtc::WebSocket> 
                                     bool was_host = false;
                                     {
                                         std::lock_guard<std::mutex> l(mutex);
-                                        was_host = (socket == host_signaling);
+                                        auto host_it = signal_sockets.find("host");
+                                        was_host = (host_it != signal_sockets.end() && host_it->second == socket);
                                         if (was_host) {
                                             host_ready = false;
-                                            signal_sockets.erase("host");
+                                            signal_sockets.erase(host_it);
                                         } else {
                                             for (auto it = signal_sockets.begin(); it != signal_sockets.end(); ++it) {
                                                 if (it->second == socket) {
@@ -826,7 +585,23 @@ void DataChannelServerTransport::onSignalMessage(
     {
         nlohmann::json message = nlohmann::json::parse(text);
         const std::string type = message.at("type").get<std::string>();
-        const bool is_host = (socket == host_signaling);
+        bool is_host_client = false;
+        bool is_host_server = false;
+        {
+            std::lock_guard<std::mutex> l(mutex);
+            is_host_client = (socket == host_signaling);
+            auto host_it = signal_sockets.find("host");
+            is_host_server = (host_it != signal_sockets.end() && host_it->second == socket);
+        }
+        const bool is_host = is_host_client || is_host_server;
+        if (is_host_client && type == "joined")
+            return;
+        if (is_host_client && type == "error")
+        {
+            std::cerr << "[WebRTC][server] host signaling error: "
+                      << message.value("message", std::string{"unknown error"}) << '\n';
+            return;
+        }
         if (is_host && type == "peer_joined")
         {
             const std::string peer_id = message.at("peerId").get<std::string>();
@@ -864,12 +639,24 @@ void DataChannelServerTransport::onSignalMessage(
                 return;
             }
             const std::string role = message.value("role", std::string{});
-            if (is_host && role == "host")
+            if (!is_host_client && role == "host")
             {
+                bool token_valid = false;
                 {
                     std::lock_guard<std::mutex> l(mutex);
-                    signal_sockets["host"] = socket;
-                    host_ready = true;
+                    token_valid = !host_token.empty() &&
+                                  message.value("token", std::string{}) == host_token;
+                    if (token_valid)
+                    {
+                        signal_sockets["host"] = socket;
+                        host_ready = true;
+                    }
+                }
+                if (!token_valid)
+                {
+                    socket->send(nlohmann::json{{"type", "error"}, {"message", "Invalid host signaling token"}}.dump());
+                    socket->close();
+                    return;
                 }
                 std::cout << "[WebRTC][server] host signaling registered\n";
                 socket->send(nlohmann::json{{"type", "joined"}, {"peerId", "host"}}.dump());
