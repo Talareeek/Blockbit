@@ -22,6 +22,7 @@
 
 #include <memory>
 #include "ClientWorld.hpp"
+#include <algorithm>
 #include <optional>
 #include <string>
 #include <vector>
@@ -74,11 +75,19 @@ private:
     // frame so it stays INTERPOLATION_DELAY_TICKS behind latest_tick.
     double render_tick_clock = 0.0;
     bool   render_tick_anchored = false;
-    // Fractional ticks that remote entities are rendered behind latest_tick.
-    // At 120 Hz this is ~67 ms — big enough to absorb typical residential
-    // jitter (~30 ms) and the occasional retransmit without forcing the
-    // interpolator into the dead-reckoning branch.
-    static constexpr double INTERPOLATION_DELAY_TICKS = 8.0;
+    // Wall-clock time remote entities are rendered behind latest_tick. Using
+    // seconds instead of a fixed tick count keeps the interpolation window
+    // stable when the server tick rate changes (8 ticks was 67 ms at 120 Hz
+    // but 133 ms at the current 60 Hz default).
+    static constexpr double INTERPOLATION_DELAY_SECONDS = 0.08;
+    static constexpr double MIN_INTERPOLATION_DELAY_TICKS = 3.0;
+    static constexpr double MAX_INTERPOLATION_DELAY_TICKS = 12.0;
+    double interpolationDelayTicks() const
+    {
+        return std::clamp(static_cast<double>(tick_rate) * INTERPOLATION_DELAY_SECONDS,
+                          MIN_INTERPOLATION_DELAY_TICKS,
+                          MAX_INTERPOLATION_DELAY_TICKS);
+    }
     // Soft cap on how far behind latest_tick the render clock is allowed
     // to drift before being nudged forward (e.g. after a long network stall).
     // Expressed in ticks — at 120 Hz, 24 ticks is 200 ms.
@@ -90,6 +99,21 @@ private:
 
     std::optional<UUID> local_player_entity_id;
     UUID my_entity_id;
+
+    // Local-player render interpolation. The local entity deliberately has no
+    // NetworkInterpolationComponent (that would add snapshot/interpolation
+    // latency to player input), but without sub-tick smoothing its predicted
+    // position and the camera following it only move once per simulation tick
+    // — visibly steppy at high render FPS, especially with a lower tick rate.
+    // We keep the last two predicted tick positions and lerp between them by
+    // the fraction of the next tick already elapsed.
+    bool local_render_initialized = false;
+    UUID local_render_entity_id{};
+    bb::Vector2<double> local_render_from{};
+    bb::Vector2<double> local_render_to{};
+    void captureLocalPlayerTickPosition();
+    void syncLocalPlayerRenderTarget();
+    void updateLocalPlayerRenderPosition();
 
     bool initialized = false;
     bool connection_failed = false;

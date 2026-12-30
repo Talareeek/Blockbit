@@ -65,18 +65,22 @@ MenuGameState::MenuGameState(Game* game) : GameState(game), serverPreview(&statu
     UIElement::ScreenRelative packsRelative   {{0.015f, 0.72f}, {0.17f, 0.035f}, UIElement::ScreenRelative::ScaleMode::Stretch};
     UIElement::ScreenRelative editorRelative  {{0.015f, 0.77f}, {0.17f, 0.035f}, UIElement::ScreenRelative::ScaleMode::Stretch};
     UIElement::ScreenRelative settingsRelative{{0.015f, 0.82f}, {0.17f, 0.035f}, UIElement::ScreenRelative::ScaleMode::Stretch};
+#ifndef __EMSCRIPTEN__
     UIElement::ScreenRelative quitRelative    {{0.015f, 0.87f}, {0.17f, 0.035f}, UIElement::ScreenRelative::ScaleMode::Stretch};
+#endif
 
     std::filesystem::path savesPath = getWorldsPath();
     std::filesystem::create_directories(savesPath);
     worldList = WorldList(savesPath, game);
 
+#ifndef __EMSCRIPTEN__
     quit = TextButton(quitRelative, "Quit", [this]()
     {
         this->show_exit_confirmation = true;
     });
     quit.setColors(bb::Color(210, 210, 210), bb::Color(230, 80, 80));
     quit.updateScreenRelative(game->getWindow().getSize());
+#endif
 
     settings = TextButton(settingsRelative, "Settings", [this]()
     {
@@ -237,7 +241,9 @@ void MenuGameState::beginProbe(const std::string& text)
 void MenuGameState::handleEvent(const bb::Event& event)
 {
     worldList.handleEvent(event);
+#ifndef __EMSCRIPTEN__
     quit.handleEvent(event);
+#endif
     settings.handleEvent(event);
     structure_editor.handleEvent(event);
     packs.handleEvent(event);
@@ -256,7 +262,9 @@ void MenuGameState::update(float dt)
     accountSlotPosition = {sidebarWidth * 0.10f, logoBottom + size.y * 0.03f};
     accountSlotSize = {sidebarWidth * 0.80f, size.y * 0.06f};
 
+#ifndef __EMSCRIPTEN__
     quit.updateScreenRelative(size);
+#endif
     settings.updateScreenRelative(size);
     settings.setColors(bb::Color(210, 210, 210), Settings::ui.main_color);
     structure_editor.updateScreenRelative(size);
@@ -269,7 +277,9 @@ void MenuGameState::update(float dt)
     worldList.size = {size.x * 0.25f, static_cast<float>(size.y)};
 
     worldList.update(dt);
+#ifndef __EMSCRIPTEN__
     quit.update(dt);
+#endif
     settings.update(dt);
     structure_editor.update(dt);
     packs.update(dt);
@@ -405,7 +415,9 @@ void MenuGameState::render(bb::RenderWindow& window)
 
     if (hasStatus && worldList.multiplayerActive()) serverPreview.render(window);
     settings.render(window);
+#ifndef __EMSCRIPTEN__
     quit.render(window);
+#endif
     structure_editor.render(window);
     packs.render(window);
 

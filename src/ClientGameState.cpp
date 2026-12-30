@@ -493,6 +493,10 @@ void ClientGameState::resetSessionState()
     player_ui_initialized = false;
     local_player_entity_id.reset();
     my_entity_id = UUID();
+    local_render_initialized = false;
+    local_render_entity_id = UUID();
+    local_render_from = {};
+    local_render_to = {};
     pending_inputs.clear();
     last_input_seq_applied = 0;
     latest_tick = 0;
@@ -542,7 +546,7 @@ void ClientGameState::applySnapshot(const SnapshotPacket& snapshot)
     // tick number. Subsequent frames advance it by wall-clock dt.
     if (!render_tick_anchored)
     {
-        render_tick_clock = static_cast<double>(latest_tick) - INTERPOLATION_DELAY_TICKS;
+        render_tick_clock = static_cast<double>(latest_tick) - interpolationDelayTicks();
         render_tick_anchored = true;
     }
 
@@ -708,6 +712,107 @@ void ClientGameState::reconcileLocalPlayer()
         applyLocalPlayerStaminaPrediction(local_world, local_player_entity_id.value(), tick_step);
         stepEntityPhysics(player_entity, local_world, tick_step, latest_tick);
     }
+
+    // Keep the sub-tick render target in sync with the corrected predicted
+    // position so a reconciliation doesn't leave the sprite stuck one tick
+    // behind until the next simulation tick.
+    syncLocalPlayerRenderTarget();
+}
+
+namespace
+{
+    constexpr double LOCAL_RENDER_SNAP_DISTANCE = 4.0;
+
+    bool localRenderJumped(const bb::Vector2<double>& a, const bb::Vector2<double>& b)
+    {
+        const double dx = a.x - b.x;
+        const double dy = a.y - b.y;
+        return dx * dx + dy * dy >
+               LOCAL_RENDER_SNAP_DISTANCE * LOCAL_RENDER_SNAP_DISTANCE;
+    }
+}
+
+void ClientGameState::syncLocalPlayerRenderTarget()
+{
+    if (!local_player_entity_id.has_value() ||
+        !local_world.doesEntityExist(local_player_entity_id.value()))
+    {
+        local_render_initialized = false;
+        local_render_entity_id = UUID();
+        return;
+    }
+
+    auto& entity = local_world.getEntity(local_player_entity_id.value());
+    if (!entity.hasComponent<TransformComponent>())
+    {
+        local_render_initialized = false;
+        local_render_entity_id = UUID();
+        return;
+    }
+
+    const auto position = entity.getComponent<TransformComponent>().position;
+    if (!local_render_initialized ||
+        !(local_render_entity_id == local_player_entity_id.value()) ||
+        localRenderJumped(position, local_render_to))
+    {
+        local_render_from = position;
+        local_render_to = position;
+        local_render_entity_id = local_player_entity_id.value();
+        local_render_initialized = true;
+        return;
+    }
+
+    local_render_to = position;
+}
+
+void ClientGameState::captureLocalPlayerTickPosition()
+{
+    if (!local_player_entity_id.has_value() ||
+        !local_world.doesEntityExist(local_player_entity_id.value()))
+    {
+        local_render_initialized = false;
+        return;
+    }
+
+    auto& entity = local_world.getEntity(local_player_entity_id.value());
+    if (!entity.hasComponent<TransformComponent>())
+    {
+        local_render_initialized = false;
+        return;
+    }
+
+    const auto position = entity.getComponent<TransformComponent>().position;
+    if (!local_render_initialized ||
+        !(local_render_entity_id == local_player_entity_id.value()) ||
+        localRenderJumped(position, local_render_to))
+    {
+        local_render_from = position;
+        local_render_to = position;
+        local_render_entity_id = local_player_entity_id.value();
+        local_render_initialized = true;
+        return;
+    }
+
+    local_render_from = local_render_to;
+    local_render_to = position;
+}
+
+void ClientGameState::updateLocalPlayerRenderPosition()
+{
+    if (!local_render_initialized || !local_player_entity_id.has_value()) return;
+    if (!local_world.doesEntityExist(local_player_entity_id.value())) return;
+
+    auto& entity = local_world.getEntity(local_player_entity_id.value());
+    if (!entity.hasComponent<TransformComponent>()) return;
+
+    const float tick_step = 1.0f / static_cast<float>(std::max<uint16_t>(tick_rate, 1));
+    const float alpha = std::clamp(since_last_tick / tick_step, 0.0f, 1.0f);
+
+    auto& transform = entity.getComponent<TransformComponent>();
+    transform.render_position = {
+        local_render_from.x + (local_render_to.x - local_render_from.x) * alpha,
+        local_render_from.y + (local_render_to.y - local_render_from.y) * alpha
+    };
 }
 
 void ClientGameState::processIncoming()
@@ -929,12 +1034,16 @@ void ClientGameState::processIncoming()
                     auto spawn = deserializeTrack(reader);
                     my_entity_id = spawn.id;
                     local_player_entity_id = my_entity_id;
+                    local_render_initialized = false;
+                    local_render_entity_id = UUID();
                     break;
                 }
                 case PacketType::StopTracking:
                 {
                     local_player_entity_id = std::nullopt;
                     my_entity_id = UUID();
+                    local_render_initialized = false;
+                    local_render_entity_id = UUID();
                     player_ui_initialized = false;
                     content_view.reset();
                     break;
@@ -1049,7 +1158,7 @@ void ClientGameState::updateViewTransform()
     {
         base_center = local_world.getEntity(local_player_entity_id.value())
                           .getComponent<TransformComponent>()
-                          .center();
+                          .renderCenter();
     }
     else
     {
@@ -1073,7 +1182,7 @@ void ClientGameState::updateViewTransform()
     if (Settings::render.reach_zoom_enabled && !free_camera && have_player && !content_view && win.x > 0 && win.y > 0)
     {
         auto& player_transform = local_world.getEntity(local_player_entity_id.value()).getComponent<TransformComponent>();
-        bb::Vector2<double> player_center = player_transform.center();
+        bb::Vector2<double> player_center = player_transform.renderCenter();
 
         double unit = static_cast<double>(win.y) / static_cast<double>(WORLD_UNIT_SIZE_FACTOR);
         bb::Vector2i mouse = bb::Mouse::getPosition(game->getWindow());
@@ -1242,6 +1351,8 @@ void ClientGameState::onTick(float tick_step)
         applyLocalPlayerStaminaPrediction(local_world, local_player_entity_id.value(), tick_step);
         stepEntityPhysics(player_entity, local_world, tick_step, latest_tick);
     }
+
+    captureLocalPlayerTickPosition();
 
     drainViewEventsAndSend(content_view.get(), transport.get());
 
@@ -1679,7 +1790,7 @@ void ClientGameState::update(float dt)
                      .hasComponent<TransformComponent>())
         {
             aim = local_world.getEntity(local_player_entity_id.value())
-                      .getComponent<TransformComponent>().center();
+                      .getComponent<TransformComponent>().renderCenter();
         }
         ClientSnapshotPacket packet = {.cursor_x = aim.x, .cursor_y = aim.y};
         const bb::Vector2<double> sent_cursor = aim;
@@ -1693,7 +1804,7 @@ void ClientGameState::update(float dt)
                 local_world.getEntity(local_player_entity_id.value()).hasComponent<TransformComponent>())
             {
                 player_center = local_world.getEntity(local_player_entity_id.value())
-                                    .getComponent<TransformComponent>().center();
+                                    .getComponent<TransformComponent>().renderCenter();
             }
             cursor_world = gamepad.cursorWorldPosition(camera, player_center);
         }
@@ -1773,12 +1884,13 @@ void ClientGameState::update(float dt)
     {
         const double tick_step_d = static_cast<double>(getTickStep(tick_rate));
         const double advance = static_cast<double>(clamped_dt) / tick_step_d;
+        const double interpolation_delay_ticks = interpolationDelayTicks();
 
         // Soft catch-up instead of hard clamp: if we're too far behind
         // target_offset, spend this frame advancing 2x so the correction is
         // spread over a handful of frames rather than a teleport. If we're
         // comfortably inside the window, just advance 1x.
-        const double target_offset = static_cast<double>(latest_tick) - INTERPOLATION_DELAY_TICKS;
+        const double target_offset = static_cast<double>(latest_tick) - interpolation_delay_ticks;
         const double behind = target_offset - render_tick_clock;
 
         double speed_factor = 1.0;
@@ -1788,11 +1900,11 @@ void ClientGameState::update(float dt)
             // but still never teleport.
             speed_factor = std::min(4.0, 1.0 + behind / RENDER_CLOCK_MAX_LAG);
         }
-        else if (behind > INTERPOLATION_DELAY_TICKS)
+        else if (behind > interpolation_delay_ticks)
         {
             speed_factor = 1.5;
         }
-        else if (behind < -INTERPOLATION_DELAY_TICKS)
+        else if (behind < -interpolation_delay_ticks)
         {
             // Rendered too far into the future (lost snapshots). Slow down
             // instead of freezing at latest_tick — NetworkInterpolationSystem
@@ -1806,12 +1918,13 @@ void ClientGameState::update(float dt)
         // latest_tick during a full disconnect. One full interpolation
         // window past latest_tick is the furthest we'll dead-reckon.
         const double hard_future_cap =
-            static_cast<double>(latest_tick) + INTERPOLATION_DELAY_TICKS;
+            static_cast<double>(latest_tick) + interpolation_delay_ticks;
         if (render_tick_clock > hard_future_cap)
             render_tick_clock = hard_future_cap;
     }
 
     NetworkInterpolationSystem(local_world, render_tick_clock);
+    updateLocalPlayerRenderPosition();
 
     game->getConsole().assignWorld(local_server.has_value() ? &local_server->getWorld() : &local_world);
 
@@ -2178,7 +2291,7 @@ void ClientGameState::render(bb::RenderWindow& window)
                     local_world.getEntity(local_player_entity_id.value()).hasComponent<TransformComponent>())
                 {
                     player_center = local_world.getEntity(local_player_entity_id.value())
-                                        .getComponent<TransformComponent>().center();
+                                        .getComponent<TransformComponent>().renderCenter();
                 }
                 gamepad.render(window, camera, player_center);
             }

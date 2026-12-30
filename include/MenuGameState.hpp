@@ -32,7 +32,9 @@ private:
     bb::Texture blockbit_logo;
 
     AccountWidget account;
+#ifndef __EMSCRIPTEN__
     TextButton quit;
+#endif
     TextButton settings;
     TextButton structure_editor;
     TextButton packs;

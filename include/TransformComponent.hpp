@@ -49,6 +49,11 @@ struct TransformComponent : public Component
         return position + size / 2.0;
     }
 
+    bb::Vector2<double> renderCenter() const
+    {
+        return render_position + size / 2.0;
+    }
+
 
     std::string serialize()
     {
