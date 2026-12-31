@@ -1,4 +1,5 @@
 #include "../include/MenuGameState.hpp"
+#include "../include/Account.hpp"
 #include "../include/Game.hpp"
 #include "../include/GameRegistries.hpp"
 #include "../include/AssetManager.hpp"
@@ -9,7 +10,9 @@
 
 #include <imgui.h>
 
+#include <algorithm>
 #include <chrono>
+#include <cstdio>
 #include <iostream>
 #include <utility>
 
@@ -20,6 +23,24 @@ namespace
     constexpr auto  PROBE_CONNECT_TIMEOUT = std::chrono::milliseconds(1500);
     constexpr auto  PROBE_RESPONSE_TIMEOUT = std::chrono::milliseconds(2500);
 #endif
+
+    // Proportions matching the 1440x900 menu layout.
+    constexpr float LEFT_X          = 80.0f / 1440.0f;
+    constexpr float LEFT_W          = 360.0f / 1440.0f;
+    constexpr float LOGO_Y          = 70.0f / 900.0f;
+    constexpr float LOGO_W          = 390.0f / 1440.0f;
+    constexpr float BTN_H           = 54.0f / 900.0f;
+
+    constexpr float PACKS_Y         = 320.0f / 900.0f;
+    constexpr float SETTINGS_Y      = 390.0f / 900.0f;
+    constexpr float EDITOR_Y        = 460.0f / 900.0f;
+    constexpr float ACCOUNT_Y       = 530.0f / 900.0f;
+    constexpr float QUIT_Y          = 615.0f / 900.0f;
+
+    constexpr float PANEL_X         = 850.0f / 1440.0f;
+    constexpr float PANEL_Y         = 230.0f / 900.0f;
+    constexpr float PANEL_W         = 520.0f / 1440.0f;
+    constexpr float PANEL_H         = 560.0f / 900.0f;
 
     bool parseHostPort(const std::string& text, std::string& host, uint16_t& port)
     {
@@ -61,12 +82,12 @@ MenuGameState::MenuGameState(Game* game) : GameState(game), serverPreview(&statu
 {
     if(!blockbit_logo.loadFromFile("resources/textures/blockbit_logo.png")) throw std::runtime_error("Failed loading resources/textures/blockbit_logo.png");
 
-
-    UIElement::ScreenRelative packsRelative   {{0.015f, 0.72f}, {0.17f, 0.035f}, UIElement::ScreenRelative::ScaleMode::Stretch};
-    UIElement::ScreenRelative editorRelative  {{0.015f, 0.77f}, {0.17f, 0.035f}, UIElement::ScreenRelative::ScaleMode::Stretch};
-    UIElement::ScreenRelative settingsRelative{{0.015f, 0.82f}, {0.17f, 0.035f}, UIElement::ScreenRelative::ScaleMode::Stretch};
+    UIElement::ScreenRelative packsRelative   {{LEFT_X, PACKS_Y},    {LEFT_W, BTN_H}, UIElement::ScreenRelative::ScaleMode::Stretch};
+    UIElement::ScreenRelative settingsRelative{{LEFT_X, SETTINGS_Y}, {LEFT_W, BTN_H}, UIElement::ScreenRelative::ScaleMode::Stretch};
+    UIElement::ScreenRelative editorRelative  {{LEFT_X, EDITOR_Y},   {LEFT_W, BTN_H}, UIElement::ScreenRelative::ScaleMode::Stretch};
+    UIElement::ScreenRelative profileRelative {{LEFT_X, ACCOUNT_Y},  {LEFT_W, BTN_H}, UIElement::ScreenRelative::ScaleMode::Stretch};
 #ifndef __EMSCRIPTEN__
-    UIElement::ScreenRelative quitRelative    {{0.015f, 0.87f}, {0.17f, 0.035f}, UIElement::ScreenRelative::ScaleMode::Stretch};
+    UIElement::ScreenRelative quitRelative    {{LEFT_X, QUIT_Y},     {LEFT_W, BTN_H}, UIElement::ScreenRelative::ScaleMode::Stretch};
 #endif
 
     std::filesystem::path savesPath = getWorldsPath();
@@ -74,45 +95,45 @@ MenuGameState::MenuGameState(Game* game) : GameState(game), serverPreview(&statu
     worldList = WorldList(savesPath, game);
 
 #ifndef __EMSCRIPTEN__
-    quit = TextButton(quitRelative, "Quit", [this]()
+    quit = Button(quitRelative, bb::Color(156, 59, 59), "Quit", [this]()
     {
         this->show_exit_confirmation = true;
     });
-    quit.setColors(bb::Color(210, 210, 210), bb::Color(230, 80, 80));
     quit.updateScreenRelative(game->getWindow().getSize());
 #endif
 
-    settings = TextButton(settingsRelative, "Settings", [this]()
+    settings = Button(settingsRelative, bb::Color(107, 107, 107), "Settings", [this]()
     {
         this->game->getSettingsWindow().show();
     });
-    settings.setColors(bb::Color(210, 210, 210), Settings::ui.main_color);
     settings.updateScreenRelative(game->getWindow().getSize());
 
-    structure_editor = TextButton(editorRelative, "Structure editor", [this]()
+    structure_editor = Button(editorRelative, bb::Color(92, 104, 118), "Structure editor", [this]()
     {
         this->game->pushState(this, std::make_unique<StructureEditorGameState>(this->game));
     });
-    structure_editor.setColors(bb::Color(210, 210, 210), Settings::ui.main_color);
     structure_editor.updateScreenRelative(game->getWindow().getSize());
 
-    packs = TextButton(packsRelative, "Packs", [this]()
+    packs = Button(packsRelative, bb::Color(79, 143, 199), "Packs", [this]()
     {
         this->show_pack_window = true;
     });
-    packs.setColors(bb::Color(210, 210, 210), Settings::ui.main_color);
     packs.updateScreenRelative(game->getWindow().getSize());
+
+    profile = Button(profileRelative, bb::Color(107, 107, 107), "Profile", [this]()
+    {
+        std::snprintf(this->profile_name_buf, sizeof(this->profile_name_buf), "%s", Account::username.c_str());
+        this->show_profile_modal = true;
+    });
+    profile.updateScreenRelative(game->getWindow().getSize());
 
 #ifndef __EMSCRIPTEN__
     backgroundTexture = generateBackground();
 #endif
 
     bb::Music background_music = std::move(AssetManager::getMusic(AssetManager::MusicID::Dream));
-
     background_music.setVolume(25.0f);
-
     background_music.setLooping(true);
-
     game->jukebox.playMusic(background_music);
 }
 
@@ -156,9 +177,6 @@ void MenuGameState::beginProbe(const std::string& text)
     activeProbe = state;
 
 #ifdef __EMSCRIPTEN__
-    // Browser networking is callback driven and Emscripten pthreads are not
-    // enabled. Keep the status probe in the game tick instead of creating a
-    // worker thread while the user types an address.
     auto client = makeClientTransport();
     if (!client->connect(host, port))
     {
@@ -174,7 +192,6 @@ void MenuGameState::beginProbe(const std::string& text)
     {
         try
         {
-            // Route through the same transport factory as a real join.
             auto client = makeClientTransport();
 
             auto connect_deadline = std::chrono::steady_clock::now() + PROBE_CONNECT_TIMEOUT;
@@ -187,8 +204,6 @@ void MenuGameState::beginProbe(const std::string& text)
                    && std::chrono::steady_clock::now() < connect_deadline)
             {
                 std::this_thread::sleep_for(std::chrono::milliseconds(15));
-                // Drain any buffered messages/callbacks so the connection state
-                // actually progresses while we wait for the data channel.
                 client->poll();
             }
             if (state->cancelled || !client->isConnected())
@@ -240,6 +255,8 @@ void MenuGameState::beginProbe(const std::string& text)
 
 void MenuGameState::handleEvent(const bb::Event& event)
 {
+    if (show_exit_confirmation || show_pack_window || show_profile_modal) return;
+
     worldList.handleEvent(event);
 #ifndef __EMSCRIPTEN__
     quit.handleEvent(event);
@@ -247,34 +264,24 @@ void MenuGameState::handleEvent(const bb::Event& event)
     settings.handleEvent(event);
     structure_editor.handleEvent(event);
     packs.handleEvent(event);
+    profile.handleEvent(event);
 }
 
 void MenuGameState::update(float dt)
 {
     auto size = game->getWindow().getSize();
 
-    const float sidebarWidth = size.x * 0.20f;
-    const float logoWidth = sidebarWidth * 0.80f;
-    const float logoAspect = static_cast<float>(blockbit_logo.getSize().y) / static_cast<float>(blockbit_logo.getSize().x);
-    const float logoHeight = logoWidth * logoAspect;
-    const float logoBottom = size.y * 0.03f + logoHeight;
-
-    accountSlotPosition = {sidebarWidth * 0.10f, logoBottom + size.y * 0.03f};
-    accountSlotSize = {sidebarWidth * 0.80f, size.y * 0.06f};
-
 #ifndef __EMSCRIPTEN__
     quit.updateScreenRelative(size);
 #endif
     settings.updateScreenRelative(size);
-    settings.setColors(bb::Color(210, 210, 210), Settings::ui.main_color);
     structure_editor.updateScreenRelative(size);
-    structure_editor.setColors(bb::Color(210, 210, 210), Settings::ui.main_color);
     packs.updateScreenRelative(size);
-    packs.setColors(bb::Color(210, 210, 210), Settings::ui.main_color);
+    profile.updateScreenRelative(size);
     worldList.updateScreenRelative(size);
 
-    worldList.position = {size.x * 0.75f, 0.0f};
-    worldList.size = {size.x * 0.25f, static_cast<float>(size.y)};
+    worldList.position = {size.x * PANEL_X, size.y * PANEL_Y};
+    worldList.size = {size.x * PANEL_W, size.y * PANEL_H};
 
     worldList.update(dt);
 #ifndef __EMSCRIPTEN__
@@ -283,6 +290,7 @@ void MenuGameState::update(float dt)
     settings.update(dt);
     structure_editor.update(dt);
     packs.update(dt);
+    profile.update(dt);
 
 #ifdef __EMSCRIPTEN__
     if (activeProbe && probeClient)
@@ -368,7 +376,10 @@ void MenuGameState::update(float dt)
 
 void MenuGameState::render(bb::RenderWindow& window)
 {
-    window.setView(bb::View(bb::FloatRect({0.0f, 0.0f}, {static_cast<float>(window.getSize().x), static_cast<float>(window.getSize().y)})));
+    const float win_w = static_cast<float>(window.getSize().x);
+    const float win_h = static_cast<float>(window.getSize().y);
+
+    window.setView(bb::View(bb::FloatRect({0.0f, 0.0f}, {win_w, win_h})));
 
 #ifdef __EMSCRIPTEN__
     renderSky(window, bb::Color(35, 75, 135), bb::Color(130, 185, 225));
@@ -378,67 +389,40 @@ void MenuGameState::render(bb::RenderWindow& window)
     background.setScale
     (
         {
-            static_cast<float>(window.getSize().x) / background.getTexture()->getSize().x,
-            static_cast<float>(window.getSize().y) / background.getTexture()->getSize().y
+            win_w / background.getTexture()->getSize().x,
+            win_h / background.getTexture()->getSize().y
         }
     );
     window.draw(background);
 #endif
 
-    const float sidebarWidth = window.getSize().x * 0.20f;
-    const float windowHeight = static_cast<float>(window.getSize().y);
-
-    bb::RectangleShape sidebar({sidebarWidth, windowHeight});
-    sidebar.setPosition({0.0f, 0.0f});
-    const bb::Color main = Settings::ui.main_color;
-    sidebar.setFillColor(bb::Color(10, 12, 18, 200));
-    sidebar.setOutlineThickness(2.0f);
-    sidebar.setOutlineColor(bb::Color(main.r, main.g, main.b, 120));
-    window.draw(sidebar);
-
-    bb::RectangleShape sidebarEdge({3.0f, windowHeight});
-    sidebarEdge.setPosition({sidebarWidth, 0.0f});
-    sidebarEdge.setFillColor(bb::Color(main.r, main.g, main.b, 180));
-    window.draw(sidebarEdge);
-
+    // Top-left logo (matches mockup title position)
     bb::RectangleShape logo;
     logo.setTexture(&blockbit_logo);
     logo.setSize({static_cast<float>(blockbit_logo.getSize().x), static_cast<float>(blockbit_logo.getSize().y)});
 
-    const float logoWidth = sidebarWidth * 0.80f;
+    const float logoWidth = win_w * LOGO_W;
     const float factor = logoWidth / static_cast<float>(blockbit_logo.getSize().x);
     logo.setScale({factor, factor});
-    logo.setPosition({sidebarWidth * 0.10f, windowHeight * 0.03f});
+    logo.setPosition({win_w * LEFT_X, win_h * LOGO_Y});
     window.draw(logo);
 
-    worldList.render(window);
-
-    if (hasStatus && worldList.multiplayerActive()) serverPreview.render(window);
+    // Left menu buttons
+    packs.render(window);
     settings.render(window);
+    structure_editor.render(window);
+    profile.render(window);
 #ifndef __EMSCRIPTEN__
     quit.render(window);
 #endif
-    structure_editor.render(window);
-    packs.render(window);
 
-
-    float height = static_cast<float>(window.getSize().y);
-    float center_x = static_cast<float>(window.getSize().x / 2);
-
-    bb::Sprite logo_sprite(blockbit_logo);
-
-    logo_sprite.setScale({(height * 0.25f) / static_cast<float>(blockbit_logo.getSize().y), (height * 0.25f) / static_cast<float>(blockbit_logo.getSize().y)});
-
-    logo_sprite.setOrigin({logo_sprite.getLocalBounds().size.x / 2.0f, 0.0f});
-
-    logo_sprite.setPosition({center_x, 0.0f});
-
-    //window.draw(logo_sprite);
-
-    account.performImGui(accountSlotPosition, accountSlotSize);
+    // Right Worlds / Servers panel
+    worldList.render(window);
+    if (hasStatus && worldList.multiplayerActive()) serverPreview.render(window);
 
     renderExitConfirmation();
-    renderPackWindow();    
+    renderPackWindow();
+    renderProfileModal();
 }
 
 void MenuGameState::renderExitConfirmation()
@@ -525,8 +509,6 @@ void MenuGameState::renderPackWindow()
 
         for (const auto& p : packs_list)
         {
-            // Load the icon on first encounter — lazy so a pack without one
-            // or a pack never viewed costs nothing.
             bb::Texture* icon = nullptr;
             if (!p.icon_path.empty())
             {
@@ -567,6 +549,50 @@ void MenuGameState::renderPackWindow()
     ImGui::End();
 
     if (!open) show_pack_window = false;
+}
+
+void MenuGameState::renderProfileModal()
+{
+    if (!show_profile_modal) return;
+
+    const bb::Vector2u window_size = game->getWindow().getSize();
+    const ImVec2 size(380.0f, 160.0f);
+    const ImVec2 position(
+        (static_cast<float>(window_size.x) - size.x) * 0.5f,
+        (static_cast<float>(window_size.y) - size.y) * 0.5f
+    );
+
+    ImGui::SetNextWindowPos(position, ImGuiCond_Always);
+    ImGui::SetNextWindowSize(size, ImGuiCond_Always);
+
+    const ImGuiWindowFlags flags = ImGuiWindowFlags_NoResize
+                                 | ImGuiWindowFlags_NoMove
+                                 | ImGuiWindowFlags_NoCollapse
+                                 | ImGuiWindowFlags_NoSavedSettings;
+
+    bool open = true;
+    if (ImGui::Begin("Player Profile", &open, flags))
+    {
+        ImGui::TextUnformatted("Username");
+        ImGui::SetNextItemWidth(-1.0f);
+        ImGui::InputText("##profile_username", profile_name_buf, sizeof(profile_name_buf));
+        ImGui::Dummy(ImVec2(0.0f, 10.0f));
+
+        if (ImGui::Button("Save", ImVec2(110.0f, 0.0f)))
+        {
+            const std::string trimmed(profile_name_buf);
+            if (!trimmed.empty()) Account::username = trimmed;
+            show_profile_modal = false;
+        }
+        ImGui::SameLine();
+        if (ImGui::Button("Cancel", ImVec2(110.0f, 0.0f)))
+        {
+            show_profile_modal = false;
+        }
+    }
+    ImGui::End();
+
+    if (!open) show_profile_modal = false;
 }
 
 void MenuGameState::onObscured()

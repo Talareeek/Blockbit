@@ -207,7 +207,7 @@ using Vec2 = glm::vec2;
 using Vec4 = glm::vec4;
 }
 
-enum class KeyboardKey { A, D, E, Escape, F1, F2, F3, F4, F5, F9, F11, Grave,
+enum class KeyboardKey { A, Backspace, D, Delete, E, Escape, F1, F2, F3, F4, F5, F9, F11, Grave,
                          LControl, Left, LShift, Num1, Num2, Num3, Num4, Num5, Num6,
                          Num7, Num8, Num9, Q, RControl, Right, S, Space, T, W, Unknown };
 

@@ -2,19 +2,13 @@
 #define MENU_GAME_STATE_HPP
 
 #include "GameState.hpp"
-#include "TextButton.hpp"
-#include "AccountWidget.hpp"
-#include "Slot.hpp"
+#include "Button.hpp"
 #include "WorldList.hpp"
-#include "Slider.hpp"
-#include "InputField.hpp"
 #include "ServerPreview.hpp"
 #include "Packet.hpp"
 #ifdef __EMSCRIPTEN__
 #include "ClientTransport.hpp"
 #endif
-
-#include "Hotbar.hpp"
 
 #include <atomic>
 #include <memory>
@@ -30,23 +24,21 @@ class MenuGameState : public GameState
 private:
 
     bb::Texture blockbit_logo;
-
-    AccountWidget account;
 #ifndef __EMSCRIPTEN__
-    TextButton quit;
+    Button quit;
 #endif
-    TextButton settings;
-    TextButton structure_editor;
-    TextButton packs;
+    Button settings;
+    Button structure_editor;
+    Button packs;
+    Button profile;
     WorldList worldList;
 
     // Loaded on demand the first time the Packs window opens; indexed by
     // pack id so ImGui::Image can bind the bb::Texture directly.
     std::unordered_map<std::string, bb::Texture> pack_icon_cache;
     bool show_pack_window = false;
-
-    bb::Vector2f accountSlotPosition;
-    bb::Vector2f accountSlotSize;
+    bool show_profile_modal = false;
+    char profile_name_buf[32] = {};
 
     StatusResponsePacket statusPacket{};
     bool hasStatus = false;
@@ -83,6 +75,7 @@ private:
 
     void renderExitConfirmation();
     void renderPackWindow();
+    void renderProfileModal();
 
 public:
 

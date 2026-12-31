@@ -95,6 +95,25 @@ void InputField::handleEvent(const bb::Event& event)
             cursor_timer = 0.0f;
             cursor_visible = true;
         }
+        else if (key->code == bb::Keyboard::Key::Backspace)
+        {
+            if (cursor_pos > 0)
+            {
+                text.erase(cursor_pos - 1, 1);
+                cursor_pos--;
+            }
+            cursor_timer = 0.0f;
+            cursor_visible = true;
+        }
+        else if (key->code == bb::Keyboard::Key::Delete)
+        {
+            if (cursor_pos < text.size())
+            {
+                text.erase(cursor_pos, 1);
+            }
+            cursor_timer = 0.0f;
+            cursor_visible = true;
+        }
     }
 
     if (focused && event.is<bb::Event::TextEntered>())

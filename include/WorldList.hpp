@@ -40,7 +40,7 @@ private:
         HIDDEN,
         ANIMATION,
         VISIBLE
-    } mode = Mode::HIDDEN;
+    } mode = Mode::VISIBLE;
 
     enum class AnimationDirection
     {

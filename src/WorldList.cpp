@@ -16,11 +16,11 @@
 
 namespace
 {
-    constexpr float STRIP_WIDTH_FACTOR        = 0.1f;
-    constexpr float TAB_BAR_HEIGHT_FACTOR     = 0.07f;
-    constexpr float HEADER_HEIGHT_FACTOR      = 0.05f;
-    constexpr float CREATE_BUTTON_HEIGHT_FACTOR = 0.07f;
-    constexpr float CREATE_BUTTON_GAP_FACTOR    = 0.02f;
+    constexpr float STRIP_WIDTH_FACTOR        = 0.0f;
+    constexpr float TAB_BAR_HEIGHT_FACTOR     = 0.10f;
+    constexpr float HEADER_HEIGHT_FACTOR      = 0.04f;
+    constexpr float CREATE_BUTTON_HEIGHT_FACTOR = 0.095f;
+    constexpr float CREATE_BUTTON_GAP_FACTOR    = 0.03f;
     constexpr float ENTRY_HEIGHT_FACTOR       = 0.22f;
     constexpr float ENTRY_GAP_FACTOR          = 0.04f;
     constexpr float HORIZONTAL_PADDING_FACTOR = 0.04f;
@@ -34,11 +34,9 @@ WorldList::WorldList(std::filesystem::path path, Game* game) : game{game}, path(
     ipField      = InputField(InputField({0.0f, 0.0f}, {0.0f, 0.0f}), "", "Server IP");
     connectButton = Button({0.0f, 0.0f}, {0.0f, 0.0f}, bb::Color(55, 90, 130), "Connect");
 
-    createButton = Button({0.0f, 0.0f}, {0.0f, 0.0f}, bb::Color(60, 140, 70), "Create World");
+    createButton = Button({0.0f, 0.0f}, {0.0f, 0.0f}, bb::Color(60, 140, 70), "+ New World");
 
-#ifdef __ANDROID__
     mode = Mode::VISIBLE;
-#endif
 }
 
 void WorldList::loadEntries()
@@ -99,19 +97,18 @@ bb::FloatRect WorldList::getListArea() const
     float header_h  = size.y * HEADER_HEIGHT_FACTOR;
     float create_h  = size.y * CREATE_BUTTON_HEIGHT_FACTOR;
     float create_g  = size.y * CREATE_BUTTON_GAP_FACTOR;
-    float top       = position.y + bar_h + header_h + create_h + create_g;
+    float top       = position.y + bar_h + header_h;
     float padding   = size.x * HORIZONTAL_PADDING_FACTOR;
-    return bb::FloatRect({position.x + strip_w + padding, top}, {size.x - strip_w - 2.0f * padding, position.y + size.y - top - padding});
+    float bottom    = position.y + size.y - padding - create_h - create_g;
+    return bb::FloatRect({position.x + strip_w + padding, top}, {size.x - strip_w - 2.0f * padding, std::max(0.0f, bottom - top)});
 }
 
 bb::FloatRect WorldList::getCreateButtonArea() const
 {
     float strip_w  = size.x * STRIP_WIDTH_FACTOR;
-    float bar_h    = size.y * TAB_BAR_HEIGHT_FACTOR;
-    float header_h = size.y * HEADER_HEIGHT_FACTOR;
     float create_h = size.y * CREATE_BUTTON_HEIGHT_FACTOR;
     float padding  = size.x * HORIZONTAL_PADDING_FACTOR;
-    return bb::FloatRect({position.x + strip_w + padding, position.y + bar_h + header_h}, {size.x - strip_w - 2.0f * padding, create_h});
+    return bb::FloatRect({position.x + strip_w + padding, position.y + size.y - padding - create_h}, {size.x - strip_w - 2.0f * padding, create_h});
 }
 
 bb::FloatRect WorldList::getServerPreviewArea() const
@@ -136,31 +133,6 @@ bb::FloatRect WorldList::getServerPreviewArea() const
 
 void WorldList::handleEvent(const bb::Event& event)
 {
-    if(event.is<bb::Event::MouseMoved>())
-    {
-        auto mouse = event.getIf<bb::Event::MouseMoved>();
-        bb::Vector2f mouse_pos{static_cast<float>(mouse->position.x), static_cast<float>(mouse->position.y)};
-
-        if(mode == Mode::HIDDEN)
-        {
-            bb::FloatRect sidebar{{position.x + size.x - size.x / 10.0f, 0.0f}, {size.x / 10.0f, size.y}};
-            if(sidebar.contains(mouse_pos))
-            {
-                mode = Mode::ANIMATION;
-                direction = AnimationDirection::LEFT;
-            }
-        }
-        else if(mode == Mode::VISIBLE)
-        {
-            bb::FloatRect sidebar{position, size};
-            if(!sidebar.contains(mouse_pos))
-            {
-                mode = Mode::ANIMATION;
-                direction = AnimationDirection::RIGHT;
-            }
-        }
-    }
-
     if(mode != Mode::VISIBLE) return;
 
     if(event.is<bb::Event::MouseButtonPressed>())
@@ -464,8 +436,8 @@ void WorldList::render(bb::RenderWindow& window)
         }
     };
 
-    drawTab({tab_bar.position.x, tab_bar.position.y}, {half_w, tab_bar.size.y}, "Worlds",      selection == Selection::SINGLEPLAYER);
-    drawTab({tab_bar.position.x + half_w, tab_bar.position.y}, {half_w, tab_bar.size.y}, "Multiplayer", selection == Selection::MULTIPLAYER);
+    drawTab({tab_bar.position.x, tab_bar.position.y}, {half_w, tab_bar.size.y}, "Worlds (SP)",  selection == Selection::SINGLEPLAYER);
+    drawTab({tab_bar.position.x + half_w, tab_bar.position.y}, {half_w, tab_bar.size.y}, "Servers (MP)", selection == Selection::MULTIPLAYER);
 
     bb::RectangleShape separator({tab_bar.size.x, 2.0f});
     separator.setPosition({tab_bar.position.x, tab_bar.position.y + tab_bar.size.y});
@@ -482,8 +454,10 @@ void WorldList::render(bb::RenderWindow& window)
     {
         bb::FloatRect list_area = getListArea();
 
-        std::string header_text = entries.empty() ? "No worlds yet" : "Select a world";
-        drawFitText(window, header_text, header_box, true, bb::Color(220, 220, 220), 1.0f, bb::Color::Black);
+        if(entries.empty())
+        {
+            drawFitText(window, "No worlds yet", list_area, true, bb::Color(220, 220, 220), 1.0f, bb::Color::Black);
+        }
 
         createButton.render(window);
 
@@ -559,21 +533,10 @@ void WorldList::render(bb::RenderWindow& window)
         }
     }
 
-    float strip_w = size.x * STRIP_WIDTH_FACTOR;
-
-    bb::RectangleShape collapse_strip({strip_w, size.y});
-    collapse_strip.setPosition({position.x, 0.0f});
-    collapse_strip.setFillColor(bb::Color(0, 0, 0, 110));
-    window.draw(collapse_strip);
-
-    bb::RectangleShape divider({2.0f, size.y});
-    divider.setPosition({position.x + strip_w, 0.0f});
-    divider.setFillColor(bb::Color(255, 255, 255, 35));
-    window.draw(divider);
-
-    bb::FloatRect arrow_box{
-        {position.x, position.y + (size.y - strip_w) * 0.5f},
-        {strip_w, strip_w}
-    };
-    drawFitText(window, ">", arrow_box, true, bb::Color(230, 230, 230), 1.0f, bb::Color::Black);
+    bb::RectangleShape panel_border(size);
+    panel_border.setPosition(position);
+    panel_border.setFillColor(bb::Color::Transparent);
+    panel_border.setOutlineColor(bb::Color(0, 0, 0, 140));
+    panel_border.setOutlineThickness(3.0f);
+    window.draw(panel_border);
 }

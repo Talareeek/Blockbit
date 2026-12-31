@@ -266,7 +266,9 @@ Keyboard::Key Keyboard::mapScancode(SDL_Scancode code)
     switch(code)
     {
         case SDL_SCANCODE_A: return Key::A;
+        case SDL_SCANCODE_BACKSPACE: return Key::Backspace;
         case SDL_SCANCODE_D: return Key::D;
+        case SDL_SCANCODE_DELETE: return Key::Delete;
         case SDL_SCANCODE_E: return Key::E;
         case SDL_SCANCODE_ESCAPE: return Key::Escape;
         case SDL_SCANCODE_F1: return Key::F1;
@@ -308,7 +310,9 @@ bool Keyboard::isKeyPressed(Key key)
     switch(key)
     {
         case Key::A: code = SDL_SCANCODE_A; break;
+        case Key::Backspace: code = SDL_SCANCODE_BACKSPACE; break;
         case Key::D: code = SDL_SCANCODE_D; break;
+        case Key::Delete: code = SDL_SCANCODE_DELETE; break;
         case Key::E: code = SDL_SCANCODE_E; break;
         case Key::Escape: code = SDL_SCANCODE_ESCAPE; break;
         case Key::F1: code = SDL_SCANCODE_F1; break;
@@ -1351,8 +1355,16 @@ std::optional<Event> RenderWindow::pollEvent()
             }
             break;
         case SDL_KEYDOWN:
-            if(!event.key.repeat) result.value = Event::KeyPressed{Keyboard::mapScancode(event.key.keysym.scancode)};
+        {
+            const Keyboard::Key mapped = Keyboard::mapScancode(event.key.keysym.scancode);
+            if(!event.key.repeat || mapped == Keyboard::Key::Backspace
+               || mapped == Keyboard::Key::Delete || mapped == Keyboard::Key::Left
+               || mapped == Keyboard::Key::Right)
+            {
+                result.value = Event::KeyPressed{mapped};
+            }
             break;
+        }
         case SDL_MOUSEBUTTONDOWN:
         case SDL_MOUSEBUTTONUP:
         {
