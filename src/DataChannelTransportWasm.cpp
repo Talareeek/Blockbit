@@ -78,6 +78,24 @@ bool pageIsSecure() {
             window.location.protocol === 'https:') ? 1 : 0;
   }) != 0;
 }
+
+// Reject malformed addresses before handing them to WebSocket. The
+// datachannel-wasm JS shim calls `new WebSocket(url)` without a try/catch, so
+// a syntax error there escapes back into the WASM runtime and aborts the app
+// instead of surfacing through the normal connection error path.
+bool isValidSignalingUrl(const std::string& url) {
+  return EM_ASM_INT({
+    try {
+      const parsed = new URL(UTF8ToString($0));
+      return (parsed.protocol === 'ws:' || parsed.protocol === 'wss:') &&
+                     parsed.hostname.length > 0
+               ? 1
+               : 0;
+    } catch (e) {
+      return 0;
+    }
+  }, url.c_str()) != 0;
+}
 }  // namespace
 
 DataChannelClientTransport::~DataChannelClientTransport() { disconnect(); }
@@ -87,6 +105,13 @@ bool DataChannelClientTransport::connect(const std::string& host, uint16_t port)
   if (port == UINT16_MAX) {
     std::lock_guard<std::mutex> lock(mutex);
     error = "WebSocket signaling port would overflow";
+    return false;
+  }
+  const uint16_t signaling_port = static_cast<uint16_t>(port + 1);
+  const std::string url = buildSignalingUrl(host, signaling_port, pageIsSecure());
+  if (!isValidSignalingUrl(url)) {
+    std::lock_guard<std::mutex> lock(mutex);
+    error = "Invalid server address";
     return false;
   }
   {
@@ -228,8 +253,6 @@ bool DataChannelClientTransport::connect(const std::string& host, uint16_t port)
       connected = false;
     });
 
-    const uint16_t signaling_port = static_cast<uint16_t>(port + 1);
-    const std::string url = buildSignalingUrl(host, signaling_port, pageIsSecure());
     std::cout << "[WebRTC][wasm][client] connecting signaling to " << url << '\n';
     ws->open(url);
     return true;

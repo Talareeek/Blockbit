@@ -639,7 +639,7 @@ void DataChannelServerTransport::onSignalMessage(
                 return;
             }
             const std::string role = message.value("role", std::string{});
-            if (!is_host_client && role == "host")
+            if (role == "host")
             {
                 bool token_valid = false;
                 {
