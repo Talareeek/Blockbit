@@ -62,6 +62,8 @@ namespace
                                     SDL_INIT_GAMECONTROLLER | SDL_INIT_TIMER;
         const Uint32 initialized = SDL_WasInit(0);
         const Uint32 missing = required & ~initialized;
+        if(initialized == 0)
+            SDL_SetMainReady();
         const int result = initialized == 0 ? SDL_Init(required)
                          : missing != 0 ? SDL_InitSubSystem(missing) : 0;
         if(result != 0)
