@@ -24,6 +24,7 @@ void AuthorGameState::handleEvent(const bb::Event& event)
 
 void AuthorGameState::render(bb::RenderWindow& window)
 {
+    window.setView(window.getDefaultView());
     window.setTitle("Blockbit by Talarek");
 
     bb::RectangleShape logo;

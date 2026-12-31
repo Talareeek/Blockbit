@@ -24,6 +24,7 @@ void AnnouncementState::update(float dt)
 
 void AnnouncementState::render(bb::RenderWindow& window)
 {
+    window.setView(window.getDefaultView());
     bb::Sprite background(background_texture);
     background.setPosition({0.0f, 0.0f});
     background.setScale

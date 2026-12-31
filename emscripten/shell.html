@@ -11,6 +11,19 @@
 
     <style>
 
+      :root
+      {
+        --bb-blue: #2f6fed;
+        --bb-blue-dark: #1d4ed8;
+        --bb-green: #2fd48a;
+        --bb-gray-900: #0d1117;
+        --bb-gray-800: #161b22;
+        --bb-gray-700: #21262d;
+        --bb-gray-500: #6b7280;
+        --bb-gray-300: #9ca3af;
+        --bb-text: #e8ecf1;
+      }
+
       html, body
       {
         margin: 0;
@@ -18,7 +31,7 @@
         width: 100%;
         height: 100%;
         overflow: hidden;
-        background: #000;
+        background: var(--bb-gray-900);
       }
 
       canvas#canvas
@@ -27,56 +40,82 @@
         width: 100vw;
         height: 100vh;
         outline: none;
-        background-color: black;
+        background-color: var(--bb-gray-900);
       }
 
       #loading-screen
       {
         position: fixed;
         inset: 0;
-        background: #000000 url('https://private-user-images.githubusercontent.com/195676354/705592741-cfc445bf-3eff-4796-8aa1-a91dae45f134.png?jwt=eyJ0eXAiOiJKV1QiLCJhbGciOiJIUzI1NiJ9.eyJpc3MiOiJnaXRodWIuY29tIiwiYXVkIjoicmF3LmdpdGh1YnVzZXJjb250ZW50LmNvbSIsImtleSI6ImtleTUiLCJleHAiOjE3OTgyMTA4ODYsIm5iZiI6MTc5ODIxMDU4NiwicGF0aCI6Ii8xOTU2NzYzNTQvNzA1NTkyNzQxLWNmYzQ0NWJmLTNlZmYtNDc5Ni04YWExLWE5MWRhZTQ1ZjEzNC5wbmc_WC1BbXotQWxnb3JpdGhtPUFXUzQtSE1BQy1TSEEyNTYmWC1BbXotQ3JlZGVudGlhbD1BS0lBVkNPRFlMU0E1M1BRSzRaQSUyRjIwMjYxMjI1JTJGdXMtZWFzdC0xJTJGczMlMkZhd3M0X3JlcXVlc3QmWC1BbXotRGF0ZT0yMDI2MTIyNVQxNDU2MjZaJlgtQW16LUV4cGlyZXM9MzAwJlgtQW16LVNpZ25hdHVyZT1iM2JmNTVjZGExZTM0MWM0MzY5NTk1OWUzNDg2ZjE3NWE3ZDQzZTZlNzZiNGMxNzc3MzhmMTkyZWU4OTdkMmQzJlgtQW16LVNpZ25lZEhlYWRlcnM9aG9zdCZyZXNwb25zZS1jb250ZW50LXR5cGU9aW1hZ2UlMkZwbmcifQ.bl-yXLS-eOXgCLS1VhwybvAN69n-FIBcTffBz6eFcvY');
-        background-size: cover;
-        background-position: center;
-        background-repeat: no-repeat;
-        color: #fff;
+        background:
+          radial-gradient(circle at 20% 15%, rgba(47, 111, 237, 0.25), transparent 45%),
+          radial-gradient(circle at 80% 85%, rgba(47, 212, 138, 0.18), transparent 50%),
+          linear-gradient(160deg, var(--bb-gray-900) 0%, var(--bb-gray-800) 55%, var(--bb-gray-900) 100%);
+        color: var(--bb-text);
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        font-family: sans-serif;
+        font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
         z-index: 10;
+      }
+
+      #logo
+      {
+        font-size: 44px;
+        font-weight: 800;
+        letter-spacing: 2px;
+        margin-bottom: 36px;
+        background: linear-gradient(90deg, var(--bb-blue) 0%, var(--bb-green) 100%);
+        -webkit-background-clip: text;
+        background-clip: text;
+        color: transparent;
       }
 
       #loading-text
       {
-        margin-bottom: 12px;
-        font-size: 30px;
-        color: #7c22dc;
-        font-weight: bold;
+        margin-bottom: 14px;
+        font-size: 15px;
+        font-weight: 600;
+        letter-spacing: 1.5px;
+        text-transform: uppercase;
+        color: var(--bb-gray-300);
       }
 
       #loading-bar-track
       {
-        width: 300px;
-        height: 50px;
-        background: #333;
-        border-radius: 3px;
+        width: 320px;
+        max-width: 80vw;
+        height: 10px;
+        background: var(--bb-gray-700);
+        border: 1px solid rgba(255, 255, 255, 0.06);
+        border-radius: 6px;
         overflow: hidden;
+        box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.4);
       }
 
       #loading-bar
       {
         height: 100%;
         width: 0%;
-        background: #7c22dc;
-        transition: width 0.1s linear;
+        background: linear-gradient(90deg, var(--bb-blue) 0%, var(--bb-green) 100%);
+        border-radius: 6px;
+        transition: width 0.15s ease-out;
+      }
+
+      #loading-percent
+      {
+        margin-top: 10px;
+        font-size: 12px;
+        font-weight: 500;
+        color: var(--bb-gray-500);
       }
 
       #social-links
       {
         position: absolute;
-        top: 16px;
-        right: 16px;
+        top: 20px;
+        right: 20px;
         display: flex;
         gap: 10px;
         z-index: 20;
@@ -90,17 +129,19 @@
         width: 38px;
         height: 38px;
         border-radius: 50%;
-        background: rgba(0, 0, 0, 0.55);
-        color: #fff;
+        background: rgba(255, 255, 255, 0.04);
+        color: var(--bb-gray-300);
         text-decoration: none;
-        border: 1px solid rgba(255, 255, 255, 0.15);
-        transition: background 0.15s ease, transform 0.15s ease;
+        border: 1px solid rgba(255, 255, 255, 0.1);
+        transition: background 0.15s ease, color 0.15s ease, transform 0.15s ease, border-color 0.15s ease;
       }
 
       #social-links a:hover
       {
-        background: rgba(255, 255, 255, 0.15);
-        transform: translateY(-1px);
+        background: rgba(47, 111, 237, 0.15);
+        border-color: var(--bb-blue);
+        color: var(--bb-text);
+        transform: translateY(-2px);
       }
 
       #social-links svg
@@ -137,10 +178,12 @@
 
       </div>
 
-      <div id="loading-text">LOADING</div>
+      <div id="logo">BLOCKBIT</div>
+      <div id="loading-text">Loading</div>
       <div id="loading-bar-track">
         <div id="loading-bar"></div>
       </div>
+      <div id="loading-percent">0%</div>
 
     </div>
 
@@ -153,6 +196,7 @@
       var loadingScreen = document.getElementById('loading-screen');
       var loadingText = document.getElementById('loading-text');
       var loadingBar = document.getElementById('loading-bar');
+      var loadingPercent = document.getElementById('loading-percent');
 
       canvasElement.addEventListener("webglcontextlost", (e) => {
         alert('WebGL context lost. You will need to reload the page.');
@@ -164,7 +208,8 @@
         if (m) {
           var percent = Math.round((parseFloat(m[2]) / parseFloat(m[4])) * 100);
           loadingBar.style.width = percent + '%';
-          loadingText.innerHTML = 'Ładowanie... ' + percent + '%';
+          loadingText.innerHTML = 'Loading';
+          loadingPercent.innerHTML = percent + '%';
         } else if (text) {
           loadingText.innerHTML = text;
         }

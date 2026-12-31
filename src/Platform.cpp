@@ -1221,7 +1221,7 @@ bool RenderTexture::create(Vector2u size)
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
     if(status != GL_FRAMEBUFFER_COMPLETE)
         throw std::runtime_error("OpenGL framebuffer is incomplete");
-    setView(View({0.0f, 0.0f}, {static_cast<float>(size.x), static_cast<float>(size.y)}));
+    setView(View(FloatRect({0.0f, 0.0f}, {static_cast<float>(size.x), static_cast<float>(size.y)})));
     framebuffer = framebuffer_id;
     return true;
 }
@@ -1290,7 +1290,7 @@ void RenderWindow::create(VideoMode mode, const std::string& title, State state)
     int width = 0, height = 0;
     SDL_GL_GetDrawableSize(window, &width, &height);
     viewport = {static_cast<unsigned int>(width), static_cast<unsigned int>(height)};
-    setView(View({0.0f, 0.0f}, {static_cast<float>(viewport.x), static_cast<float>(viewport.y)}));
+    setView(getDefaultView());
     ensureRenderer();
 }
 void RenderWindow::close()

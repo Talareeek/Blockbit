@@ -25,6 +25,7 @@ void IntroGameState::update(float dt)
 
 void IntroGameState::render(bb::RenderWindow& window)
 {
+    window.setView(window.getDefaultView());
     bb::Texture texture;
 
     if(!texture.loadFromFile("resources/textures/intro.png")) throw std::runtime_error("Cannot access intro.png file");
